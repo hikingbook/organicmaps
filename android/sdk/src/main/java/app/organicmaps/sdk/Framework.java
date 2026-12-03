@@ -21,6 +21,7 @@ import app.organicmaps.sdk.routing.RoutingLoadPointsListener;
 import app.organicmaps.sdk.routing.RoutingProgressListener;
 import app.organicmaps.sdk.routing.RoutingRecommendationListener;
 import app.organicmaps.sdk.routing.TransitRouteInfo;
+import app.organicmaps.sdk.search.NearbyPlace;
 import app.organicmaps.sdk.settings.SpeedCameraMode;
 import app.organicmaps.sdk.widget.placepage.CoordinatesFormatEntry;
 import app.organicmaps.sdk.widget.placepage.RouteInfo;
@@ -119,6 +120,9 @@ public class Framework
   public static native double[] nativeGetScreenPoint(double lat, double lon);
 
   public static native int[] nativeGetPavementTypes(double[][] locations);
+
+  @NonNull
+  public static native NearbyPlace[] nativeGetNearbyPlaces(double lat, double lon, double radiusMeters);
 
   public static native DistanceAndAzimut nativeGetDistanceAndAzimuth(double dstMerX, double dstMerY, double srcLat,
                                                                      double srcLon, double north);

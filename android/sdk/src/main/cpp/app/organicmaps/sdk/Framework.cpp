@@ -40,6 +40,7 @@
 
 #include "indexer/classificator.hpp"
 #include "indexer/feature_altitude.hpp"
+#include "indexer/feature_algo.hpp"
 #include "indexer/ftypes_matcher.hpp"
 #include "indexer/validate_and_format_contacts.hpp"
 
@@ -64,6 +65,7 @@
 #include "base/logging.hpp"
 #include "base/math.hpp"
 #include "base/sunrise_sunset.hpp"
+#include "base/string_utils.hpp"
 
 #include "ge0/url_generator.hpp"
 
@@ -73,6 +75,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 #include <android/api-level.h>
@@ -1322,6 +1325,47 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetScreenPoint(
   jdoubleArray jScreenPoint = env->NewDoubleArray(2);
   env->SetDoubleArrayRegion(jScreenPoint, 0, 2, screenPoint);
   return jScreenPoint;
+}
+
+JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetNearbyPlaces(
+    JNIEnv * env, jclass, jdouble lat, jdouble lon, jdouble radiusMeters)
+{
+  static jclass const placeClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/search/NearbyPlace");
+  static jmethodID const constructor = jni::GetConstructorID(env, placeClass, "(Ljava/lang/String;D)V");
+  if (!std::isfinite(lat) || !std::isfinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180 ||
+      !std::isfinite(radiusMeters) || radiusMeters <= 0)
+    return env->NewObjectArray(0, placeClass, nullptr);
+
+  auto const point = mercator::FromLatLon(lat, lon);
+  auto const rect = mercator::RectByCenterXYAndSizeInMeters(point, radiusMeters);
+  auto const & isPoi = ftypes::IsPoiChecker::Instance();
+  std::vector<std::pair<double, std::string>> places;
+  // Read the offline index without replacing the active map search.
+  frm()->GetDataSource().ForEachInRect([&](FeatureType & ft) {
+    if (!isPoi(ft))
+      return;
+    std::string name(ft.GetReadableName());
+    strings::Trim(name);
+    if (name.empty())
+      return;
+    double const distance = mercator::DistanceOnEarth(point, feature::GetCenter(ft));
+    if (distance <= radiusMeters)
+      places.emplace_back(distance, std::move(name));
+  }, rect, scales::GetUpperScale());
+  std::sort(places.begin(), places.end());
+  std::unordered_set<std::string> names;
+  std::erase_if(places, [&](auto const & place) { return !names.insert(place.second).second; });
+
+  auto const count = static_cast<jsize>(places.size());
+  jobjectArray const result = env->NewObjectArray(count, placeClass, nullptr);
+  for (jsize index = 0; index < count; ++index)
+  {
+    auto const & [distance, name] = places[index];
+    jni::TScopedLocalRef const title(env, jni::ToJavaString(env, name));
+    jni::TScopedLocalRef const place(env, env->NewObject(placeClass, constructor, title.get(), distance));
+    env->SetObjectArrayElement(result, index, place.get());
+  }
+  return result;
 }
 
 JNIEXPORT jintArray Java_app_organicmaps_sdk_Framework_nativeGetPavementTypes(
