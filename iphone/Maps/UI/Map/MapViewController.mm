@@ -34,7 +34,7 @@ extern NSString * const kMap2FBLoginSegue = @"Map2FBLogin";
 extern NSString * const kMap2GoogleLoginSegue = @"Map2GoogleLogin";
 
 static CGFloat kPlacePageCompactWidth = 350;
-static CGFloat kPlacePageLeadingOffset = IPAD ? 20 : 0;
+static CGFloat const kPlacePageLeadingOffset = 20;
 
 typedef NS_ENUM(NSUInteger, UserTouchesAction) {
   UserTouchesActionNone,
@@ -557,7 +557,7 @@ NSString * const kCategorySelectorSegue = @"MapToCategorySelectorSegue";
   // Cold start deep links should be handled when the map is initialized.
   // Otherwise PP container view is nil, or there is no animation/selection of the point.
   if (DeepLinkHandler.shared.hasPendingColdLaunchDeepLink)
-    (void)[DeepLinkHandler.shared handleDeepLinkAndReset];
+    (void)[DeepLinkHandler.shared handlePendingDeepLink];
 }
 
 - (void)viewDidLayoutSubviews

@@ -1,5 +1,5 @@
 protocol PlacePageInteractorProtocol: AnyObject {
-  func viewWillDisappear()
+  func didClose()
   func updateVisibleAreaInsets(_ insets: UIEdgeInsets, updatingViewport: Bool)
   func close()
 }
@@ -82,8 +82,10 @@ class PlacePageInteractor: NSObject {
 }
 
 extension PlacePageInteractor: PlacePageInteractorProtocol {
-  func viewWillDisappear() {
+  func didClose() {
+    removeFromBookmarksManagerObserverList()
     unsubscribeFromTrackActivePointUpdates()
+    presenter = nil
   }
 
   func updateVisibleAreaInsets(_ insets: UIEdgeInsets, updatingViewport: Bool) {
@@ -196,7 +198,9 @@ extension PlacePageInteractor: PlacePageOSMContributionViewControllerDelegate {
   }
 
   func didPressUpdateMap() {
-    startMapDownloading()
+    // Offered by the map-only status: the combined one also reads downloading while the terrain downloads.
+    guard let countryId = placePageData.mapNodeAttributes?.countryId else { return }
+    Storage.shared().downloadNode(countryId)
   }
 
   func didPressOSMInfo() {
@@ -255,7 +259,7 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
       }
     case .download:
       startMapDownloading()
-    case .routeAddStop, .routeReplaceStop:
+    case .routeAddStop, .routeAddDestination, .routeReplaceStop:
       MWMPlacePageManagerHelper.routeAddStop(placePageData)
     case .routeFrom:
       MWMPlacePageManagerHelper.route(from: placePageData)
@@ -263,12 +267,27 @@ extension PlacePageInteractor: ActionBarViewControllerDelegate {
       MWMPlacePageManagerHelper.routeRemoveStop(placePageData)
     case .routeTo:
       MWMPlacePageManagerHelper.route(to: placePageData)
+    case .routeAlongTrack:
+      guard let trackId = placePageData.trackData?.trackId else {
+        assertionFailure("Track place page without trackData")
+        return
+      }
+      let result = MWMRouter.navigateTrack(trackId)
+      guard result == .ok else {
+        Toast.show(withText: result.planningErrorMessage)
+        return
+      }
+      presenter?.close()
     case .avoidToll:
-      MWMPlacePageManagerHelper.avoidToll()
+      MWMPlacePageManagerHelper.avoidRoadType(.toll)
     case .avoidDirty:
-      MWMPlacePageManagerHelper.avoidDirty()
+      MWMPlacePageManagerHelper.avoidRoadType(.dirty)
     case .avoidFerry:
-      MWMPlacePageManagerHelper.avoidFerry()
+      MWMPlacePageManagerHelper.avoidRoadType(.ferry)
+    case .avoidSteps:
+      MWMPlacePageManagerHelper.avoidRoadType(.steps)
+    case .avoidDifficultTrails:
+      MWMPlacePageManagerHelper.avoidRoadType(.difficultTrail)
     case .more:
       fatalError("More button should've been handled in ActionBarViewContoller")
     case .track:

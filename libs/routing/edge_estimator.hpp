@@ -1,5 +1,6 @@
 #pragma once
 
+#include "routing/routing_options.hpp"
 #include "routing/segment.hpp"
 #include "routing/vehicle_mask.hpp"
 
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <memory>
+#include <optional>
 
 class DataSource;
 
@@ -28,23 +30,6 @@ public:
     ETA
   };
 
-  /// \brief Calculation strategy. Normal — full road model (speed, traffic, penalties, climb).
-  /// DistanceBiased — roads whose Normal weight speed is at or above the per-vehicle
-  /// |distanceBiasCapSpeedKMpH| are ranked purely by distance (weight = distance / cap), while
-  /// slower roads keep their Normal weight, so the search yields the shortest chain of reasonable
-  /// roads without gaining from segments the model considers unreasonably slow (tracks, footways,
-  /// steps, bad surfaces — see issue #12953). Weights never drop below distance / cap and thus
-  /// below distance / GetMaxWeightSpeedMpS(), so CalcHeuristic() stays admissible and may even
-  /// divide by the cap where no faster-priced edges exist (see |tightAllowed| there).
-  /// Non-segment penalties applied at the graph layer (u-turn, ferry, etc. in
-  /// IndexGraph::CalculateEdgeWeight) still take effect. Used to compute a reasonable,
-  /// distance-biased alternative alongside the normal route.
-  enum class Strategy
-  {
-    Normal,
-    DistanceBiased
-  };
-
   EdgeEstimator(double maxWeightSpeedKMpH, double distanceBiasCapSpeedKMpH, SpeedKMpH const & offroadSpeedKMpH,
                 DataSource * dataSourcePtr = nullptr, std::shared_ptr<NumMwmIds> numMwmIds = nullptr);
   virtual ~EdgeEstimator() = default;
@@ -52,12 +37,27 @@ public:
   /// |tightHeuristicAllowed| == false keeps CalcHeuristic() on the loose max-speed bound even under
   /// DistanceBiased. Needed when guides are attached: guides edges are priced at max speed
   /// (see GuidesGraph::CalcSegmentWeight), i.e. cheaper per meter than the cap.
-  void SetStrategy(Strategy strategy, bool tightHeuristicAllowed = true)
+  void SetStrategy(RoadRoutingStrategy strategy, bool tightHeuristicAllowed = true)
   {
     m_strategy = strategy;
     m_tightHeuristicAllowed = tightHeuristicAllowed;
   }
-  Strategy GetStrategy() const { return m_strategy; }
+  RoadRoutingStrategy GetStrategy() const { return m_strategy; }
+
+  /// The endings of the current search that are on service roads, see GetTurnPenaltyFactor().
+  struct ServiceEndings
+  {
+    std::optional<ms::LatLon> m_start;
+    std::optional<ms::LatLon> m_finish;
+  };
+  void SetServiceEndings(ServiceEndings const & endings) { m_serviceEndings = endings; }
+
+  /// A route has to leave the service road of its start and to enter the one of its finish, so these turns
+  /// are free. To keep the price of a passage through a service road, after such a start the turns onto
+  /// service roads pay for both turns of a passage and the turns off them are free. It is the opposite
+  /// before such a finish. If both endings are on service roads, a turn follows the rule of its nearest one.
+  /// @return The GetTurnPenalty() factor for a turn at |junction| onto a road of |to| type.
+  double GetTurnPenaltyFactor(std::optional<HighwayType> to, ms::LatLon const & junction) const;
 
   /// \brief Transit alternative route bias, applied to the routing weight only (Purpose::Weight,
   /// ETA stays the real time): scales walking legs and adds a fixed penalty per boarding, to favour
@@ -71,7 +71,7 @@ public:
   double GetTransitWalkWeightFactor() const { return m_transitWalkWeightFactor; }
   double GetTransitAltBoardingPenaltyS() const { return m_transitAltBoardingPenaltyS; }
 
-  /// A* heuristic: straight-line time at the maximum possible speed. Under Strategy::DistanceBiased
+  /// A* heuristic: straight-line time at the maximum possible speed. Under RoadRoutingStrategy::DistanceBiased
   /// every estimator weight is >= distance / cap, so when the caller guarantees the search sees no
   /// edges priced by other models (leap edges and precomputed cross-mwm weights in
   /// WorldGraphMode::LeapsOnly, guides edges — see SetStrategy), |tightAllowed| == true divides by
@@ -95,6 +95,9 @@ public:
                                    time_t arrivalTime = 0) const = 0;
   virtual double GetUTurnPenalty(Purpose purpose) const = 0;
   virtual double GetFerryLandingPenalty(Purpose purpose) const = 0;
+  /// @return Penalty in seconds for a turn from a road of |from| type onto a road of |to| type.
+  /// Only the car routing penalizes such turns now.
+  virtual double GetTurnPenalty(Purpose, std::optional<HighwayType>, std::optional<HighwayType>) const { return 0.0; }
 
   static std::shared_ptr<EdgeEstimator> Create(VehicleType vehicleType, double maxWeighSpeedKMpH,
                                                SpeedKMpH const & offroadSpeedKMpH,
@@ -106,11 +109,11 @@ public:
                                                std::shared_ptr<NumMwmIds> numMwmIds);
 
 protected:
-  /// Applies Strategy::DistanceBiased to a Normal |weight|: roads not slower than the cap tie by
-  /// pure distance, slower ones keep their full cost. No-op for Purpose::ETA and Strategy::Normal.
+  /// Applies RoadRoutingStrategy::DistanceBiased to a Normal |weight|: roads not slower than the cap tie by
+  /// pure distance, slower ones keep their full cost. No-op for Purpose::ETA and RoadRoutingStrategy::Normal.
   double ApplyStrategy(Purpose purpose, double weight, double distanceM) const
   {
-    if (purpose == Purpose::Weight && m_strategy == Strategy::DistanceBiased)
+    if (purpose == Purpose::Weight && m_strategy == RoadRoutingStrategy::DistanceBiased)
       return std::max(weight, distanceM * m_distanceBiasSecPerM);
     return weight;
   }
@@ -119,10 +122,11 @@ private:
   double const m_maxWeightSpeedMpS;
   double const m_distanceBiasSecPerM;
   SpeedKMpH const m_offroadSpeedKMpH;
-  Strategy m_strategy = Strategy::Normal;
+  RoadRoutingStrategy m_strategy = RoadRoutingStrategy::Normal;
   bool m_tightHeuristicAllowed = true;
   double m_transitWalkWeightFactor = 1.0;
   double m_transitAltBoardingPenaltyS = 0.0;
+  ServiceEndings m_serviceEndings;
 
   // DataSource * m_dataSourcePtr;
   // std::shared_ptr<NumMwmIds> m_numMwmIds;
@@ -132,6 +136,9 @@ private:
   double GetLeapWeightSpeed(NumMwmId mwmId);
   // double LoadLeapWeightSpeed(NumMwmId mwmId);
 };
+
+/// The car routing penalizes the turns onto and off these roads, see EdgeEstimator::GetTurnPenalty().
+bool IsServiceOrLivingStreet(HighwayType type);
 
 double GetPedestrianClimbPenalty(EdgeEstimator::Purpose purpose, double tangent, geometry::Altitude altitudeM);
 double GetBicycleClimbPenalty(EdgeEstimator::Purpose purpose, double tangent, geometry::Altitude altitudeM);

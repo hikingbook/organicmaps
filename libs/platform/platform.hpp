@@ -266,6 +266,7 @@ public:
   void SetMetaServerUrl(std::string const & metaServerUrl);
 
   /// @return JSON-encoded list of urls if metaserver is unreachable
+  std::string DefaultUrlsJSON() const { return DefaultUrlsJSON(MetaServerUrl()); }
   std::string DefaultUrlsJSON(std::string const & metaServerUrl) const;
 
   /// Configure once at startup, before creating the framework or starting downloads.

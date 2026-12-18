@@ -29,7 +29,7 @@ public:
   };
 
   QueuedCountry(platform::CountryFile const & countryFile, CountryId const & m_countryId, MapFileType type,
-                int64_t currentDataVersion, std::string const & dataDir, diffs::DiffsSourcePtr const & diffs, MapSource const mapSource);
+                int64_t currentDataVersion, std::string const & dataDir, diffs::DiffsSourcePtr const & diffs, MapSource mapSource = MapSource::Organicmaps);
 
   void Subscribe(Subscriber & subscriber);
   void Unsubscribe();
@@ -38,14 +38,14 @@ public:
   MapFileType GetFileType() const;
 
   CountryId const & GetCountryId() const;
+  platform::CountryFile const & GetCountryFile() const { return m_countryFile; }
 
   std::string GetRelativeUrl() const;
   std::string GetFileDownloadPath() const;
   uint64_t GetDownloadSize() const;
-    
-    // Hikingbook Pro Maps
-    MapSource GetMapSource() const { return m_mapSource; }
-    bool isMapAvailable() const;
+
+  MapSource GetMapSource() const { return m_mapSource; }
+  bool IsMapAvailable() const;
 
   void OnCountryInQueue() const;
   void OnStartDownloading() const;

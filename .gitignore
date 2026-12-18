@@ -14,6 +14,8 @@ data/patterns_design.txt
 data/bookmarks
 data/edits.xml
 data/settings.ini
+# Downloaded terrain blocks (see Storage::GetTerrainDir).
+data/terrain/
 
 # Python compiled files and dependencies
 *.pyc
@@ -98,22 +100,12 @@ tools/unix/maps/settings.sh
 /node_modules/
 /package-lock.json
 
-# Visual Studio
-.vs
+# AppStore metadata (Google Play listings are in android/app/.gitignore)
+/screenshots/
+/keywords/
+/iphone/metadata/**/keywords.txt
 
-# VS Code
-.vscode
-
-# clangd
-.cache
-
-# AppStore metadata
-screenshots/
-android/src/google/play/listings/
-keywords/
-iphone/metadata/**/keywords.txt
-
-# clangd cache
-.cache/clangd/
-
-.envrc
+# Local files that should not be tracked or committed
+AGENTS.override.md
+CLAUDE.local.md
+plans

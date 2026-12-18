@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kilomeetrid";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "Miilid";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Sinakashall";
 
-/* place preview title */
-"info" = "Teave";
-
 /* Prints version number in About dialog */
 "version" = "Organic Mapsi versioon: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "E-post või kasutajanimi";
-"level" = "Korrus";
 "downloader_delete_map_dialog" = "Kõik sinu kaardimuudatused kustutatakse koos kaardiga.";
 "downloader_update_maps" = "Uuenda kaarte";
 "downloader_search_field_hint" = "Leia kaart";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/h";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "mph";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "h";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "min";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "p";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "sek";
 "placepage_more_button" = "Veel";
 "placepage_personal_notes_hint" = "Isiklikud märkmed (tekst või html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "Liiklusinfo ei ole saadaval";
 "enable_logging" = "Luba logimine";
 "transliteration_title" = "Transliteratsioon ladina tähestikku";
-"planning_route_manage_route" = "Halda teekonda";
-"button_plan" = "Kavanda";
 "placepage_remove_stop" = "Eemalda peatus";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Lisa sihtkoht";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Lisa peatus";
-"saved" = "Salvestatud";
 "error_enter_correct_name" = "Palun sisesta korrektne nimi";
 "bookmark_lists" = "Loendid";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Satelliit";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Metroo";
 "layers_title" = "Kaardi stiilid ja kihid";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Näita paremal";
 "show_at_the_bottom" = "Näita all";
 "enable_logging_warning_message" = "Kasuta seda võimalust üksikasjaliku logi ajutiseks salvestamiseks ja meile käsitsi saatmiseks Abiteabe „Teata veast“ vaatest. Andmed võivad sisaldada sinu asukoha teavet.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "Autoga";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "Jalgrattaga";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "Jalgsi";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Kõik liikumisviisid";
 "driving_options_title" = "Tee juhatamise valikud";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Väldi praamiületusi";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Väldi raskeid radu";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Väldi treppe";
 "avoid_motorways" = "Väldi kiirteed";
 "unable_to_calc_alert_title" = "Teekonna koostamine ei õnnestu";
 "unable_to_calc_alert_subtitle" = "Teekonda ei õnnestunud koostada. See võib olla põhjustatud sinu seatud tingimustest või OpenStreetMapi andmete puudumisest. Muuda algtingimusi ja proovi uuesti.";
-"define_to_avoid_btn" = "Määra välditavad teed";
-"change_driving_options_btn" = "Lubatud valikud teekonna koostamisel";
 "toll_road" = "Tasuline tee";
 "unpaved_road" = "Sillutamata tee";
 "ferry_crossing" = "Praamiületus";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "Teekonna planeerimine ei õnnestunud";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Saabumine: %@";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Marsruudi arvutamiseks laadi alla ja värskenda kõik kavandatud teekonnale jäävad kaardid.";
 "editor_done_dialog_1" = "Oled muutnud maailmakaarti. Ära hoia seda ainult enda teada! Räägi ka oma sõpradele ja muutke seda koos.";
@@ -823,7 +844,6 @@
 "please_note" = "Palun arvesta";
 "migration_download_error_dialog" = "Viga allalaadimisel";
 "editor_add_select_category" = "Vali kategooria";
-"editor_add_select_category_popular_subtitle" = "Populaarne";
 "editor_add_select_category_all_subtitle" = "Kõik kategooriad";
 "whatsnew_editor_message_1" = "Lisa kaardile uusi kohti ja muuda olemasolevaid otse rakenduses.";
 "dialog_incorrect_feature_position" = "Muuda asukohta";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "Liiklusinfo kuvamiseks pead rakendust uuendama.";
 "log_file_size" = "Logifaili suurus: %@";
-"planning_route_remove_title" = "Eemaldamiseks lohista siia";
 "placepage_replace_stop" = "Asenda peatus";
-"start_from_my_position" = "Alusta kohast";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Oma kaardimuudatuste automaatseks üleslaadimiseks palun logi sisse OpenStreetMappi. Lisateave";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "Siltide laadimisel tekkis viga, palun proovi uuesti";
 "trip_start" = "Läksime";
 "pick_destination" = "Sihtkoht";
-"follow_my_position" = "Säti keskele";
 "search_results" = "Otsingutulemused";
 "then_turn" = "Seejärel";
 "redirect_route_alert" = "Kas soovid teekonna uuesti luua?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "Tee juhatamine metroos ei ole selles piirkonnas veel saadaval";
 "dialog_pedestrian_route_is_long_header" = "Metroo marsruuti ei leidu";
 "dialog_pedestrian_route_is_long_message" = "Palun vali metroojaamale lähemal asuv alg- või lõpp-punkt";
-"button_layer_isolines" = "Kontuurjooned";
-"isolines_activation_error_dialog" = "Topograafilise kihi aktiveerimiseks ja kasutamiseks laadi alla piirkonna kaart";
-"isolines_location_error_dialog" = "Topograafiline kiht ei ole selles piirkonnas veel saadaval";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "3D-maastik";
+"isolines_location_error_dialog" = "Uuenda seda piirkonda, et näha kõrgusjooni";
 "elevation_profile_ascent" = "Tõus";
 "elevation_profile_descent" = "Langus";
 "elevation_profile_min_elevation" = "Min. kõrgus";
 "elevation_profile_max_elevation" = "Maks. kõrgus";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Alusta liikumist, et näha kõrgusprofiili";
 "isolines_toast_zooms_1_10" = "Samakõrgusjoonte sirvimiseks suurenda kaarti";
 "downloader_loading_ios" = "Allalaadimisel";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Rada on tühi - ei ole midagi salvestada";
-"edit_track" = "Muuda rada";
-"elevation_profile_diff_level" = "Raskusaste";
-"elevation_profile_diff_level_easy" = "Lihtne";
-"elevation_profile_diff_level_moderate" = "Keskmine";
-"elevation_profile_diff_level_hard" = "Raske";
 "downloader_updating_ios" = "Uuendamine";
 
 /* Autoupdate dialog on start */
@@ -1163,11 +1173,11 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "mi";
 
-/* A unit of measure */
-"ft" = "jalga";
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
+"ft" = "ft";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
 "routes_update_maps_text" = "Teekondade kuvamiseks peavad kaardid olema uuendatud.";
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Peatuste maksimaalne arv on saavutatud";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Marsruuti ei õnnestunud rajana salvestada";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Liiguta ja suumi kaarti, et paigutada rist õigesse kohta";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Pööra marsruut ümber";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Sisesta kehtiv korruse number";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Korrus (esimene korrus on 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigeeri";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Valitud punkt";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Lõigu algus";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Lõigu lõpp";
+
+/* Track start point label. */
+"navigate_track_start" = "Raja algus";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Raja lõpp";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Selles suunas rada enam ei jätku. Vali teine punkt.";

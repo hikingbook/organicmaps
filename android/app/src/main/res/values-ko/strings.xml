@@ -15,7 +15,7 @@
     <string name="downloading">다운로드 중…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">킬로미터</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">마일</string>
     <!-- Update maps later button text -->
     <string name="later">나중에</string>
@@ -55,11 +55,11 @@
     <string name="disconnect_usb_cable">Organic Maps를 사용하려면 USB 케이블이나 삽입 메모리 카드를 분리하십시오</string>
     <!-- Used in DownloadResources startup screen -->
     <string name="not_enough_free_space_on_sdcard">앱을 사용하려면 먼저 SD 카드/USB 저장소의 여유 공간을 확보하세요</string>
-    <string name="download_resources">시작하시기 전에 일반 세계 지도를 귀하의 장치로 다운로드하겠습니다.\n%s 데이터가 필요합니다。</string>
+    <string name="download_resources">앱을 사용하기 전에 기기에 세계 개요 지도를 다운로드해 주세요.\n저장 공간 %s가 필요합니다.</string>
     <string name="download_resources_continue">지도로 이동</string>
-    <string name="downloading_country_can_proceed">%s다운로드. 이제지도를 진행할 수 있습니다.</string>
-    <string name="download_country_ask">%s다운로드?</string>
-    <string name="update_country_ask">%s업데이트?</string>
+    <string name="downloading_country_can_proceed">%s 지도를 다운로드 중입니다. 이제 지도로 이동할 수 있습니다.</string>
+    <string name="download_country_ask">%s 지도를 다운로드하시겠습니까?</string>
+    <string name="update_country_ask">%s 지도를 업데이트하시겠습니까?</string>
     <!-- REMOVE THIS STRING AFTER REFACTORING -->
     <string name="pause">중지</string>
     <!-- REMOVE THIS STRING AFTER REFACTORING -->
@@ -308,38 +308,6 @@
     <string name="enable_location_services">위치 서비스를 작동시켜 주십시요.</string>
     <string name="save">저장</string>
     <string name="create">만들기</string>
-    <!-- red color -->
-    <string name="red">빨간색</string>
-    <!-- yellow color -->
-    <string name="yellow">노란색</string>
-    <!-- blue color -->
-    <string name="blue">파란색</string>
-    <!-- green color -->
-    <string name="green">녹색</string>
-    <!-- purple color -->
-    <string name="purple">보라색</string>
-    <!-- orange color -->
-    <string name="orange">오렌지색</string>
-    <!-- brown color -->
-    <string name="brown">갈색</string>
-    <!-- pink color -->
-    <string name="pink">분홍색</string>
-    <!-- deep purple color -->
-    <string name="deep_purple">진보라색</string>
-    <!-- light blue color -->
-    <string name="light_blue">하늘색</string>
-    <!-- cyan color -->
-    <string name="cyan">시안</string>
-    <!-- teal color -->
-    <string name="teal">틸</string>
-    <!-- lime color -->
-    <string name="lime">라임</string>
-    <!-- deep orange color -->
-    <string name="deep_orange">진주황색</string>
-    <!-- gray color -->
-    <string name="gray">회색</string>
-    <!-- blue gray color -->
-    <string name="blue_gray">청회색</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">모양</string>
     <!-- Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. -->
@@ -375,6 +343,10 @@
     <!-- The message when user did not find anything in the search. -->
     <string name="search_not_found_query">검색하려는 지역을 다운로드하거나 가까운 도시/마을 이름을 추가해 보세요.</string>
     <string name="search_history_title">검색 기록</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_title">북마크 및 트랙 백업</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_description">이 기기에서 백업이 켜져 있고 북마크와 트랙이 백업 용량 한도를 넘지 않으면 Android 시스템 백업에 포함될 수 있습니다.</string>
     <string name="search_history_text">최근 검색 쿼리에 신속하게 액세스할 수 있습니다.</string>
     <string name="clear_search">이력 검색 지우기</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -418,7 +390,6 @@
     <string name="day_off">종료됨</string>
     <string name="midnight">자정</string>
     <string name="noon">정오</string>
-    <string name="today">오늘</string>
     <string name="opens_in">%s에서 열립니다</string>
     <string name="closes_in">%s로 마감</string>
     <string name="closed">닫음</string>
@@ -450,8 +421,6 @@
     <string name="select_cuisine">요리 선택</string>
     <!-- login text field -->
     <string name="email_or_username">이메일 또는 사용자 이름</string>
-    <string name="editor_add_phone">전화 추가</string>
-    <string name="level">층</string>
     <!-- Building level -->
     <string name="level_value_generic">레벨: %s</string>
     <string name="downloader_delete_map_dialog">모든 지도의 변경 사항은 지도와 함께 삭제됩니다.</string>
@@ -461,7 +430,6 @@
     <string name="downloader_no_space_title">충분하지 않은 여유 공간</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">불필요한 데이터를 제거하십시오.</string>
-    <string name="editor_login_error_dialog">로그인 오류.</string>
     <string name="editor_profile_changes">변경사항 승인</string>
     <string name="editor_focus_map_on_location">지도를 드래그하여 장소 또는 비즈니스의 위치에 십자가를 배치합니다.</string>
     <string name="editor_edit_place_title">편집 중</string>
@@ -506,10 +474,15 @@
     <string name="current_location_unknown_error_title">현재 위치를 알 수 없습니다.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">분</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">일</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">초</string>
     <string name="placepage_more_button">자세히</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -541,7 +514,7 @@
     <string name="editor_share_to_all_dialog_message_1">개인 정보를 입력하지 않았는지 확인하십시오.</string>
     <string name="editor_share_to_all_dialog_message_2">OpenStreetMap 편집자가 변경 사항을 확인하고 질문이 있는 경우 귀하에게 연락할 것입니다.</string>
     <string name="navigation_stop_button">중지</string>
-    <!-- Shown as toast when starting the recent track recording -->
+    <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
     <string name="track_recording">트랙 기록하기</string>
     <!-- For the first routing -->
     <string name="accept">동의</string>
@@ -565,13 +538,12 @@
     <string name="prefs_languages_information_off_link">자세한 내용을 보려면 이 가이드를 확인하세요.</string>
     <string name="transliteration_title">라틴어로 음역</string>
     <string name="learn_more">자세히 알아보기</string>
-    <string name="planning_route_manage_route">경로 관리</string>
-    <string name="button_plan">계획</string>
     <string name="placepage_remove_stop">정류장 제거</string>
+    <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
+    <string name="route_add_destination">목적지 추가</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">경유지 추가</string>
     <string name="drag_to_reorder">순서 변경</string>
-    <string name="saved">저장됨</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">모든 지도 편집 내용을 자동으로 업로드하려면 오픈스트리트맵에 로그인하세요. 자세히 알아보기 <a href="https://github.com/organicmaps/organicmaps/issues/6144">여기</a>.</string>
     <string name="dialog_error_storage_title">저장소 액세스 문제</string>
@@ -597,12 +569,17 @@
     <string name="bookmarks_error_title_list_name_already_taken">이 이름은 이미 사용 중입니다.</string>
     <string name="bookmarks_error_message_list_name_already_taken">다른 이름을 선택하십시오.</string>
     <string name="please_wait">잠시만 기다려주십시오…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">전화 번호</string>
     <string name="profile">OpenStreetMap 프로필</string>
     <plurals name="bookmarks_detect_message">
         <item quantity="other">%d 개의 파일이 발견되었습니다. 변환 후 확인할 수 있습니다.</item>
     </plurals>
     <string name="restore">복원</string>
+    <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
+    <plurals name="areas">
+        <item quantity="other">구역 %d개</item>
+    </plurals>
     <plurals name="tracks">
         <item quantity="one">%d 추적</item>
         <item quantity="other">%d 추적</item>
@@ -618,6 +595,7 @@
     <string name="button_layer_cycling">사이클링</string>
     <!-- Map layers menu: toggle button for the satellite imagery layer -->
     <string name="button_layer_satellite">위성</string>
+    <!-- Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. -->
     <string name="button_layer_subway">지하철</string>
     <string name="layers_title">맵 스타일 및 레이어</string>
     <string name="bookmarks_empty_list_title">이 목록은 비어있습니다.</string>
@@ -655,6 +633,14 @@
     <string name="show_to_the_right">오른쪽에 표시</string>
     <string name="show_at_the_bottom">하단에 표시</string>
     <string name="enable_logging_warning_message">이 옵션은 진단을 목적으로 로그를 엽니다 이를 통해 앱에 대한 문제를 분석하는 우리의 스탭을 도울 수 있습니다 이 옵션은 오직 Organic Maps 지원 요청에서만 가능합니다.</string>
+    <!-- Driving profile in routing options settings. -->
+    <string name="routing_options_driving">자동차</string>
+    <!-- Cycling profile in routing options settings. -->
+    <string name="routing_options_cycling">자전거</string>
+    <!-- Walking profile in routing options settings; also the label of a walking leg in transit route details. -->
+    <string name="routing_options_walking">도보</string>
+    <!-- Section heading for routing settings shared by every routing mode. -->
+    <string name="routing_options_all_modes">모든 이동 수단</string>
     <string name="driving_options_title">운전 옵션</string>
     <!-- Routing setting that automatically reorders intermediate stops -->
     <string name="route_optimization">경로 최적화</string>
@@ -666,11 +652,13 @@
     <string name="avoid_unpaved">비포장 도로 피하기</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">여객선 횡단길 피하기</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">어려운 등산로 피하기</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">계단 피하기</string>
     <string name="avoid_motorways">고속도로 피하기</string>
     <string name="unable_to_calc_alert_title">루트를 계산할 수 없습니다</string>
     <string name="unable_to_calc_alert_subtitle">아쉽게도 귀하가 정의한 옵션으로는 루트를 찾을 수가 없습니다. 설정을 바꾸신다음 다시 시도해주세요</string>
-    <string name="define_to_avoid_btn">피할 도로 정의하기</string>
-    <string name="change_driving_options_btn">운전 옵션이 가능합니다</string>
     <string name="toll_road">유료 도로</string>
     <string name="unpaved_road">비포장 도로</string>
     <string name="ferry_crossing">여객선 횡단길</string>
@@ -714,6 +702,8 @@
     <string name="moreyear_ago_sorttype">1년 그 이상 전</string>
     <string name="near_me_sorttype">나와 가까운 곳</string>
     <string name="others_sorttype">기타</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">경로 계획 실패</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">지금 닫힘</string>
     <string name="opens_tomorrow_at">내일 %s에 오픈</string>
@@ -747,16 +737,14 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">선택 해제</string>
     <string name="select_list">목록 선택</string>
-    <string name="button_layer_isolines">지형</string>
-    <string name="isolines_activation_error_dialog">지형 레이어를 활성화하고 사용하려면 해당 지역의 지도를 업데이트하거나 다운로드하십시오</string>
-    <string name="isolines_location_error_dialog">이 지역의 지형 레이어는 아직 사용할 수 없습니다</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">3D 지형</string>
+    <string name="isolines_location_error_dialog">이 지역을 업데이트하면 등고선을 볼 수 있습니다</string>
     <string name="elevation_profile_ascent">올라가기</string>
     <string name="elevation_profile_descent">내려가기</string>
     <string name="elevation_profile_min_elevation">최소 높이</string>
     <string name="elevation_profile_max_elevation">최대 높이</string>
     <string name="elevation_profile_difficulty">난이도</string>
-    <string name="elevation_profile_distance">거리:</string>
-    <string name="elevation_profile_time">소비 시간:</string>
     <string name="isolines_toast_zooms_1_10">등치선 탐색을 위한 확대</string>
     <string name="downloader_loading_ios">다운로드 중</string>
     <string name="download_map_title">세계 개요 지도 다운로드</string>
@@ -820,7 +808,7 @@
     <!-- Grant Permissions button. -->
     <string name="aa_grant_permissions">권한 부여</string>
     <!-- Outdoors/hiking map style (activity) name in the Styles and Layers dialog -->
-    <string name="button_layer_outdoor">하이킹</string>
+    <string name="button_layer_outdoor">아웃도어</string>
     <!-- Text displayed when a webview or a browser are disabled, and external links can't be opened. -->
     <string name="browser_not_available">웹 브라우저를 사용할 수 없습니다.</string>
     <string name="volume">볼륨</string>
@@ -847,18 +835,16 @@
     <string name="outdoor_seating">야외 좌석</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">가장 정확한 내비게이션을 위해 휴대폰의 배터리 설정에서 절전 모드를 비활성화하는 것이 좋습니다.</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">트랙 기록이 중단될 수 있습니다</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">화면이 꺼져 있을 때 트랙 기록이 중단되지 않도록 Organic Maps를 배터리 최적화 대상에서 제외해 주세요. Samsung 기기에서는 ‘절전 예외 앱’ 목록에 추가해 주세요.</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">트랙 기록</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">트랙 기록 중지</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
+    <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">트랙 기록</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="stop_without_saving">저장하지 않고 중지</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="continue_recording">기록 계속하기</string>
-    <!-- Title for the alert when saving a track recording. -->
-    <string name="track_recording_alert_title">북마크 및 트랙에 저장하시겠습니까?</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">경로가 비어 있음 - 저장할 항목이 없음</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -866,8 +852,6 @@
     <string name="choose_color">색상 선택</string>
     <string name="edit_track">경로 편집</string>
     <string name="uri_open_location_failed">위치를 열 수 있는 앱이 설치되어 있지 않습니다.</string>
-    <!-- preference string for using auto theme only in navigation mode -->
-    <string name="nav_auto">내비게이션 중 자동</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">시스템 설정 따름</string>
     <!-- Title of the bottom sheet when sharing the track -->
@@ -896,10 +880,6 @@
     <string name="you">나의 위치</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">비밀번호로 로그인</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">브라우저를 사용하여 로그인</string>
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">최근 사용</string>
     <!-- Toast message shown when bookmark colors are changed in category settings -->
@@ -936,8 +916,46 @@
     <string name="change_stop_along_route">경유지 변경</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">경유지 최대 개수에 도달했습니다</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">경로를 트랙으로 저장할 수 없습니다</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">지도를 이동하고 확대/축소하여 십자선을 원하는 위치에 배치하세요</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
     <string name="track_recording_stop_and_save">중지 및 저장</string>
+    <!-- Track recording home screen widget button: opens the app to save or delete the recorded track. -->
+    <string name="track_recording_finish">종료</string>
+    <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
+    <string name="reverse_route">경로를 반대로 설정</string>
+    <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
+    <string name="transit_details_title">경로 세부 정보</string>
+    <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->
+    <string name="transit_waypoint_label">스톱 %1$d</string>
+    <!-- Number of stops ridden on a single transit line. -->
+    <plurals name="transit_stops_count">
+        <item quantity="other">%d 정거장</item>
+    </plurals>
+    <!-- Spoken name of the bus transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_bus">버스</string>
+    <!-- Spoken name of the train transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_train">기차</string>
+    <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_tram">트램</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">유효한 층 번호를 입력하십시오</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">층 (1층은 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">길 안내</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">선택한 지점</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">구간 시작 지점</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">구간 종료 지점</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">트랙 시작점</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">트랙 도착점</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">이 방향으로는 남은 트랙이 없습니다. 다른 지점을 선택하세요.</string>
 </resources>

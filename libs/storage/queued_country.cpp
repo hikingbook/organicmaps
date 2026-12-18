@@ -1,8 +1,6 @@
 // This file is updated for Hikingbook Pro Maps by Zheng-Xiang Ke on 2022.
 #include "storage/queued_country.hpp"
 
-#include "storage/storage_helpers.hpp"
-
 #include "platform/downloader_utils.hpp"
 #include "platform/local_country_file_utils.hpp"
 
@@ -54,6 +52,9 @@ std::string QueuedCountry::GetRelativeUrl() const
 {
   auto const fileName = m_countryFile.GetFileName(m_fileType);
 
+  if (m_fileType == MapFileType::Terrain)
+    return downloader::GetTerrainDownloadUrl(m_currentDataVersion, fileName);
+
   uint64_t diffVersion = 0;
   if (m_fileType == MapFileType::Diff)
     CHECK(m_diffsDataSource->VersionFor(m_countryId, diffVersion), ());
@@ -75,19 +76,14 @@ uint64_t QueuedCountry::GetDownloadSize() const
     return size;
   }
 
-  return GetRemoteSize(*m_diffsDataSource, m_countryFile, m_mapSource);
+  return m_mapSource == MapSource::HikingbookProMaps ? m_countryFile.GetHikingbookProMapRemoteSize()
+                                                     : m_countryFile.GetRemoteSize();
 }
 
-bool QueuedCountry::isMapAvailable() const
+bool QueuedCountry::IsMapAvailable() const
 {
-    switch (m_mapSource) {
-        case MapSource::Organicmaps:
-            return m_countryFile.IsOrganicMapAvailable();
-        case MapSource::HikingbookProMaps:
-            return m_countryFile.IsHikingbookProMapAvailable();
-        default:
-            return false;
-    }
+  return m_mapSource == MapSource::HikingbookProMaps ? m_countryFile.IsHikingbookProMapAvailable()
+                                                     : m_countryFile.GetRemoteSize() > 0;
 }
 
 void QueuedCountry::OnCountryInQueue() const

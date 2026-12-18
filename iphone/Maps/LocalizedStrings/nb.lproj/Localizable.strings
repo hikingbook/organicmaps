@@ -16,8 +16,8 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kilometer";
 
-/* Choose measurement on first launch alert - choose imperial system button */
-"miles" = "Miles";
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
+"miles" = "Engelske mil";
 
 /* Update maps later button text */
 "later" = "Senere";
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Gråblå";
 
-/* place preview title */
-"info" = "Informasjon";
-
 /* Prints version number in About dialog */
 "version" = "Organic Maps versjon: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "E-postadresse eller brukernavn";
-"level" = "Gulv";
 "downloader_delete_map_dialog" = "Alle endringer i kartet vil slettes sammen med kartet.";
 "downloader_update_maps" = "Oppdater kart";
 "downloader_search_field_hint" = "Finn kartet";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/t";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "mph";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "t";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "min";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "d";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "s";
 "placepage_more_button" = "Mer";
 "placepage_personal_notes_hint" = "Personlige notater (text or html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "Trafikkdata er ikke tilgjengelig";
 "enable_logging" = "Aktiver loggføring";
 "transliteration_title" = "Omskrivning til latin";
-"planning_route_manage_route" = "Administrere rute";
-"button_plan" = "Planlegge";
 "placepage_remove_stop" = "Fjern stopp";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Legg til destinasjon";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Legg til stopp";
-"saved" = "Reddet";
 "error_enter_correct_name" = "Skriv inn korrekt navn";
 "bookmark_lists" = "Lister";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Satellitt";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "T-bane";
 "layers_title" = "Kartstiler og -lag";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Vis til høyre";
 "show_at_the_bottom" = "Vis nederst";
 "enable_logging_warning_message" = "Alternativet slår på logging for diagnostiske formål. Det kan være nyttig for våre supportpersonale som feilsøker problemer med appen. Aktiver dette alternativet bare på forespørsel fra Organic Maps-brukerstøtte.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "Bil";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "Sykkel";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "Gange";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Alle reisemåter";
 "driving_options_title" = "Kjørealternativer";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Unngå fergeoverganger";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Unngå krevende stier";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Unngå trapper";
 "avoid_motorways" = "Unngå motorveien";
 "unable_to_calc_alert_title" = "Kan ikke beregne rute";
 "unable_to_calc_alert_subtitle" = "Dessverre kunne vi ikke finne en rute sannsynligvis på grunn av dine definerte alternativer. Vennligst endre innstillingene og prøv igjen";
-"define_to_avoid_btn" = "Definer veier som skal unngås";
-"change_driving_options_btn" = "Kjørealternativer aktivert";
 "toll_road" = "Bompengevei";
 "unpaved_road" = "Uasfaltert vei";
 "ferry_crossing" = "Fergeovergang";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "Mislykket ruteplanlegging";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Ankomme: %@";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Hvis du vil oppprette en rute, last ned og oppdater alle kartene langs ruten.";
 "editor_done_dialog_1" = "Du har endret verdenskartet. Ikke skjul denne! Fortell vennene dine, og rediger det sammen.";
@@ -823,7 +844,6 @@
 "please_note" = "Vær oppmerksom på at";
 "migration_download_error_dialog" = "Nedlastningsfeil";
 "editor_add_select_category" = "Velg kategori";
-"editor_add_select_category_popular_subtitle" = "Populære";
 "editor_add_select_category_all_subtitle" = "Alle kategorier";
 "whatsnew_editor_message_1" = "Legg til nye steder i kartet og rediger eksisterende steder direkte fra appen.";
 "dialog_incorrect_feature_position" = "Endre plassering";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "Du må oppdatere applikasjonen for å kunne se trafikkdata.";
 "log_file_size" = "Loggfilstørrelse: %@";
-"planning_route_remove_title" = "Dra hit for å fjerne";
 "placepage_replace_stop" = "Erstatt stopp";
-"start_from_my_position" = "Start fra";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Logg inn på OpenStreetMap for automatisk å laste opp alle kartredigeringene dine. Finn ut mer";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "Det oppsto en feil under lasting av emneknagger, prøv igjen";
 "trip_start" = "La oss begynne";
 "pick_destination" = "Destinasjon";
-"follow_my_position" = "Sentrer";
 "search_results" = "Søkeresultater";
 "then_turn" = "Deretter";
 "redirect_route_alert" = "Vil du planlegge en rute på nytt?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "T-bane navigasjon er ikke tilgjengelig i denne regionen ennå";
 "dialog_pedestrian_route_is_long_header" = "T-bane rute ikke funnet";
 "dialog_pedestrian_route_is_long_message" = "Velg utgangspunkt eller destinasjon som befinner seg nærmere en T-bane stasjon";
-"button_layer_isolines" = "Høyder";
-"isolines_activation_error_dialog" = "For å bruke høydekurver oppdater eller last opp kartet til nødvendig område";
-"isolines_location_error_dialog" = "Høydekurver er ikke tilgjengelige i dette området ennå";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "3D-terreng";
+"isolines_location_error_dialog" = "Oppdater dette området for å se høydekurver";
 "elevation_profile_ascent" = "Stigning";
 "elevation_profile_descent" = "Nedstigning";
 "elevation_profile_min_elevation" = "Min. høyde";
 "elevation_profile_max_elevation" = "Maks. høyde";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Begynn å bevege deg for å se høydeprofilen";
 "isolines_toast_zooms_1_10" = "Forstørr kartet for å se høydekurver";
 "downloader_loading_ios" = "Nedlasting";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Ruten er tom - ingenting å lagre";
-"edit_track" = "Rediger ruten";
-"elevation_profile_diff_level" = "Vanskelighetsgrad";
-"elevation_profile_diff_level_easy" = "Lett";
-"elevation_profile_diff_level_moderate" = "Middels";
-"elevation_profile_diff_level_hard" = "Vanskelig";
 "downloader_updating_ios" = "Oppdatering";
 
 /* Autoupdate dialog on start */
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "mi";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "fot";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Maksimalt antall stopp er nådd";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Kunne ikke lagre ruten som et spor";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Flytt og zoom på kartet for å plassere korset";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Snu ruten";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Angi et gyldig etasjenummer";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Etasje (første etasje er 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Naviger";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Valgt punkt";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Start på delstrekningen";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Slutt på delstrekningen";
+
+/* Track start point label. */
+"navigate_track_start" = "Start på sporet";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Slutt på sporet";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Det er ikke mer spor igjen i denne retningen. Velg et annet punkt.";

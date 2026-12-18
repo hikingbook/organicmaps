@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kílómetrar";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "Mílur";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Blágrátt";
 
-/* place preview title */
-"info" = "Upplýsingar";
-
 /* Prints version number in About dialog */
 "version" = "Organic Maps útgáfa: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "Tölvupóstur eða notandanafn";
-"level" = "Hæð";
 "downloader_delete_map_dialog" = "Öllum breytingunum þínum verður eytt með kortinu.";
 "downloader_update_maps" = "Uppfæra kort";
 "downloader_search_field_hint" = "Finna kort";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/klst";
-"miles_per_hour" = "mi/klst";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
+"miles_per_hour" = "mí/klst";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "klst";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "mín";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "d";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "sek";
 "placepage_more_button" = "Meira";
 "placepage_personal_notes_hint" = "Persónulegir minnispunktar (texti eða html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "Umferðargögn eru ekki tiltæk";
 "enable_logging" = "Virkja atvikaskráningu";
 "transliteration_title" = "Umrita yfir í latneskt stafróf";
-"planning_route_manage_route" = "Sýsla með leið";
-"button_plan" = "Skipuleggja";
 "placepage_remove_stop" = "Fjarlægja stopp";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Bæta við áfangastað";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Bæta við stoppi";
-"saved" = "Vistað";
 "error_enter_correct_name" = "Settu inn rétt nafn";
 "bookmark_lists" = "Listar";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Gervitungl";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Neðanjarðarlest";
 "layers_title" = "Stílar landakorta og þekjur";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Birta hægra megin";
 "show_at_the_bottom" = "Birta neðst";
 "enable_logging_warning_message" = "Virkjaðu þennan valkost tímabundið til að skrá og senda síðan handvirkt nákvæma greiningarskrá um vandamálið þitt með því að nota \"Tilkynna um villu\" í hjálparglugganum. Slíkar atvikaskrár geta innihaldið upplýsingar um staðsetningu.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "Akstur";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "Hjólreiðar";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "Ganga";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Allir ferðamátar";
 "driving_options_title" = "Valkostir leiðagerðar";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Forðast ferjur";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Forðast erfiða göngustíga";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Forðast stiga";
 "avoid_motorways" = "Forðast hraðbrautir";
 "unable_to_calc_alert_title" = "Tókst ekki að reikna leið";
 "unable_to_calc_alert_subtitle" = "Leið fannst ekki. Það gæti stafað af stillingum þínum fyrir leiðagerð eða ófullkomnum gögnum í OpenStreetMap. Breyttu stillingum þínum fyrir leiðagerð og prófaðu aftur.";
-"define_to_avoid_btn" = "Skilgreindu vegi sem á að forðast";
-"change_driving_options_btn" = "Valkostir leiðagerðar virkir";
 "toll_road" = "Vegur með gjaldskyldu";
 "unpaved_road" = "Óbundið slitlag";
 "ferry_crossing" = "Þverun með ferju";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "Skipulagning ferðar mistókst";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Koma kl. %@";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Sæktu og uppfærðu öll landakort meðfram áætluðum ferli til að reikna leið.";
 "editor_done_dialog_1" = "Þú hefur breytt heimskortinu! Ekki halda því leyndu; segðu vinum þínum frá og þið getið haldið áfram að laga það saman.";
@@ -823,7 +844,6 @@
 "please_note" = "Athugaðu";
 "migration_download_error_dialog" = "Villa við að sækja gögn";
 "editor_add_select_category" = "Veldu flokk";
-"editor_add_select_category_popular_subtitle" = "Vinsælt";
 "editor_add_select_category_all_subtitle" = "Allir flokkar";
 "whatsnew_editor_message_1" = "Bættu nýjum stöðum á kortið og breyttu fyrirliggjandi stöðum beint úr forritinu.";
 "dialog_incorrect_feature_position" = "Breyta staðsetningu";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "Til að birta umferðargögn, þarf að uppfæra forritið.";
 "log_file_size" = "Stærð atvikaskrár: %@";
-"planning_route_remove_title" = "Dragðu hingað til að fjarlægja";
 "placepage_replace_stop" = "Skipta út stoppi";
-"start_from_my_position" = "Byrja frá";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Skráðu þig inn á OpenStreetMap til að senda sjálfkrafa inn allar breytingar þínar á kortinu. Kannaðu þetta nánar";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "Villa kom upp við að hlaða inn merkjum, reyndu aftur";
 "trip_start" = "Hefjumst handa";
 "pick_destination" = "Ákvörðunarstaður";
-"follow_my_position" = "Endurmiðja";
 "search_results" = "Leitarniðurstöður";
 "then_turn" = "síðan";
 "redirect_route_alert" = "Viltu endurhanna þessa leið?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "Leiðsögn í neðanjarðarlestum er ekki tiltæk í augnablikinu á þessu svæði";
 "dialog_pedestrian_route_is_long_header" = "Engin neðanjarðarlestarleið fannst";
 "dialog_pedestrian_route_is_long_message" = "Veldu upphafs- eða endastað sem er nær neðanjarðarlestarstöð";
-"button_layer_isolines" = "Hæðarlínur";
-"isolines_activation_error_dialog" = "Til að virkja hæðarlínur þarf að sækja kortagögn fyrir þetta svæði";
-"isolines_location_error_dialog" = "Hæðarlínur eru ennþá ekki tiltækar á þessu svæði";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "3D-landslag";
+"isolines_location_error_dialog" = "Uppfærðu þetta svæði til að sjá hæðarlínur";
 "elevation_profile_ascent" = "Hækkun";
 "elevation_profile_descent" = "Lækkun";
 "elevation_profile_min_elevation" = "Lágm.hæð";
 "elevation_profile_max_elevation" = "Hám.hæð";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Byrjaðu að hreyfa þig til að sjá hæðarsniðið";
 "isolines_toast_zooms_1_10" = "Renndu að til að skoða hæðarlínur";
 "downloader_loading_ios" = "Sæki";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Ferill er tómur - ekkert til að vista";
-"edit_track" = "Breyta ferli";
-"elevation_profile_diff_level" = "Erfiðleikastig";
-"elevation_profile_diff_level_easy" = "Auðvelt";
-"elevation_profile_diff_level_moderate" = "Miðlungs";
-"elevation_profile_diff_level_hard" = "Erfitt";
 "downloader_updating_ios" = "Uppfæri";
 
 /* Autoupdate dialog on start */
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "mí";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "ft";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Hámarksfjölda stoppa er náð";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Ekki tókst að vista leiðina sem feril";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Hreyfðu og stækkaðu kortið til að staðsetja krossinn";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Snúa leið við";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Settu inn gilt hæðarnúmer";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Hæð (jarðhæð er 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Leiðsögn";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Valinn punktur";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Upphaf kafla";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Lok kafla";
+
+/* Track start point label. */
+"navigate_track_start" = "Upphaf ferils";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Endir ferils";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Enginn ferill er eftir í þessa átt. Veldu annan punkt.";

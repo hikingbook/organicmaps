@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kilometrai";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "Mylios";
 
 /* Update maps later button text */
@@ -184,7 +184,7 @@
 "share_place_subject_default" = "Vieta per „Organic Maps“";
 
 /* Shared email link text; opens the shared place in Organic Maps or in a web browser. */
-"share_open_in_om_or_browser" = "Atidaryti „Organic Maps“ arba naršyklėje";
+"share_open_in_om_or_browser" = "Atidaryti „Organic Maps“ programėlėje arba naršyklėje";
 
 /* Shared email link text; leads to the Organic Maps download page. */
 "share_get_om" = "Gauti „Organic Maps“";
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Mėlynai pilkas";
 
-/* place preview title */
-"info" = "Informacija";
-
 /* Prints version number in About dialog */
 "version" = "„Organic Maps“ versija: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "El. paštas arba naudotojo vardas";
-"level" = "Aukštas";
 "downloader_delete_map_dialog" = "Visi jūsų žemėlapio pakeitimai bus pašalinti kartu su žemėlapiu.";
 "downloader_update_maps" = "Naujinti žemėlapius";
 "downloader_search_field_hint" = "Rasti žemėlapį";
@@ -594,17 +590,27 @@
 /* To indicate the operator of ATMs, bicycle rentals, electric vehicle charging stations… */
 "operator" = "Operatorius: %@";
 "editor_category_unsuitable_title" = "Nerandate tinkamos kategorijos?";
-"editor_category_unsuitable_text" = "„Organic Maps“ leidžia pridėti tik paprastų kategorijas taškus – jokių miestų, kelių, ežerų, pastatų kontūrų ir pan. šia programėle pridėti negalima. Šių kategorijų objektus pridėkite naudodamiesi <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a> svetaine. Žvilgtelėkite į mūsų <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">vadovą</a>, kuriame rasite išsamias pažingsnines instrukcijas.";
+"editor_category_unsuitable_text" = "„Organic Maps“ leidžia pridėti tik paprastų kategorijų taškus – jokių miestų, kelių, ežerų, pastatų kontūrų ir pan. šia programėle pridėti negalima. Šių kategorijų objektus pridėkite naudodamiesi <a href=\"https://www.openstreetmap.org\">OpenStreetMap.org</a> svetaine. Žvilgtelėkite į mūsų <a href=\"https://organicmaps.app/faq/editing/advanced-map-editing\">vadovą</a>, kuriame rasite išsamias pažingsnines instrukcijas.";
 "downloader_no_downloaded_maps_title" = "Nesate atsiuntę jokių žemėlapių";
 "downloader_no_downloaded_maps_message" = "Atsiųskite žemėlapius, kad galėtumėte ieškoti vietų ir keliauti neprisijungę prie tinklo.";
 "current_location_unknown_error_title" = "Dabartinė vieta nežinoma.";
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/h";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "myl./h";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "h";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "min";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "d";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "s";
 "placepage_more_button" = "Išsamiau";
 "placepage_personal_notes_hint" = "Asmeninės pastabos (tekstas arba HTML)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "Eismo duomenys neprieinami";
 "enable_logging" = "Įgalinti derinimo žurnalą";
 "transliteration_title" = "Transliteruoti užrašus lotyniškais rašmenimis";
-"planning_route_manage_route" = "Tvarkyti maršrutą";
-"button_plan" = "Planas";
 "placepage_remove_stop" = "Šalinti stotelę";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Pridėti tikslą";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Pridėti stotelę";
-"saved" = "Įrašyta";
 "error_enter_correct_name" = "Įveskite teisingą pavadinimą";
 "bookmark_lists" = "Sąrašai";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Palydovas";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Metro";
 "layers_title" = "Žemėlapio stiliai ir sluoksniai";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Rodyti dešinėje";
 "show_at_the_bottom" = "Rodyti apačioje";
 "enable_logging_warning_message" = "Įjunkite šią parinktį, jei norite kurį laiką rašyti derinimo žurnalą. Pasinaudodami mygtuku „Pranešti apie klaidą“, esančiu žinyno dialogo lange, galėsite pranešti apie problemą, pridėdami sukauptą žurnalą. Žurnaluose gali būti vietos duomenų.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "Automobiliu";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "Dviračiu";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "Pėsčiomis";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Visi keliavimo būdai";
 "driving_options_title" = "Maršruto apskaičiavimo parinktys";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Vengti keltų";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Vengti sudėtingų takų";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Vengti laiptų";
 "avoid_motorways" = "Vengti greitkelių";
 "unable_to_calc_alert_title" = "Nepavyko apskaičiuoti maršruto";
 "unable_to_calc_alert_subtitle" = "Deja, nepavyko rasti maršruto. Tikėtina, jog taip yra dėl jūsų pasirinktų parinkčių arba trūkstamų „OpenStreetMap“ duomenų. Pakeiskite parinktis ir bandykite dar kartą.";
-"define_to_avoid_btn" = "Nurodykite vengtinus kelius";
-"change_driving_options_btn" = "Yra įjungtų maršruto parinkčių";
 "toll_road" = "Mokamas kelias";
 "unpaved_road" = "Negrįstas kelias";
 "ferry_crossing" = "Persikėlimas keltu";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "Maršruto planavimas nepavyko";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Atvykimas %@";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Prieš planuodami maršrutą, atsiųskite ir atnaujinkite visus žemėlapius, į kuriuos jis patenka.";
 "editor_done_dialog_1" = "Pakeitėte pasaulio žemėlapį! Nelaikykite šio pokyčio tik sau – papasakokite apie jį savo draugams ir taisykite žemėlapį kartu.";
@@ -823,7 +844,6 @@
 "please_note" = "Atkreipkite dėmesį";
 "migration_download_error_dialog" = "Atsiuntimo klaida";
 "editor_add_select_category" = "Pasirinkite kategoriją";
-"editor_add_select_category_popular_subtitle" = "Populiarios";
 "editor_add_select_category_all_subtitle" = "Visos kategorijos";
 "whatsnew_editor_message_1" = "Pridėkite naujų vietų į žemėlapį ir redaguokite esamas tiesiai iš programėlės.";
 "dialog_incorrect_feature_position" = "Keisti vietą";
@@ -855,15 +875,13 @@
 /* iOS dialog for the case when recent track recording is on and the app comes back from background */
 "recent_track_background_dialog_title" = "Išjungti paskiausiai keliautų trasų įrašymą?";
 "off_recent_track_background_button" = "Išjungti";
-"recent_track_background_dialog_message" = "„Organic Maps“ naudota jūsų vietos duomenis fone, kad įrašytų jūsų paskiausiai keliautą trasą.";
+"recent_track_background_dialog_message" = "„Organic Maps“ naudoja jūsų vietos duomenis fone, kad įrašytų jūsų paskiausiai keliautą trasą.";
 "general_settings" = "Bendrieji nustatymai";
 
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "Jeigu norite matyti eismo duomenis, reikia atnaujinti programėlę.";
 "log_file_size" = "Žurnalo failo dydis: %@";
-"planning_route_remove_title" = "Vilkite čia, kad pašalintumėte";
 "placepage_replace_stop" = "Pakeisti Stop";
-"start_from_my_position" = "Pradėti iš";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Prisijunkite prie „OpenStreetMap“, kad galėtumėte automatiškai įkelti visus savo žemėlapio pakeitimus. Išsamesnė informacija –";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "Įvyko klaida įkeliant gaires, bandykite iš naujo";
 "trip_start" = "Pirmyn";
 "pick_destination" = "Tikslas";
-"follow_my_position" = "Centruoti";
 "search_results" = "Paieškos rezultatai";
 "then_turn" = "Tada";
 "redirect_route_alert" = "Norite perskaičiuoti maršrutą?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "Metro navigacija šiame regione dar negalima";
 "dialog_pedestrian_route_is_long_header" = "Metro maršrutas nerastas";
 "dialog_pedestrian_route_is_long_message" = "Pasirinkite pradžios ar pabaigos tašką, esančius arčiau metro stotelės";
-"button_layer_isolines" = "Reljefas";
-"isolines_activation_error_dialog" = "Atsisiųskite vietovės žemėlapį, jei norite aktyvinti ir naudoti reljefo sluoksnį";
-"isolines_location_error_dialog" = "Reljefo sluoksnis šiai vietovei dar neprieinamas";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "Trimatis reljefas";
+"isolines_location_error_dialog" = "Atnaujinkite šią vietovę, kad matytumėte izolinijas";
 "elevation_profile_ascent" = "Pakilimas";
 "elevation_profile_descent" = "Nusileidimas";
 "elevation_profile_min_elevation" = "Min. aukštis";
 "elevation_profile_max_elevation" = "Maks. aukštis";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Pradėkite judėti, kad matytumėte aukščio profilį";
 "isolines_toast_zooms_1_10" = "Priartinkite, jei norite patyrinėti izolinijas";
 "downloader_loading_ios" = "Atsiunčiama";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Trasa tuščia – nėra ką įrašyti";
-"edit_track" = "Redaguoti trasą";
-"elevation_profile_diff_level" = "Sudėtingumo lygis";
-"elevation_profile_diff_level_easy" = "Lengvas";
-"elevation_profile_diff_level_moderate" = "Normalus";
-"elevation_profile_diff_level_hard" = "Sunkus";
 "downloader_updating_ios" = "Naujinama";
 
 /* Autoupdate dialog on start */
@@ -1087,7 +1097,7 @@
 "map" = "Žemėlapis";
 
 /* Message for the bug report alert. */
-"bugreport_alert_message" = "Ar norite išsiųsti pranešimą apie klaidą programos kūrėjams?\nTokių pranešimų mes tikimės iš savo naudotojų, nes \"Organic Maps\" nerenka jokios informacijos apie klaidas automatiškai. Iš anksto dėkojame, kad prisidedate prie „Organic Maps“ tobulinimo!";
+"bugreport_alert_message" = "Ar norite išsiųsti pranešimą apie klaidą programos kūrėjams?\nTokių pranešimų mes tikimės iš savo naudotojų, nes „Organic Maps“ nerenka jokios informacijos apie klaidas automatiškai. Iš anksto dėkojame, kad prisidedate prie „Organic Maps“ tobulinimo!";
 
 /* Title for the "Enable iCloud Syncronization" alert. */
 "enable_icloud_synchronization_title" = "„iCloud“ sinchronizavimo įjungimas";
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "myl.";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "pėd.";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Pasiektas maksimalus stotelių skaičius";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Nepavyko išsaugoti maršruto kaip trasos";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Slinkite ir keiskite žemėlapio mastelį, kad nustatytumėte kryžiuko padėtį";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Apgręžti maršrutą";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Įveskite teisingą aukšto numerį";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Aukštas (pirmas aukštas yra 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Naviguoti";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Pasirinktas taškas";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Atkarpos pradžia";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Atkarpos pabaiga";
+
+/* Track start point label. */
+"navigate_track_start" = "Trasos pradžia";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Trasos pabaiga";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Šia kryptimi trasos nebeliko. Pasirinkite kitą tašką.";

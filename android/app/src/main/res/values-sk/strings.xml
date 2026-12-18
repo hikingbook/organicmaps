@@ -15,7 +15,7 @@
     <string name="downloading">Sťahovanie…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Kilometre</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Míle</string>
     <!-- Update maps later button text -->
     <string name="later">Neskôr</string>
@@ -308,38 +308,6 @@
     <string name="enable_location_services">Prosím, povoľte Služby určovania polohy</string>
     <string name="save">Uložiť</string>
     <string name="create">vytvoriť</string>
-    <!-- red color -->
-    <string name="red">Červená</string>
-    <!-- yellow color -->
-    <string name="yellow">Žltá</string>
-    <!-- blue color -->
-    <string name="blue">Modrá</string>
-    <!-- green color -->
-    <string name="green">Zelená</string>
-    <!-- purple color -->
-    <string name="purple">Purpurová</string>
-    <!-- orange color -->
-    <string name="orange">Oranžová</string>
-    <!-- brown color -->
-    <string name="brown">Hnedá</string>
-    <!-- pink color -->
-    <string name="pink">Ružová</string>
-    <!-- deep purple color -->
-    <string name="deep_purple">Tmavofialová</string>
-    <!-- light blue color -->
-    <string name="light_blue">Svetlo modrá</string>
-    <!-- cyan color -->
-    <string name="cyan">Tyrkysová</string>
-    <!-- teal color -->
-    <string name="teal">Modrozelená</string>
-    <!-- lime color -->
-    <string name="lime">Limetková</string>
-    <!-- deep orange color -->
-    <string name="deep_orange">Tmavo oranžová</string>
-    <!-- gray color -->
-    <string name="gray">Sivá</string>
-    <!-- blue gray color -->
-    <string name="blue_gray">Modro sivá</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">Vzhľad</string>
     <!-- Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. -->
@@ -375,6 +343,10 @@
     <!-- The message when user did not find anything in the search. -->
     <string name="search_not_found_query">Stiahnite si región, v ktorom hľadáte, alebo skúste pridať názov blízkeho mesta/obce.</string>
     <string name="search_history_title">História vyhľadávania</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_title">Záloha záložiek a stôp</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_description">Záložky a stopy môžu byť zahrnuté do systémových záloh Androidu, ak je na tomto zariadení zapnuté zálohovanie a neprekračujú jeho limit veľkosti.</string>
     <string name="search_history_text">Rýchlo pristupujte k nedávnym hľadaným výrazom.</string>
     <string name="clear_search">Vymazať históriu vyhľadávania</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -418,7 +390,6 @@
     <string name="day_off">Zatvorené</string>
     <string name="midnight">Polnoc</string>
     <string name="noon">Poludnie</string>
-    <string name="today">Dnes</string>
     <string name="opens_in">Otvoria o %s</string>
     <string name="closes_in">Zatvoria o %s</string>
     <string name="closed">Zatvorené</string>
@@ -450,8 +421,6 @@
     <string name="select_cuisine">Vyberte si kuchyňu</string>
     <!-- login text field -->
     <string name="email_or_username">Email alebo používateľské meno</string>
-    <string name="editor_add_phone">Pridať telefónne číslo</string>
-    <string name="level">Podlaha</string>
     <!-- Building level -->
     <string name="level_value_generic">Úroveň: %s</string>
     <string name="downloader_delete_map_dialog">Všetky zmeny týkajúce sa mapy budú vymazané spolu s mapou.</string>
@@ -461,7 +430,6 @@
     <string name="downloader_no_space_title">Nemáte dostatok miesta</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Prosím, odstráňte prebytočné dáta</string>
-    <string name="editor_login_error_dialog">Pri prihlasovaní sa vyskytla chyba.</string>
     <string name="editor_profile_changes">Overené zmeny</string>
     <string name="editor_focus_map_on_location">Potiahnutím mapy umiestnite krížik na miesto, kde sa nachádza miesto alebo podnik.</string>
     <string name="editor_edit_place_title">Úprava</string>
@@ -506,10 +474,15 @@
     <string name="current_location_unknown_error_title">Súčasná pozícia je neznáma.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">hod</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">s</string>
     <string name="placepage_more_button">Viac</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -541,7 +514,7 @@
     <string name="editor_share_to_all_dialog_message_1">Nezadávajte žiadne osobné udaje.</string>
     <string name="editor_share_to_all_dialog_message_2">Redaktori OpenStreetMap skontrolujú zmeny a budú vás kontaktovať, ak budú mať nejaké otázky.</string>
     <string name="navigation_stop_button">Zastavte</string>
-    <!-- Shown as toast when starting the recent track recording -->
+    <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
     <string name="track_recording">Zaznamenávanie trasy</string>
     <!-- For the first routing -->
     <string name="accept">Prijať</string>
@@ -565,13 +538,12 @@
     <string name="prefs_languages_information_off_link">Viac informácií nájdete v tomto návode.</string>
     <string name="transliteration_title">Prepis do latinky</string>
     <string name="learn_more">Zistiť viac</string>
-    <string name="planning_route_manage_route">Spravovať trasu</string>
-    <string name="button_plan">Naplánovať</string>
     <string name="placepage_remove_stop">Odstrániť zastávku</string>
+    <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
+    <string name="route_add_destination">Pridať cieľ</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Pridať zastávku</string>
     <string name="drag_to_reorder">Zmeniť poradie</string>
-    <string name="saved">Uložené</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Prihláste sa do OpenStreetMap, aby ste mohli automaticky nahrať všetky svoje úpravy mapy. Viac informácií sa dozviete <a href="https://github.com/organicmaps/organicmaps/issues/6144">tade</a>.</string>
     <string name="dialog_error_storage_title">Problém s prístupom k úložisku</string>
@@ -598,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Tento názov už bol prijatý</string>
     <string name="bookmarks_error_message_list_name_already_taken">Vyberte iné meno</string>
     <string name="please_wait">Prosím čakajte…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Telefónne číslo</string>
     <string name="profile">Profil OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -606,6 +579,13 @@
         <item quantity="other">Bolo nájdených %d súborov. Uvidíte ich po konverzii.</item>
     </plurals>
     <string name="restore">Obnoviť</string>
+    <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
+    <plurals name="areas">
+        <item quantity="one">%d oblasť</item>
+        <item quantity="few">%d oblasti</item>
+        <item quantity="many">%d oblasti</item>
+        <item quantity="other">%d oblastí</item>
+    </plurals>
     <plurals name="tracks">
         <item quantity="one">%d sledovanie</item>
         <item quantity="other">%d sledovania</item>
@@ -621,6 +601,7 @@
     <string name="button_layer_cycling">Cyklistika</string>
     <!-- Map layers menu: toggle button for the satellite imagery layer -->
     <string name="button_layer_satellite">Satelit</string>
+    <!-- Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. -->
     <string name="button_layer_subway">Metro</string>
     <string name="layers_title">Štýly a vrstvy mapy</string>
     <string name="bookmarks_empty_list_title">Tento zoznam je prázdny</string>
@@ -658,6 +639,14 @@
     <string name="show_to_the_right">Zobraziť vpravo</string>
     <string name="show_at_the_bottom">Zobraziť v dolnej časti</string>
     <string name="enable_logging_warning_message">Týmto zapnete záznamenávanie diagnostických informácií, ktoré môžete poslať našej technickej podpore v prípade problémov s aplikáciou. Záznam môže obsahovať údaje o vašej polohe.</string>
+    <!-- Driving profile in routing options settings. -->
+    <string name="routing_options_driving">Autom</string>
+    <!-- Cycling profile in routing options settings. -->
+    <string name="routing_options_cycling">Bicyklom</string>
+    <!-- Walking profile in routing options settings; also the label of a walking leg in transit route details. -->
+    <string name="routing_options_walking">Pešo</string>
+    <!-- Section heading for routing settings shared by every routing mode. -->
+    <string name="routing_options_all_modes">Všetky spôsoby dopravy</string>
     <string name="driving_options_title">Možnosti trasy</string>
     <!-- Routing setting that automatically reorders intermediate stops -->
     <string name="route_optimization">Optimalizácia trasy</string>
@@ -669,11 +658,13 @@
     <string name="avoid_unpaved">Vyhnúť sa nespevneným cestám</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Vyhnúť sa prechodom na trajekte</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Vyhnúť sa náročným chodníkom</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Vyhnúť sa schodom</string>
     <string name="avoid_motorways">Vyhnúť sa diaľniciam</string>
     <string name="unable_to_calc_alert_title">Nepodarilo sa vypočítať trasu</string>
     <string name="unable_to_calc_alert_subtitle">Bohužiaľ sme nemohli nájsť trasu pravdepodobne z dôvodu definovaných možností. Zmeňte nastavenia a skúste to prosím znova</string>
-    <string name="define_to_avoid_btn">Definovať cesty, ktorým sa treba vyhnúť</string>
-    <string name="change_driving_options_btn">Možnosti trasy povolené</string>
     <string name="toll_road">Spoplatnená cesta</string>
     <string name="unpaved_road">Nespevnená cesta</string>
     <string name="ferry_crossing">Prechod trajektom</string>
@@ -717,6 +708,8 @@
     <string name="moreyear_ago_sorttype">Pred viac ako rokom</string>
     <string name="near_me_sorttype">Blízko mňa</string>
     <string name="others_sorttype">Iné</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Plánovanie trasy zlyhalo</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Teraz zatvorené</string>
     <string name="opens_tomorrow_at">Otvoria zajtra o %s</string>
@@ -750,16 +743,14 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Zrušiť výber</string>
     <string name="select_list">Vybrať zoznam</string>
-    <string name="button_layer_isolines">Terén</string>
-    <string name="isolines_activation_error_dialog">Ak chcete aktivovať a používať topografickú vrstvu, aktualizujte alebo stiahnite mapu oblasti</string>
-    <string name="isolines_location_error_dialog">Topografická vrstva ešte nie je v tejto oblasti k dispozícii</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">3D terén</string>
+    <string name="isolines_location_error_dialog">Aktualizujte túto oblasť, aby ste videli vrstevnice</string>
     <string name="elevation_profile_ascent">Stúpanie</string>
     <string name="elevation_profile_descent">Klesanie</string>
     <string name="elevation_profile_min_elevation">Min. výška</string>
     <string name="elevation_profile_max_elevation">Max. výška</string>
     <string name="elevation_profile_difficulty">Obtiažnosť</string>
-    <string name="elevation_profile_distance">Vzdial.:</string>
-    <string name="elevation_profile_time">Čas:</string>
     <string name="isolines_toast_zooms_1_10">Priblížením preskúmajte izočiary</string>
     <string name="downloader_loading_ios">Sťahovanie</string>
     <string name="download_map_title">Stiahnuť mapu sveta</string>
@@ -848,18 +839,16 @@
     <string name="outdoor_seating">Vonkajšie sedenie</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Pre čo najpresnejšiu navigáciu odporúčame vypnúť režim úspory energie v nastaveniach batérie telefónu.</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Zaznamenávanie trasy sa môže prerušiť</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">Aby sa zabránilo zastaveniu zaznamenávania trasy pri vypnutom displeji, vylúčte prosím aplikáciu Organic Maps z optimalizácie batérie. Na zariadeniach Samsung ju pridajte do zoznamu „Aplikácie, ktoré nikdy neprejdú do režimu spánku“.</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">Nahrať trasu</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">Zastaviť nahrávanie trasy</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
+    <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">Záznam trasy</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="stop_without_saving">Zastaviť bez uloženia</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="continue_recording">Pokračovať v nahrávaní</string>
-    <!-- Title for the alert when saving a track recording. -->
-    <string name="track_recording_alert_title">Uložiť do záložiek a stôp?</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">Trasa je prázdna - nie je čo ukladať</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -867,8 +856,6 @@
     <string name="choose_color">Vyberte farbu</string>
     <string name="edit_track">Upraviť trasu</string>
     <string name="uri_open_location_failed">Nie je nainštalovaná žiadna aplikácia, ktorá by mohla otvoriť umiestnenie</string>
-    <!-- preference string for using auto theme only in navigation mode -->
-    <string name="nav_auto">Automaticky v navigácii</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Podľa systému</string>
     <!-- Title of the bottom sheet when sharing the track -->
@@ -901,10 +888,6 @@
     <string name="you">Vy</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">Prihlásenie pomocou hesla</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">Prihlásenie pomocou prehliadača</string>
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">Nedávno použité</string>
     <!-- Toast message shown when bookmark colors are changed in category settings -->
@@ -941,8 +924,49 @@
     <string name="change_stop_along_route">Zmeniť zastávku</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Dosiahnutý maximálny počet zastávok</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Trasu sa nepodarilo uložiť ako stopu</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Posúvajte a zväčšujte mapu, aby ste umiestnili krížik</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
     <string name="track_recording_stop_and_save">Zastaviť a uložiť</string>
+    <!-- Track recording home screen widget button: opens the app to save or delete the recorded track. -->
+    <string name="track_recording_finish">Ukončiť</string>
+    <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
+    <string name="reverse_route">Otočiť trasu</string>
+    <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
+    <string name="transit_details_title">Podrobnosti trasy</string>
+    <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->
+    <string name="transit_waypoint_label">Zastávka %1$d</string>
+    <!-- Number of stops ridden on a single transit line. -->
+    <plurals name="transit_stops_count">
+        <item quantity="one">%d zastávka</item>
+        <item quantity="few">%d zastávky</item>
+        <item quantity="many">%d zastávky</item>
+        <item quantity="other">%d zastávok</item>
+    </plurals>
+    <!-- Spoken name of the bus transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_bus">Autobus</string>
+    <!-- Spoken name of the train transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_train">Vlak</string>
+    <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_tram">Električka</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Zadajte platné číslo podlažia</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Podlažie (prízemie je 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navigovať</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Vybraný bod</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Začiatok úseku</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Koniec úseku</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Začiatok stopy</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Koniec stopy</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">V tomto smere už nezostala žiadna stopa. Vyberte iný bod.</string>
 </resources>

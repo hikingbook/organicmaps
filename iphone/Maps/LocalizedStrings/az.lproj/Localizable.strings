@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kilometr";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "Mil";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Mavi-boz";
 
-/* place preview title */
-"info" = "Məlumat";
-
 /* Prints version number in About dialog */
 "version" = "Organic Maps versiyası: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "E-poçt və ya istifadəçi adı";
-"level" = "Mərtəbə";
 "downloader_delete_map_dialog" = "Bütün xəritə dəyişiklikləri xəritə ilə birlikdə silinəcək.";
 "downloader_update_maps" = "Xəritələri yeniləyin";
 "downloader_search_field_hint" = "Xəritəni tapın";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/saat";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "mil/saat";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "saat";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "dəq";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "gün";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "san";
 "placepage_more_button" = "Digər";
 "placepage_personal_notes_hint" = "Şəxsi qeydlər (mətn və ya html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "Nəqliyyat məlumatları mövcud deyil";
 "enable_logging" = "Girişi aktivləşdirin";
 "transliteration_title" = "Latın transliterasiyası";
-"planning_route_manage_route" = "Marşrutu idarə et";
-"button_plan" = "Plan";
 "placepage_remove_stop" = "Kəsmə nöqtəsini silin";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Təyinat əlavə et";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Dayanacaq əlavə et";
-"saved" = "Yadda saxlanıldı";
 "error_enter_correct_name" = "Düzgün ad daxil edin";
 "bookmark_lists" = "Siyahılar";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Peyk";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Metro";
 "layers_title" = "Xəritə Üslubları və Qatları";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Sağda göstər";
 "show_at_the_bottom" = "Aşağıda göstər";
 "enable_logging_warning_message" = "Yardım dialoq qutusunda “Problemi bildir” istifadə etməklə probleminizlə bağlı ətraflı diaqnostik jurnalları qeyd etmək və bizə göndərmək üçün bu seçimi müvəqqəti aktivləşdirin. Qeydlərə məkan məlumatı daxil ola bilər";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "Avtomobillə";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "Velosipedlə";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "Piyada";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Bütün hərəkət növləri";
 "driving_options_title" = "Marşrutlaşdırma seçimləri";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Bərə keçidlərindən çəkinin";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Çətin cığırlardan çəkinin";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Pilləkənlərdən çəkinin";
 "avoid_motorways" = "Magistral yoldan çəkinin";
 "unable_to_calc_alert_title" = "Marşrutu hesablamaq mümkün deyil";
 "unable_to_calc_alert_subtitle" = "Təəssüf ki, seçdiyiniz seçimlərə görə marşrut tapa bilmədik. Seçimləri dəyişdirin və yenidən cəhd edin";
-"define_to_avoid_btn" = "Qarşısını almaq üçün yolları müəyyənləşdirin";
-"change_driving_options_btn" = "Sürmə seçimləri aktiv edildi";
 "toll_road" = "Ücrətli yol";
 "unpaved_road" = "Asfaltsız yol";
 "ferry_crossing" = "Bərə keçidi";
@@ -794,10 +818,7 @@
 "others_sorttype" = "Digərləri";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "Marşrutun Planlaşdırılması uğursuz oldu";
-
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Gəliş: %@";
+"routing_planning_error" = "Marşrutun planlaşdırılması uğursuz oldu";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Marşrut hesablamaq üçün proqnozlaşdırılan yol boyunca bütün xəritəni endirin və yeniləyin.";
@@ -823,7 +844,6 @@
 "please_note" = "Diqqət edin";
 "migration_download_error_dialog" = "Yükləmə xətası";
 "editor_add_select_category" = "Kateqoriya seçin";
-"editor_add_select_category_popular_subtitle" = "Məşhur";
 "editor_add_select_category_all_subtitle" = "Bütün kateqoriyalar";
 "whatsnew_editor_message_1" = "Xəritəyə yeni yerlər əlavə edin və mövcud yerləri birbaşa tətbiqdən redaktə edin.";
 "dialog_incorrect_feature_position" = "Ünvanı dəyişdirin";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "Nəqliyyat məlumatlarına baxmaq üçün tətbiq yenilənməlidir.";
 "log_file_size" = "Giriş faylının ölçüsü: %@";
-"planning_route_remove_title" = "Silmək üçün bura çəkin";
 "placepage_replace_stop" = "Duruşu əvəz et";
-"start_from_my_position" = "Buradan başlayın";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Bütün xəritə redaktələrinizi avtomatik yükləmək üçün OpenStreetMap-a daxil olun.";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "Etiketləri yükləyərkən xəta baş verdi, zəhmət olmasa yenidən cəhd edin";
 "trip_start" = "Gedək";
 "pick_destination" = "Hədəf";
-"follow_my_position" = "Yenidən mərkəzləşdirin";
 "search_results" = "Axtarış nəticələri";
 "then_turn" = "Daha sonra";
 "redirect_route_alert" = "Marşrutu yenidən yaratmaq istərdinizmi?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "Metro naviqasiyası bu ərazidə hələ mövcud deyil";
 "dialog_pedestrian_route_is_long_header" = "Metro marşrutu tapılmadı";
 "dialog_pedestrian_route_is_long_message" = "Metro stansiyasına ən yaxın marşrutun başlanğıc və ya bitmə nöqtəsini seçin";
-"button_layer_isolines" = "Ərazi";
-"isolines_activation_error_dialog" = "Ərazi qatını aktivləşdirmək və istifadə etmək üçün xəritəni yeniləyin və ya endirin";
-"isolines_location_error_dialog" = "Bu bölgədə relyef təbəqəsi hələ mövcud deyil";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "3D relyef";
+"isolines_location_error_dialog" = "Kontur xətlərini görmək üçün bu bölgəni yeniləyin";
 "elevation_profile_ascent" = "Qalxmaq";
 "elevation_profile_descent" = "Eniş";
 "elevation_profile_min_elevation" = "Min. hündürlük";
 "elevation_profile_max_elevation" = "Maks. hündürlük";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Hündürlük profilini görmək üçün hərəkətə başlayın";
 "isolines_toast_zooms_1_10" = "İzohipləri görmək üçün xəritəni böyüdün";
 "downloader_loading_ios" = "Endirilir";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Marşrut boşdur - saxlamaq üçün heç nə yoxdur";
-"edit_track" = "Marşrutu redaktə edin";
-"elevation_profile_diff_level" = "Çətinlik səviyyəsi";
-"elevation_profile_diff_level_easy" = "Asan";
-"elevation_profile_diff_level_moderate" = "Orta";
-"elevation_profile_diff_level_hard" = "Çətin";
 "downloader_updating_ios" = "Yenilənir";
 
 /* Autoupdate dialog on start */
@@ -1163,11 +1173,11 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "mil";
 
-/* A unit of measure */
-"ft" = "Addım";
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
+"ft" = "ft";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
 "routes_update_maps_text" = "Marşrutları göstərmək üçün xəritələr yenilənməlidir.";
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Dayanacaqların maksimum sayı doldu";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Marşrutu yol qeydi kimi saxlamaq mümkün olmadı";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Xaç işarəsini yerləşdirmək üçün xəritəni hərəkət etdirin və yaxınlaşdırın";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Marşrutu tərsinə çevir";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Etibarlı mərtəbə nömrəsi daxil edin";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Mərtəbə (birinci mərtəbə 0-dır)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Naviqasiya";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Seçilmiş nöqtə";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Hissənin başlanğıcı";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Hissənin sonu";
+
+/* Track start point label. */
+"navigate_track_start" = "İzin başlanğıcı";
+
+/* Track finish point label. */
+"navigate_track_finish" = "İzin sonu";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Bu istiqamətdə iz qalmayıb. Başqa nöqtə seçin.";

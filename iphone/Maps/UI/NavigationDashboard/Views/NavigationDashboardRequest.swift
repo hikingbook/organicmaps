@@ -10,7 +10,7 @@ extension NavigationDashboard {
     case selectRoutePoint(MWMRoutePointSelection)
     case deleteRoutePoint(MWMRoutePoint)
     case moveRoutePoint(from: Int, to: Int)
-    case swapStartAndFinishPoints
+    case reverseRoutePoints
 
     case addRoutePointButtonDidTap
     case startButtonDidTap
@@ -60,5 +60,11 @@ extension MWMRouterType: CaseIterable {
       fatalError("Unknown router type")
     }
     return image.withTintColor(isSelected ? .linkBlue : .blackSecondaryText, renderingMode: .alwaysOriginal)
+  }
+}
+
+extension MWMFollowTrackResult {
+  var planningErrorMessage: String {
+    self == .noRemainingGeometry ? L("track_no_remaining_geometry") : L("routing_planning_error")
   }
 }

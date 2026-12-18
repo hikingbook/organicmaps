@@ -15,7 +15,7 @@
     <string name="downloading">Téléchargement…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Kilomètres</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Miles</string>
     <!-- Update maps later button text -->
     <string name="later">Plus tard</string>
@@ -308,38 +308,6 @@
     <string name="enable_location_services">Veuillez activer les services de localisation</string>
     <string name="save">Sauvegarder</string>
     <string name="create">créer</string>
-    <!-- red color -->
-    <string name="red">Rouge</string>
-    <!-- yellow color -->
-    <string name="yellow">Jaune</string>
-    <!-- blue color -->
-    <string name="blue">Bleu</string>
-    <!-- green color -->
-    <string name="green">Vert</string>
-    <!-- purple color -->
-    <string name="purple">Violet</string>
-    <!-- orange color -->
-    <string name="orange">Orange</string>
-    <!-- brown color -->
-    <string name="brown">Marron</string>
-    <!-- pink color -->
-    <string name="pink">Rose</string>
-    <!-- deep purple color -->
-    <string name="deep_purple">Pourpre foncé</string>
-    <!-- light blue color -->
-    <string name="light_blue">Bleu ciel</string>
-    <!-- cyan color -->
-    <string name="cyan">Cyan</string>
-    <!-- teal color -->
-    <string name="teal">Émeraude</string>
-    <!-- lime color -->
-    <string name="lime">Vert citron</string>
-    <!-- deep orange color -->
-    <string name="deep_orange">Orange foncé</string>
-    <!-- gray color -->
-    <string name="gray">Gris</string>
-    <!-- blue gray color -->
-    <string name="blue_gray">Gris-bleu</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">Apparence</string>
     <!-- Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. -->
@@ -375,6 +343,10 @@
     <!-- The message when user did not find anything in the search. -->
     <string name="search_not_found_query">Téléchargez la région dans laquelle vous effectuez votre recherche ou essayez d\'ajouter le nom d\'une ville ou d\'un village proche.</string>
     <string name="search_history_title">Historique de recherche</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_title">Sauvegarde des signets et des parcours</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_description">Les signets et les parcours peuvent être inclus dans les sauvegardes système d\'Android si la sauvegarde est activée sur cet appareil et qu\'ils ne dépassent pas sa limite de taille.</string>
     <string name="search_history_text">Accédez rapidement aux dernières recherches.</string>
     <string name="clear_search">Effacer l\'historique de recherche</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -418,7 +390,6 @@
     <string name="day_off">Fermé</string>
     <string name="midnight">Minuit</string>
     <string name="noon">Midi</string>
-    <string name="today">Aujourd\'hui</string>
     <string name="opens_in">Ouvert dans %s</string>
     <string name="closes_in">Fermé dans %s</string>
     <string name="closed">Fermé</string>
@@ -450,8 +421,6 @@
     <string name="select_cuisine">Sélectionner une cuisine</string>
     <!-- login text field -->
     <string name="email_or_username">Email ou nom d\'utilisateur</string>
-    <string name="editor_add_phone">Ajouter un numéro de téléphone</string>
-    <string name="level">Étage</string>
     <!-- Building level -->
     <string name="level_value_generic">Niveau : %s</string>
     <string name="downloader_delete_map_dialog">Toutes vos modifications de la carte seront supprimées avec elle.</string>
@@ -461,7 +430,6 @@
     <string name="downloader_no_space_title">Espace insuffisant</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Veuillez supprimer les données inutiles</string>
-    <string name="editor_login_error_dialog">Erreur de connexion.</string>
     <string name="editor_profile_changes">Modifications vérifiées</string>
     <string name="editor_focus_map_on_location">Déplacer la carte pour placer la croix à l\'emplacement du lieu ou de l\'entreprise.</string>
     <string name="editor_edit_place_title">Modification</string>
@@ -506,10 +474,15 @@
     <string name="current_location_unknown_error_title">L\'emplacement actuel est inconnu.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">h</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">j</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">s</string>
     <string name="placepage_more_button">Plus</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -541,7 +514,7 @@
     <string name="editor_share_to_all_dialog_message_1">Assurez-vous de n’avoir pas saisi de données personnelles.</string>
     <string name="editor_share_to_all_dialog_message_2">Les contributeurs d\'OpenStreetMap vérifieront vos modifications et vous contacteront s\'ils ont des questions.</string>
     <string name="navigation_stop_button">Arrêter</string>
-    <!-- Shown as toast when starting the recent track recording -->
+    <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
     <string name="track_recording">Enregistreur de traces</string>
     <!-- For the first routing -->
     <string name="accept">Accepter</string>
@@ -565,13 +538,12 @@
     <string name="prefs_languages_information_off_link">Pour plus d’informations, veuillez consulter ce guide.</string>
     <string name="transliteration_title">Translittéré en alphabet latin</string>
     <string name="learn_more">En savoir plus</string>
-    <string name="planning_route_manage_route">Gérer l’itinéraire</string>
-    <string name="button_plan">Planifier</string>
     <string name="placepage_remove_stop">Supprimer l\'arrêt</string>
+    <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
+    <string name="route_add_destination">Ajouter une destination</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Ajouter un arrêt</string>
     <string name="drag_to_reorder">Réorganiser</string>
-    <string name="saved">Enregistré</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Connectez-vous à OpenStreetMap pour télécharger automatiquement toutes vos modifications de cartes. En savoir plus <a href="https://github.com/organicmaps/organicmaps/issues/6144">ici</a>.</string>
     <string name="dialog_error_storage_title">Problème d\'accès au stockage</string>
@@ -598,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Ce nom est déjà pris</string>
     <string name="bookmarks_error_message_list_name_already_taken">Merci de choisir un autre nom</string>
     <string name="please_wait">Veuillez patienter…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Numéro de téléphone</string>
     <string name="profile">Profil OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -607,6 +580,12 @@
         <item quantity="other">%d fichiers ont été trouvés. Vous les verrez après la conversion.</item>
     </plurals>
     <string name="restore">Restaurer</string>
+    <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
+    <plurals name="areas">
+        <item quantity="one">%d zone</item>
+        <item quantity="many">%d de zones</item>
+        <item quantity="other">%d zones</item>
+    </plurals>
     <plurals name="tracks">
         <item quantity="zero">%d voie</item>
         <item quantity="one">%d voie</item>
@@ -624,6 +603,7 @@
     <string name="button_layer_cycling">Cyclisme</string>
     <!-- Map layers menu: toggle button for the satellite imagery layer -->
     <string name="button_layer_satellite">Satellite</string>
+    <!-- Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. -->
     <string name="button_layer_subway">Métro</string>
     <string name="layers_title">Styles et couches de cartes</string>
     <string name="bookmarks_empty_list_title">Cette liste est vide</string>
@@ -661,6 +641,14 @@
     <string name="show_to_the_right">Afficher à droite</string>
     <string name="show_at_the_bottom">Afficher en bas</string>
     <string name="enable_logging_warning_message">Cette option est activée pour l\'identification des actions à des fins de diagnostic. Cela aide l’équipe à identifier les problèmes liés à l’application. Activez cette option uniquement à la demande du support Organic Maps.</string>
+    <!-- Driving profile in routing options settings. -->
+    <string name="routing_options_driving">En voiture</string>
+    <!-- Cycling profile in routing options settings. -->
+    <string name="routing_options_cycling">À vélo</string>
+    <!-- Walking profile in routing options settings; also the label of a walking leg in transit route details. -->
+    <string name="routing_options_walking">À pied</string>
+    <!-- Section heading for routing settings shared by every routing mode. -->
+    <string name="routing_options_all_modes">Tous les modes de déplacement</string>
     <string name="driving_options_title">Paramètres des itinéraires</string>
     <!-- Routing setting that automatically reorders intermediate stops -->
     <string name="route_optimization">Optimisation de l’itinéraire</string>
@@ -672,11 +660,13 @@
     <string name="avoid_unpaved">Éviter les routes non pavées</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Éviter les ferries</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Éviter les sentiers difficiles</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Éviter les escaliers</string>
     <string name="avoid_motorways">Éviter les autoroutes</string>
     <string name="unable_to_calc_alert_title">Impossible de calculer l\'itinéraire</string>
     <string name="unable_to_calc_alert_subtitle">Un tracé n\'a pu être établi. Cela peut être causé par les options choisies ou des données OpenStreetMap incomplètes. Merci de modifier vos options et de réessayer.</string>
-    <string name="define_to_avoid_btn">Définissez les routes à éviter</string>
-    <string name="change_driving_options_btn">Paramètres d\'itinéraire activés</string>
     <string name="toll_road">Route à péage</string>
     <string name="unpaved_road">Routes non revêtues</string>
     <string name="ferry_crossing">Traversées en ferry</string>
@@ -720,6 +710,8 @@
     <string name="moreyear_ago_sorttype">Il y a plus d\'un an</string>
     <string name="near_me_sorttype">Près de moi</string>
     <string name="others_sorttype">Autres</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">La planification de l\'itinéraire a échoué</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Fermé actuellement</string>
     <string name="opens_tomorrow_at">Ouvre demain à %s</string>
@@ -753,16 +745,14 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Tout désélectionner</string>
     <string name="select_list">Sélectionner une liste</string>
-    <string name="button_layer_isolines">Terrain</string>
-    <string name="isolines_activation_error_dialog">Pour activer et utiliser la couche topographique, mettez à jour ou téléchargez la carte de l\'endroit désiré</string>
-    <string name="isolines_location_error_dialog">Les courbes de niveau ne sont pas encore disponibles dans cette région</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">Relief 3D</string>
+    <string name="isolines_location_error_dialog">Mettez à jour cette région pour voir les courbes de niveau</string>
     <string name="elevation_profile_ascent">Montée</string>
     <string name="elevation_profile_descent">Descente</string>
     <string name="elevation_profile_min_elevation">Min. élévation</string>
     <string name="elevation_profile_max_elevation">Max. élévation</string>
     <string name="elevation_profile_difficulty">Difficulté</string>
-    <string name="elevation_profile_distance">Distance :</string>
-    <string name="elevation_profile_time">Temps :</string>
     <string name="isolines_toast_zooms_1_10">Zoomez pour voir les courbes de niveaux</string>
     <string name="downloader_loading_ios">Téléchargement</string>
     <string name="download_map_title">Télécharger la carte générale du monde</string>
@@ -786,7 +776,7 @@
     <!-- OpenStreetMap text on splash screen -->
     <string name="splash_subtitle">Données cartographiques d\'OpenStreetMap</string>
     <!-- Telegram group url for the "?" About page -->
-    <string name="telegram_url">https://t.me/OrganicMapsApp</string>
+    <string name="telegram_url">https://t.me/OrganicMapsFR</string>
     <!-- Instagram account url for the "?" About page -->
     <string name="instagram_url">https://www.instagram.com/organicmaps.app</string>
     <!-- A link to the TTS FAQ -->
@@ -861,18 +851,16 @@
     <string name="outdoor_seating">Places en terrasse</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Pour une navigation plus précise, nous vous recommandons de désactiver le mode d\'économie d\'énergie dans les paramètres de la batterie du téléphone.</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">L\'enregistrement de la trace peut s\'interrompre</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">Pour éviter que l’enregistrement de la trace ne s’arrête lorsque l’écran est éteint, veuillez exclure Organic Maps de l’optimisation de la batterie. Sur les appareils Samsung, ajoutez l’application à la liste « Applications jamais en veille ».</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">Enregistrer le trajet</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">Arrêter l\'enregistrement de la trace</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
+    <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">Enregistrement de la trace</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="stop_without_saving">Arrêter sans sauvegarder</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="continue_recording">Continuer l\'enregistrement</string>
-    <!-- Title for the alert when saving a track recording. -->
-    <string name="track_recording_alert_title">Sauvegarder dans les signets et parcours ?</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">L\'itinéraire est vide - il n\'y a rien à sauvegarder</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -880,8 +868,6 @@
     <string name="choose_color">Choisir la couleur</string>
     <string name="edit_track">Modifier le trace</string>
     <string name="uri_open_location_failed">Aucune application installée ne permet d\'ouvrir l\'emplacement</string>
-    <!-- preference string for using auto theme only in navigation mode -->
-    <string name="nav_auto">Auto pendant la navigation</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Suivre le système</string>
     <!-- Title of the bottom sheet when sharing the track -->
@@ -912,10 +898,6 @@
     <string name="you">Vous</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">Connexion avec mot de passe</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">Se connecter à l\'aide d\'un navigateur</string>
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">Récemment utilisées</string>
     <!-- Toast message shown when bookmark colors are changed in category settings -->
@@ -952,8 +934,47 @@
     <string name="change_stop_along_route">Changer l\'arrêt</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Nombre maximal d\'arrêts atteint</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Impossible d’enregistrer l’itinéraire comme trace</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Déplacez et zoomez sur la carte pour positionner la croix</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
     <string name="track_recording_stop_and_save">Arrêter et sauvegarder</string>
+    <!-- Track recording home screen widget button: opens the app to save or delete the recorded track. -->
+    <string name="track_recording_finish">Terminer</string>
+    <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
+    <string name="reverse_route">Inverser l\'itinéraire</string>
+    <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
+    <string name="transit_details_title">Détails du trajet</string>
+    <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->
+    <string name="transit_waypoint_label">Arrêt %1$d</string>
+    <!-- Number of stops ridden on a single transit line. -->
+    <plurals name="transit_stops_count">
+        <item quantity="one">%d arrêt</item>
+        <item quantity="other">%d arrêts</item>
+    </plurals>
+    <!-- Spoken name of the bus transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_bus">Bus</string>
+    <!-- Spoken name of the train transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_train">Train</string>
+    <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_tram">Tramway</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Veuillez saisir un numéro d\'étage valide</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Étage (le rez-de-chaussée est 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Naviguer</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Point sélectionné</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Début du tronçon</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Fin du tronçon</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Début de la trace</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Fin de la trace</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Il ne reste plus de trace dans ce sens. Sélectionnez un autre point.</string>
 </resources>

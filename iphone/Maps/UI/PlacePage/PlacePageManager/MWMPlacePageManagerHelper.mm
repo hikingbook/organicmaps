@@ -31,8 +31,6 @@
 - (void)openMoreUrl:(PlacePageData *)data;
 - (void)openReviewUrl:(PlacePageData *)data;
 - (void)openDescriptionUrl:(PlacePageData *)data;
-- (void)openCatalogSingleItem:(PlacePageData *)data atIndex:(NSInteger)index;
-- (void)openCatalogMoreItems:(PlacePageData *)data;
 - (void)addBookmark:(PlacePageData *)data;
 - (void)updateBookmark:(PlacePageData *)data
                  title:(NSString *)title
@@ -50,9 +48,7 @@
 - (void)routeTo:(PlacePageData *)data;
 - (void)routeAddStop:(PlacePageData *)data;
 - (void)routeRemoveStop:(PlacePageData *)data;
-- (void)avoidDirty;
-- (void)avoidFerry;
-- (void)avoidToll;
+- (void)avoidRoadType:(MWMRoadType)type;
 
 @end
 
@@ -163,16 +159,6 @@
   [[MWMMapViewControlsManager manager].placePageManager openDescriptionUrl:data];
 }
 
-+ (void)openCatalogSingleItem:(PlacePageData *)data atIndex:(NSInteger)index
-{
-  [[MWMMapViewControlsManager manager].placePageManager openCatalogSingleItem:data atIndex:index];
-}
-
-+ (void)openCatalogMoreItems:(PlacePageData *)data
-{
-  [[MWMMapViewControlsManager manager].placePageManager openCatalogMoreItems:data];
-}
-
 + (void)addBookmark:(PlacePageData *)data
 {
   [[MWMMapViewControlsManager manager].placePageManager addBookmark:data];
@@ -234,19 +220,9 @@
   [[MWMMapViewControlsManager manager].placePageManager routeRemoveStop:data];
 }
 
-+ (void)avoidDirty
++ (void)avoidRoadType:(MWMRoadType)type
 {
-  [[MWMMapViewControlsManager manager].placePageManager avoidDirty];
-}
-
-+ (void)avoidFerry
-{
-  [[MWMMapViewControlsManager manager].placePageManager avoidFerry];
-}
-
-+ (void)avoidToll
-{
-  [[MWMMapViewControlsManager manager].placePageManager avoidToll];
+  [[MWMMapViewControlsManager manager].placePageManager avoidRoadType:type];
 }
 
 @end

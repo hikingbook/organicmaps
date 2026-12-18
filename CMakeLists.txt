@@ -36,6 +36,17 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
 include(OmimPlatform)
 include(OmimOptions)
+if (PLATFORM_SAILFISH)
+  set(OMIM_QT_VERSION 5 CACHE STRING "Qt major version, 5 or 6")
+else()
+  set(OMIM_QT_VERSION 6 CACHE STRING "Qt major version, 5 or 6")
+endif()
+if (OMIM_QT_VERSION STREQUAL "5")
+  option(BUILD_TESTING "Build the tests" OFF)
+elseif (NOT OMIM_QT_VERSION STREQUAL "6")
+  message(FATAL_ERROR "OMIM_QT_VERSION must be 5 or 6, not ${OMIM_QT_VERSION}")
+endif()
+include(OmimWindowsDistribution)
 include(OmimConfig)
 include(OmimHelpers)
 include(OmimTesting)
@@ -83,7 +94,8 @@ if (MSVC)
   add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/bigobj>)
   add_link_options(/INCREMENTAL:NO)
 else()
-  add_compile_options(-ffast-math $<$<CXX_COMPILER_ID:GNU>:-Wno-psabi>)
+  # Sailfish Harbour forbids libmvec, which GCC can use with -ffast-math on aarch64.
+  add_compile_options($<$<NOT:$<BOOL:${PLATFORM_SAILFISH}>>:-ffast-math> $<$<CXX_COMPILER_ID:GNU>:-Wno-psabi>)
 endif()
 
 if (PLATFORM_WIN)
@@ -143,33 +155,33 @@ else()
   add_link_options($<${OMIM_OPTIMIZED_CONFIG}:-Wl,--gc-sections>)
 endif()
 
-if (NOT PYTHON_VERSION)
-  # FDroid build server has 3.5.3 Python installed.
-  set(PYTHON_VERSION 3.5)
-endif()
-
 # End of setting environment variables
 
 find_package(Threads REQUIRED)
 
 # Scripts
 
-if (NOT PLATFORM_IPHONE AND NOT PLATFORM_ANDROID)
+if (NOT PLATFORM_IPHONE AND NOT PLATFORM_ANDROID AND OMIM_QT_VERSION EQUAL 5)
+  if (BUILD_TESTING OR (PLATFORM_DESKTOP AND NOT SKIP_QT_GUI))
+    message(FATAL_ERROR "The tests and the desktop app need Qt 6: add -DBUILD_TESTING=OFF -DSKIP_QT_GUI=ON")
+  endif()
+  find_package(Qt5 5.6 COMPONENTS REQUIRED Core Network)
+elseif (NOT PLATFORM_IPHONE AND NOT PLATFORM_ANDROID)
   list(APPEND qt_components Core Network)
   if (NOT SKIP_QT_GUI OR BUILD_TESTING)
     list(APPEND qt_components Widgets)
   endif()
   if (NOT SKIP_QT_GUI)
-    list(APPEND qt_components Gui Xml Svg OpenGL OpenGLWidgets)
+    list(APPEND qt_components Gui Xml Svg OpenGL OpenGLWidgets LinguistTools)
   endif()
   # PATHS are hard-coded hints where to look for qt6 in addition to other places.
   find_package(Qt6 COMPONENTS REQUIRED ${qt_components} OPTIONAL_COMPONENTS Positioning PATHS $ENV{QT_PATH} /opt/homebrew/opt/qt@6 /usr/local/opt/qt@6 /usr/lib/x86_64-linux-gnu/qt6)
 
   set(MINIMUM_REQUIRED_QT_VERSION 6.4.0)
-  if (Qt6Widgets_VERSION VERSION_LESS ${MINIMUM_REQUIRED_QT_VERSION})
-    message(FATAL_ERROR "Unsupported Qt version: ${Qt6Widgets_VERSION}, the minimum required is ${MINIMUM_REQUIRED_QT_VERSION}")
+  if (Qt6Core_VERSION VERSION_LESS ${MINIMUM_REQUIRED_QT_VERSION})
+    message(FATAL_ERROR "Unsupported Qt version: ${Qt6Core_VERSION}, the minimum required is ${MINIMUM_REQUIRED_QT_VERSION}")
   else()
-    message(STATUS "Found Qt version: ${Qt6Widgets_VERSION}")
+    message(STATUS "Found Qt version: ${Qt6Core_VERSION}")
   endif()
 
   if (PLATFORM_LINUX AND Qt6_DIR MATCHES "/\\.?linuxbrew/")
@@ -210,7 +222,7 @@ if (WITH_SYSTEM_PROVIDED_3PARTY)
   set(GFLAGS_USE_TARGET_NAMESPACE ON)
   find_package(gflags REQUIRED)
 
-  find_package(expat CONFIG REQUIRED)
+  find_package(expat 2.9.0 CONFIG REQUIRED)
 
   find_package(pugixml REQUIRED)
   find_package(utf8cpp REQUIRED)
@@ -234,12 +246,16 @@ if (PLATFORM_DESKTOP AND NOT WITH_SYSTEM_PROVIDED_3PARTY)
 endif()
 
 # Used in qt/ and shaders/
-find_package(Python3 REQUIRED COMPONENTS Interpreter)
+find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
 
 add_subdirectory(libs)
 
 if (PLATFORM_DESKTOP)
-  add_subdirectory(dev_sandbox)
+  if (BUILD_DEV_SANDBOX)
+    add_subdirectory(dev_sandbox)
+  else()
+    message(STATUS "dev_sandbox: disabled by BUILD_DEV_SANDBOX=OFF")
+  endif()
   add_subdirectory(generator)
   add_subdirectory(tools)
   if (NOT SKIP_QT_GUI)
@@ -248,6 +264,10 @@ if (PLATFORM_DESKTOP)
 endif()
 
 omim_add_test_subdirectory(libs/qt_tstfrm)
+
+if (OMIM_QT_VERSION STREQUAL "5")
+  add_subdirectory(qt/translations_check)
+endif()
 
 if (PLATFORM_ANDROID)
   add_subdirectory(android/sdk/src/main/cpp)

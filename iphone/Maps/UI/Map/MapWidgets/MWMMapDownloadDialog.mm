@@ -167,11 +167,15 @@ using namespace storage;
     case NodeStatus::InQueue: [self showInQueue]; break;
     case NodeStatus::Undefined:
     case NodeStatus::Error:
+    {
+      NodeStatuses statuses;
+      s.GetNodeStatuses(m_countryId, static_cast<MapSource>(mapSource), statuses);
       if (p.IsAutoRetryDownloadFailed())
-        [self showError:nodeAttrs.m_error];
+        [self showError:statuses.m_error];
       else
         [self showInQueue];
       break;
+    }
     case NodeStatus::OnDisk:
     case NodeStatus::OnDiskOutOfDate: [self removeFromSuperview]; break;
     }
@@ -220,9 +224,7 @@ using namespace storage;
   NSString * countryId = @(m_countryId.c_str());
   MWMMapSource const mapSource = [self mapSourceForCountry:countryId];
   auto const retryBlock = ^{
-    if (self->m_countryId == countryId.UTF8String)
-      [self showInQueue];
-    [[MWMStorage sharedStorage] retryDownloadNode:countryId mapSource:mapSource];
+    [[MWMStorage sharedStorage] retryDownloadNodeWithAlerts:countryId mapSource:mapSource];
   };
   auto const cancelBlock = ^{ [[MWMStorage sharedStorage] cancelDownloadNode:countryId]; };
   id<MWMMapDownloadDialogDelegate> delegate = self.delegate;
@@ -261,6 +263,17 @@ using namespace storage;
     if ([delegate respondsToSelector:@selector(downloadDialog:viewDidAppearWithIsDownloading:isInQueue:)]) {
       [delegate downloadDialog:self viewDidAppearWithIsDownloading:NO isInQueue:NO];
     }
+}
+
+- (void)showDownloading:(CGFloat)progress
+{
+  progress *= AppConstants.maxProgress;
+  self.nodeSize.textColor = [UIColor blackSecondaryText];
+  self.nodeSize.text = [NSString stringWithFormat:@"%@ %.2f%%", L(@"downloader_downloading"), progress * 100.f];
+  self.downloadButton.hidden = YES;
+  self.progressWrapper.hidden = NO;
+  self.progress.progress = progress;
+  [self addToSuperview];
 }
 
 - (void)showInQueue
@@ -314,6 +327,14 @@ using namespace storage;
 //    [self removeFromSuperview];
 }
 
+- (void)processCountry:(NSString *)countryId progress:(MWMStorageProgress)progress
+{
+  if (self.superview && m_countryId == countryId.UTF8String && progress.mwmTotal > 0)
+    [self showDownloading:(CGFloat)progress.mwmDownloaded / progress.mwmTotal];
+}
+
+
+
 #pragma mark - MWMCircularProgressDelegate
 
 - (void)progressButtonPressed:(nonnull MWMCircularProgress *)progress
@@ -322,10 +343,7 @@ using namespace storage;
   NSString *countryID = @(m_countryId.c_str());
   MWMMapSource mapSource = [self mapSourceForCountry:countryID];
   if (progress.state == MWMCircularProgressStateFailed)
-  {
-    [self showInQueue];
-    [[MWMStorage sharedStorage] retryDownloadNode:countryID mapSource:mapSource];
-  }
+    [[MWMStorage sharedStorage] retryDownloadNodeWithAlerts:countryID mapSource:mapSource];
   else
   {
     if (m_autoDownloadCountryId == m_countryId)

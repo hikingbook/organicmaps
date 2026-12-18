@@ -22,7 +22,8 @@ class CountryFile
 public:
   CountryFile();
   explicit CountryFile(std::string name);
-  CountryFile(std::string name, MwmSize size, std::string hash, MwmSize hikingbookProMapSize, std::string hikingbookProMapHash);
+  CountryFile(std::string name, MwmSize size, std::string hash, MwmSize hikingbookProMapSize = 0,
+              std::string hikingbookProMapHash = {});
 
   std::string GetFileName(MapFileType type) const { return platform::GetFileName(m_name, type); }
 

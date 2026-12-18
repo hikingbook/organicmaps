@@ -24,11 +24,6 @@
   return [MWMDefaultAlert point2PointAlertWithOkBlock:block needToRebuild:needToRebuild];
 }
 
-//+ (MWMAlert *)routingDisclaimerAlertWithOkBlock:(MWMVoidBlock)block
-//{
-//  return [MWMRoutingDisclaimerAlert alertWithOkBlock:block];
-//}
-
 + (MWMAlert *)disabledLocationAlert
 {
   return [MWMDefaultAlert disabledLocationAlert];

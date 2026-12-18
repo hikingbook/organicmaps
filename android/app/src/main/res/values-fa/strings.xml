@@ -15,7 +15,7 @@
     <string name="downloading">در حال دانلود…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">کیلومتر</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">مایل</string>
     <!-- Update maps later button text -->
     <string name="later">بعداً</string>
@@ -308,38 +308,6 @@
     <string name="enable_location_services">لطفا خدمات مکان‌یابی را فعال کنید</string>
     <string name="save">ذخیره</string>
     <string name="create">ایجاد</string>
-    <!-- red color -->
-    <string name="red">قرمز</string>
-    <!-- yellow color -->
-    <string name="yellow">زرد</string>
-    <!-- blue color -->
-    <string name="blue">آبی</string>
-    <!-- green color -->
-    <string name="green">سبز</string>
-    <!-- purple color -->
-    <string name="purple">بنفش</string>
-    <!-- orange color -->
-    <string name="orange">نارنجی</string>
-    <!-- brown color -->
-    <string name="brown">قهوای</string>
-    <!-- pink color -->
-    <string name="pink">صورتی</string>
-    <!-- deep purple color -->
-    <string name="deep_purple">ارغوانی سیر</string>
-    <!-- light blue color -->
-    <string name="light_blue">آبی کمرنگ</string>
-    <!-- cyan color -->
-    <string name="cyan">فیروزه‌ای</string>
-    <!-- teal color -->
-    <string name="teal">آبی سیر</string>
-    <!-- lime color -->
-    <string name="lime">زرد لیمویی</string>
-    <!-- deep orange color -->
-    <string name="deep_orange">نارنجی سیر</string>
-    <!-- gray color -->
-    <string name="gray">خاکستری</string>
-    <!-- blue gray color -->
-    <string name="blue_gray">خاکستری کبود</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">ظاهری</string>
     <!-- Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. -->
@@ -375,6 +343,10 @@
     <!-- The message when user did not find anything in the search. -->
     <string name="search_not_found_query">منطقه ای را که در آن جستجو می کنید دانلود کنید یا نام شهر/ روستای اطراف را اضافه کنید.</string>
     <string name="search_history_title">سوابق جستجو</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_title">پشتیبان‌گیری از نشانک‌ها و مسیرها</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_description">اگر پشتیبان‌گیری در این دستگاه فعال باشد و نشانک‌ها و مسیرها از محدودیت حجم آن بیشتر نشوند، می‌توانند در پشتیبان‌های سیستم Android گنجانده شوند.</string>
     <string name="search_history_text">جستجوهای اخیر خود را مشاهده کنید.</string>
     <string name="clear_search">پاک کردن سابقه جستجوها</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -418,7 +390,6 @@
     <string name="day_off">تعطیل است</string>
     <string name="midnight">نیمه‌شب</string>
     <string name="noon">ظهر</string>
-    <string name="today">امروز</string>
     <string name="opens_in">در %s باز می‌شود</string>
     <string name="closes_in">در %s بسته می‌شود</string>
     <string name="closed">تعطیل</string>
@@ -450,8 +421,6 @@
     <string name="select_cuisine">انتخاب غذاخوری</string>
     <!-- login text field -->
     <string name="email_or_username">ایمیل یا نام کاربری</string>
-    <string name="editor_add_phone">افزودن تلفن</string>
-    <string name="level">طبقه</string>
     <!-- Building level -->
     <string name="level_value_generic">سطح: %s</string>
     <string name="downloader_delete_map_dialog">تمام ویرایش‌های که بر روی نقشه انجام داده اید به همراه نقشه حذف شد.</string>
@@ -461,7 +430,6 @@
     <string name="downloader_no_space_title">فظای کافی موجود نیست</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">لطفا داده‌های غیر ضروری را از دستگاه خود حذف کنید</string>
-    <string name="editor_login_error_dialog">خطای ورود.</string>
     <string name="editor_profile_changes">تغییرات تایید شد</string>
     <string name="editor_focus_map_on_location">نقشه را بکشید تا صلیب را در محل مکان یا کسب و کار قرار دهید.</string>
     <string name="editor_edit_place_title">درحال ویرایش</string>
@@ -506,10 +474,15 @@
     <string name="current_location_unknown_error_title">مکان فعلیتان ناشناس است.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">کیلومتربرساعت (km/h)</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">مایل بر ساعت (mph)</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ساعت</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">دقیقه</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">روز</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">ثانیه</string>
     <string name="placepage_more_button">بیشتر</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -541,7 +514,7 @@
     <string name="editor_share_to_all_dialog_message_1">مطمئن شوید که هیچ اطلاعات شخصی وارد نکرده باشد.</string>
     <string name="editor_share_to_all_dialog_message_2">ویرایشگران OpenStreetMap ﺗﻐﯿﯿﺮﺍﺕ ﺭﺍ ﺑﺮﺭﺳﯽ ﮐﺮﺩﻩ ﻭ ﺩﺭ ﺻﻮﺭﺕ ﺩﺍﺷﺘﻦ ﻫﺮﮔﻮﻧﻪ ﺳﻮﺍﻝ ﺑﺎ ﺷﻤﺎ ﺗﻤﺎﺱ ﺧﻮﺍﻫﻨﺪ ﮔﺮﻓﺖ.</string>
     <string name="navigation_stop_button">توقف</string>
-    <!-- Shown as toast when starting the recent track recording -->
+    <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
     <string name="track_recording">در حال ضبط مسیر</string>
     <!-- For the first routing -->
     <string name="accept">موافقم</string>
@@ -565,13 +538,12 @@
     <string name="prefs_languages_information_off_link">برای اطلاعات بیشتر لطفا این راهنما را بررسی کنید.</string>
     <string name="transliteration_title">ترجمه به الفبای لاتین</string>
     <string name="learn_more">بیشتر بدانید</string>
-    <string name="planning_route_manage_route">مدیریت مسیر</string>
-    <string name="button_plan">برنامه</string>
     <string name="placepage_remove_stop">توقف را حذف کنید</string>
+    <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
+    <string name="route_add_destination">افزودن مقصد</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">افزودن توقف</string>
     <string name="drag_to_reorder">ترتیب مجدد</string>
-    <string name="saved">ذخیره شد</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">لطفاً به OpenStreetMap وارد شوید تا به طور خودکار تمام ویرایش های نقشه خود را آپلود کنید. <a href="https://github.com/organicmaps/organicmaps/issues/6144">اینجا</a> بیشتر بیاموزید.</string>
     <string name="dialog_error_storage_title">مشکل دسترسی به ذخیره‌سازی</string>
@@ -598,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">این اسم قبلا انتخاب شده است</string>
     <string name="bookmarks_error_message_list_name_already_taken">لطفا نام دیگری را انتخاب کنید</string>
     <string name="please_wait">لطفا صبر کنید…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">شماره تلفن</string>
     <string name="profile">نمایه OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -605,6 +578,11 @@
         <item quantity="other">%d فایل پیدا شد. بعد از تبدیل آنها را خواهید دید.</item>
     </plurals>
     <string name="restore">بازیابی</string>
+    <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
+    <plurals name="areas">
+        <item quantity="one">%d ناحیه</item>
+        <item quantity="other">%d ناحیه</item>
+    </plurals>
     <plurals name="tracks">
         <item quantity="one">%d رد</item>
         <item quantity="other">%d رد</item>
@@ -620,6 +598,7 @@
     <string name="button_layer_cycling">دوچرخه‌سواری</string>
     <!-- Map layers menu: toggle button for the satellite imagery layer -->
     <string name="button_layer_satellite">ماهواره</string>
+    <!-- Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. -->
     <string name="button_layer_subway">مترو</string>
     <string name="layers_title">سبک ها و لایه های نقشه</string>
     <string name="bookmarks_empty_list_title">این فهرست خالی است</string>
@@ -657,6 +636,14 @@
     <string name="show_to_the_right">در سمت راست نمایش دهید</string>
     <string name="show_at_the_bottom">در پایین نمایش دهید</string>
     <string name="enable_logging_warning_message">این گزینه ثبت گزارش را برای اهداف تشخیصی فعال می‌کند. برای کارکنان بخش پشتیبانی که مشکلات برنامه را عیب یابی می‌کنند، مفید باشد. این گزینه را تنها در صورت درخواست پشتیبانی Organic Maps فعال کنید.</string>
+    <!-- Driving profile in routing options settings. -->
+    <string name="routing_options_driving">رانندگی</string>
+    <!-- Cycling profile in routing options settings. -->
+    <string name="routing_options_cycling">دوچرخه‌سواری</string>
+    <!-- Walking profile in routing options settings; also the label of a walking leg in transit route details. -->
+    <string name="routing_options_walking">پیاده‌روی</string>
+    <!-- Section heading for routing settings shared by every routing mode. -->
+    <string name="routing_options_all_modes">همه روش‌های جابه‌جایی</string>
     <string name="driving_options_title">گزینه‌های رانندگی</string>
     <!-- Routing setting that automatically reorders intermediate stops -->
     <string name="route_optimization">بهینه‌سازی مسیر</string>
@@ -668,16 +655,18 @@
     <string name="avoid_unpaved">اجتناب از جاده‌های آسفالت نشده</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">اجتناب از گذرگاه‌های کشتی</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">پرهیز از پاکوب‌های دشوار</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">اجتناب از پله‌ها</string>
     <string name="avoid_motorways">از بزرگراه دوری کنید</string>
     <string name="unable_to_calc_alert_title">امکان محاسبه مسیر نیست</string>
     <string name="unable_to_calc_alert_subtitle">مسیر یافت نشد. این مشکل ممکن است به دلیل تنظیمات مسیر‌یابی شما یا داده‌های ناقص OpenStreetMap باشد. لطفا تنظیمات مسیر‌یابی خود را تغییر دهید و دوباره امتحان کنید.</string>
-    <string name="define_to_avoid_btn">جاده‌های لغو شده را تعریف نمایید</string>
-    <string name="change_driving_options_btn">گزینه‌های مسیریابی فعال شد</string>
     <string name="toll_road">جاده دارای عوارض</string>
     <string name="unpaved_road">جاده آسفالت نشده</string>
     <string name="ferry_crossing">گذرگاه جاده‌ای</string>
     <!-- Route warning shown on the map for this obstacle type. -->
-    <string name="road_warning_steps">مسیر</string>
+    <string name="road_warning_steps">پله‌ها</string>
     <!-- Route warning shown on the map for this obstacle type. -->
     <string name="road_warning_gate">دروازه</string>
     <!-- Route warning shown on the map for this obstacle type. -->
@@ -716,6 +705,8 @@
     <string name="moreyear_ago_sorttype">بیش از یک سال قبل</string>
     <string name="near_me_sorttype">نزدیک من</string>
     <string name="others_sorttype">دیگران</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">برنامه‌ریزی مسیر ناموفق</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">اکنون تعطیل است</string>
     <string name="opens_tomorrow_at">فردا در %s باز می‌شود</string>
@@ -749,16 +740,14 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">لغو انتخاب همه</string>
     <string name="select_list">انتخاب فهرست</string>
-    <string name="button_layer_isolines">خط تراز</string>
-    <string name="isolines_activation_error_dialog">برای فعال سازی و استفاده از لایه توپوگرافی نقشه منطقه را به روزرسانی یا دانلود کنید</string>
-    <string name="isolines_location_error_dialog">لایه توپوگرافی هنوز برای این منطقه در دسترس نیست</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">ناهمواری سه‌بعدی</string>
+    <string name="isolines_location_error_dialog">برای دیدن خطوط تراز، این منطقه را به‌روزرسانی کنید</string>
     <string name="elevation_profile_ascent">بالا رفتن</string>
     <string name="elevation_profile_descent">پایین آمدن</string>
     <string name="elevation_profile_min_elevation">کم ارتفاع</string>
     <string name="elevation_profile_max_elevation">بیش ارتفاع</string>
     <string name="elevation_profile_difficulty">دشواری</string>
-    <string name="elevation_profile_distance">فاصله:</string>
-    <string name="elevation_profile_time">زمان:</string>
     <string name="isolines_toast_zooms_1_10">برای بررسی خطوط تراز زوم کنید</string>
     <string name="downloader_loading_ios">در حال دانلود</string>
     <string name="download_map_title">نقشه نمای کلی جهان را دانلود کنید</string>
@@ -782,7 +771,7 @@
     <!-- OpenStreetMap text on splash screen -->
     <string name="splash_subtitle">OpenStreetMap داده‌های نقشه از</string>
     <!-- Telegram group url for the "?" About page -->
-    <string name="telegram_url">https://t.me/OrganicMapsApp</string>
+    <string name="telegram_url">https://t.me/OrganicMapsPersian</string>
     <!-- Instagram account url for the "?" About page -->
     <string name="instagram_url">https://www.instagram.com/organicmaps.app</string>
     <!-- A link to the TTS FAQ -->
@@ -857,18 +846,16 @@
     <string name="outdoor_seating">نشستن در فضای باز</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">برای دقیقu200cترین ناوبری، توصیه میu200cکنیم حالت صرفهu200cجویی در مصرف انرژی را در تنظیمات باتری گوشی غیرفعال کنید.</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">ضبط مسیر ممکن است متوقف شود</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">برای جلوگیری از توقف ضبط مسیر هنگام خاموش بودن صفحه‌نمایش، لطفاً Organic Maps را از بهینه‌سازی باتری مستثنی کنید. در دستگاه‌های Samsung، آن را به فهرست «برنامه‌هایی که هرگز به حالت خواب نمی‌روند» اضافه کنید.</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">ضبط مسیر</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">توقف ضبط مسیر</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
+    <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">ضبط مسیر</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="stop_without_saving">توقف بدون ذخیره</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="continue_recording">ادامه ضبط</string>
-    <!-- Title for the alert when saving a track recording. -->
-    <string name="track_recording_alert_title">ذخیره‌سازی در نشانک‌ها و مسیرها؟</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">مسیر خالی است - چیزی برای ذخیره کردن وجود ندارد</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -876,8 +863,6 @@
     <string name="choose_color">انتخاب رنگ</string>
     <string name="edit_track">ویرایش مسیر</string>
     <string name="uri_open_location_failed">هیچ برنامه‌ای نصب نشده است که بتواند مکان را باز کند</string>
-    <!-- preference string for using auto theme only in navigation mode -->
-    <string name="nav_auto">مسیریابی خودکار</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">تابع سیستم</string>
     <!-- Title of the bottom sheet when sharing the track -->
@@ -908,10 +893,6 @@
     <string name="you">شما</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">ورود با رمز عبور</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">ورود با استفاده از مرورگر</string>
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">به‌تازگی استفاده شده</string>
     <!-- Toast message shown when bookmark colors are changed in category settings -->
@@ -948,8 +929,47 @@
     <string name="change_stop_along_route">تغییر توقف</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">حداکثر تعداد توقف‌ها رسیده است</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">مسیر به‌عنوان مسیر ثبت‌شده ذخیره نشد</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">نقشه را جابجا و بزرگنمایی کنید تا صلیب را قرار دهید</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
     <string name="track_recording_stop_and_save">توقف و ذخیره</string>
+    <!-- Track recording home screen widget button: opens the app to save or delete the recorded track. -->
+    <string name="track_recording_finish">پایان</string>
+    <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
+    <string name="reverse_route">معکوس کردن مسیر</string>
+    <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
+    <string name="transit_details_title">جزئیات سفر</string>
+    <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->
+    <string name="transit_waypoint_label">توقف %1$d</string>
+    <!-- Number of stops ridden on a single transit line. -->
+    <plurals name="transit_stops_count">
+        <item quantity="one">%d ایستگاه</item>
+        <item quantity="other">%d ایستگاه</item>
+    </plurals>
+    <!-- Spoken name of the bus transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_bus">اتوبوس</string>
+    <!-- Spoken name of the train transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_train">قطار</string>
+    <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_tram">تراموا</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">یک شماره طبقه معتبر وارد کنید</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">طبقه (همکف 0 است)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">مسیریابی</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">نقطهٔ انتخاب‌شده</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">آغاز بخش</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">پایان بخش</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">آغاز مسیر</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">پایان مسیر</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">در این جهت مسیری باقی نمانده است. نقطهٔ دیگری را انتخاب کنید.</string>
 </resources>

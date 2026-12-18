@@ -60,7 +60,7 @@ dp::Color const kRouteAltMarkActiveOutline{36, 116, 233, 255};  // route-blue
 dp::Color const kRouteAltMarkAltOutline{160, 160, 160, 255};    // muted gray
 }  // namespace
 
-RouteMarkPoint::RouteMarkPoint(m2::PointD const & ptOrg) : UserMark(ptOrg, Type::ROUTING)
+RouteMarkPoint::RouteMarkPoint(m2::PointD const & ptOrg, Type type) : UserMark(ptOrg, type)
 {
   m_titleDecl.m_anchor = dp::Top;
   m_titleDecl.m_primaryTextFont.m_color = df::GetColorConstant(kRouteMarkPrimaryText);
@@ -166,6 +166,16 @@ void RouteMarkPoint::SetMarkData(RouteMarkData && data)
   }
   else
     m_titleDecl.m_secondaryText.clear();
+}
+
+void RouteMarkPoint::SetPosition(m2::PointD const & position)
+{
+  ASSERT_EQUAL(m_ptOrg, m_markData.m_position, ());
+  if (m_markData.m_position == position)
+    return;
+  SetDirty();
+  m_ptOrg = position;
+  m_markData.m_position = position;
 }
 
 drape_ptr<df::UserPointMark::TitlesInfo> RouteMarkPoint::GetTitleDecl() const
@@ -815,6 +825,8 @@ uint16_t RoadWarningMark::GetPriority() const
     case Steps: return static_cast<uint16_t>(Priority::RoadWarningFirstSteps);
     case Gate: return static_cast<uint16_t>(Priority::RoadWarningFirstGate);
     case LiftGate: return static_cast<uint16_t>(Priority::RoadWarningFirstLiftGate);
+    case DifficultTrail: return static_cast<uint16_t>(Priority::RoadWarningFirstDifficultTrail);
+    case ExpertTrail: return static_cast<uint16_t>(Priority::RoadWarningFirstExpertTrail);
     case Count: CHECK(false, ()); break;
     }
   }
@@ -857,6 +869,8 @@ drape_ptr<df::UserPointMark::SymbolNameZoomInfo> RoadWarningMark::GetSymbolNames
   case Steps: symbolName = "warning-steps"; break;
   case Gate: symbolName = "warning-gate"; break;
   case LiftGate: symbolName = "warning-lift_gate"; break;
+  case DifficultTrail:
+  case ExpertTrail: symbolName = "warning-difficult_trail"; break;
   case Count: CHECK(false, ()); break;
   }
   auto symbol = make_unique_dp<SymbolNameZoomInfo>();
@@ -876,6 +890,8 @@ std::string RoadWarningMark::GetLocalizedRoadWarningType(RoadWarningMarkType typ
   case Steps: return platform::GetLocalizedString("road_warning_steps");
   case Gate: return platform::GetLocalizedString("road_warning_gate");
   case LiftGate: return platform::GetLocalizedString("road_warning_lift_gate");
+  case DifficultTrail: return platform::GetLocalizedTypeName("highway-path-difficult");
+  case ExpertTrail: return platform::GetLocalizedTypeName("highway-path-expert");
   case Count: CHECK(false, ("Invalid road warning mark type", type)); break;
   }
   return {};
@@ -892,6 +908,8 @@ std::string DebugPrint(RoadWarningMarkType type)
   case Steps: return "Steps";
   case Gate: return "Gate";
   case LiftGate: return "LiftGate";
+  case DifficultTrail: return "DifficultTrail";
+  case ExpertTrail: return "ExpertTrail";
   case Count: return "Count";
   }
   UNREACHABLE();
@@ -909,6 +927,8 @@ bool IsWarningShownFor(RoadWarningMarkType type, routing::RouterType router)
   case Dirty:
   case LiftGate: return isCar;
   case Steps: return isPedestrianOrBicycle;
+  case DifficultTrail:
+  case ExpertTrail: return router == RouterType::Pedestrian;
   case Ferry:
   case Gate: return isCar || isPedestrianOrBicycle;
   case Count: break;
@@ -924,6 +944,8 @@ RoadWarningMarkType ChooseRoadWarning(routing::RoutingOptions options, routing::
   std::pair<Road, RoadWarningMarkType> const order[] = {
       {Road::Toll, RoadWarningMarkType::Toll},
       {Road::Ferry, RoadWarningMarkType::Ferry},
+      {Road::ExpertTrail, RoadWarningMarkType::ExpertTrail},
+      {Road::DifficultTrail, RoadWarningMarkType::DifficultTrail},
       {Road::Steps, RoadWarningMarkType::Steps},
       {Road::Dirty, RoadWarningMarkType::Dirty},
   };
@@ -936,5 +958,6 @@ RoadWarningMarkType ChooseRoadWarning(routing::RoutingOptions options, routing::
 bool IsAvoidableRoadWarning(RoadWarningMarkType type)
 {
   using enum RoadWarningMarkType;
-  return type == Toll || type == Ferry || type == Dirty;
+  return type == Toll || type == Ferry || type == Dirty || type == Steps || type == DifficultTrail ||
+         type == ExpertTrail;
 }

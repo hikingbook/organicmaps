@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kilometers";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "Myle";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Blougrys";
 
-/* place preview title */
-"info" = "Inligting";
-
 /* Prints version number in About dialog */
 "version" = "Organic Maps weergawe: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "E-posadres of gebruikersnaam";
-"level" = "Verdieping";
 "downloader_delete_map_dialog" = "Alle wysigings aan kaarte word saam met die kaart geskrap.";
 "downloader_update_maps" = "Werk kaarte by";
 "downloader_search_field_hint" = "Vind kaart";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/h";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "mph";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "h";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "min";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "d";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "s";
 "placepage_more_button" = "Meer";
 "placepage_personal_notes_hint" = "Persoonlike notas (teks of html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "Verkeersdata is nie beskikbaar nie";
 "enable_logging" = "Staan logboekinskrywing toe";
 "transliteration_title" = "Transliterasie in Latynse alfabet";
-"planning_route_manage_route" = "Bestuur roete";
-"button_plan" = "Beplan";
 "placepage_remove_stop" = "Verwyder stop";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Voeg bestemming by";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Voeg stop by";
-"saved" = "Gespaar";
 "error_enter_correct_name" = "Voer asb. ’n korrekte naam in";
 "bookmark_lists" = "Lyste";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Satelliet";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Moltrein";
 "layers_title" = "Kaartstyle en -lae";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Wys aan die regterkant";
 "show_at_the_bottom" = "Wys onderaan";
 "enable_logging_warning_message" = "Aktiveer hierdie opsie tydelik om ’n gedetailleerde diagnosestaat van u probleem op te neem en handmatig na ons te stuur d.m.v. die “Rapporteer ’n fout” in die Help-dialoog. Sulke state kan liggingsinligting bevat.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "Bestuur";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "Fietsry";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "Stap";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Alle vervoermodusse";
 "driving_options_title" = "Ompadopsies";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Vermy veerbootkruisings";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Vermy moeilike staproetes";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Vermy trappe";
 "avoid_motorways" = "Vermy snelweë";
 "unable_to_calc_alert_title" = "Kan nie ’n roete bereken nie";
 "unable_to_calc_alert_subtitle" = "’n Roete kon nie gevind word nie. Dit kan deur ’n ompadopsies of onvolledige OpenStreetMap-data veroorsaak word. Verander u omwegopsies en probeer weer.";
-"define_to_avoid_btn" = "Definieer paaie om te vermy";
-"change_driving_options_btn" = "Ompadinstellings is geaktiveer";
 "toll_road" = "Tolpaaie";
 "unpaved_road" = "Grondpaaie";
 "ferry_crossing" = "Veerbootkruisings";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "Roeteberekening het misluk";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Aankoms om %@";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Om ’n roete te bereken moet u alle kaarte van die pad aflaai en bywerk.";
 "editor_done_dialog_1" = "U het die wêreldkaart verander! Moet dit nie vir uself hou nie; Vertel u vriende en wysig dit saam.";
@@ -823,7 +844,6 @@
 "please_note" = "Let wel";
 "migration_download_error_dialog" = "Aflaaifout";
 "editor_add_select_category" = "Kies kategorie";
-"editor_add_select_category_popular_subtitle" = "Gewild";
 "editor_add_select_category_all_subtitle" = "Kategorieë";
 "whatsnew_editor_message_1" = "Voeg nuwe plekke tot die kaart toe, en wysig bestaandes direk vanuit die toep.";
 "dialog_incorrect_feature_position" = "Verander ligging";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "Die toepassing moet bygewerk word om verkeersdata te vertoon.";
 "log_file_size" = "Loglêergrootte: %@";
-"planning_route_remove_title" = "Sleep hier om te verwyder";
 "placepage_replace_stop" = "Vervang Stop";
-"start_from_my_position" = "Begin vanaf";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Meld asseblief aan by OpenStreetMap om al jou kaartwysigings outomaties op te laai. Kom meer te wete";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "’n Fout het voorgekom toe etikette gelaai word, probeer weer";
 "trip_start" = "Kom ons gaan";
 "pick_destination" = "Bestemming";
-"follow_my_position" = "Hersentreer";
 "search_results" = "Soekresultate";
 "then_turn" = "Dan";
 "redirect_route_alert" = "Wil u die roete herbou?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "Moltreinnavigasie is nog nie in hierdie streek beskikbaar nie";
 "dialog_pedestrian_route_is_long_header" = "Moltreinroete nie gevind";
 "dialog_pedestrian_route_is_long_message" = "Kies asb. ’n begin- of eindpunt nader aan die moltreinstasie";
-"button_layer_isolines" = "Kontoerlyne";
-"isolines_activation_error_dialog" = "Om kontoerlyne te aktiveer moet u kaartdata vir hierdie area aflaai";
-"isolines_location_error_dialog" = "Die kontoerlyne is nog nie in hierdie area beskikbaar nie";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "3D-terrein";
+"isolines_location_error_dialog" = "Werk hierdie area by om kontoerlyne te sien";
 "elevation_profile_ascent" = "Styging";
 "elevation_profile_descent" = "Daling";
 "elevation_profile_min_elevation" = "Min. hoogte";
 "elevation_profile_max_elevation" = "Maks. hoogte";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Begin beweeg om die hoogteprofiel te sien";
 "isolines_toast_zooms_1_10" = "Zoem in om isolyne te bekyk";
 "downloader_loading_ios" = "Laai tans af";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Roete is leeg - niks om te red nie";
-"edit_track" = "Wysig Roete";
-"elevation_profile_diff_level" = "Moeilikheidsgraad";
-"elevation_profile_diff_level_easy" = "Maklik";
-"elevation_profile_diff_level_moderate" = "Matig";
-"elevation_profile_diff_level_hard" = "Moeilik";
 "downloader_updating_ios" = "Werk tans by";
 
 /* Autoupdate dialog on start */
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "myl";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "vt.";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Maksimum aantal stoppe is bereik";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Kon nie die roete as ’n trajek stoor nie";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Skuif en zoem die kaart om die kruis te plaas";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Keer roete om";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Voer ’n geldige verdiepingnommer in";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Verdieping (grondvloer is 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigeer";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Gekose punt";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Begin van die roetesegment";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Einde van die roetesegment";
+
+/* Track start point label. */
+"navigate_track_start" = "Spoorbegin";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Spooreinde";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Daar is geen spoor meer in hierdie rigting nie. Kies 'n ander punt.";

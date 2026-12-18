@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "کیلومتر";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "مایل";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "خاکستری کبود";
 
-/* place preview title */
-"info" = "اطلاعات";
-
 /* Prints version number in About dialog */
 "version" = "نسخه Organic Maps: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "ایمیل یا نام کاربری";
-"level" = "طبقه";
 "downloader_delete_map_dialog" = "تمام ویرایش‌های که بر روی نقشه انجام داده اید به همراه نقشه حذف شد.";
 "downloader_update_maps" = "به‌روزرسانی نقشه‌ها";
 "downloader_search_field_hint" = "یافتن نقشه";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "کیلومتربرساعت (km/h)";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "مایل بر ساعت (mph)";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "ساعت";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "دقیقه";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "روز";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "ثانیه";
 "placepage_more_button" = "بیشتر";
 "placepage_personal_notes_hint" = "یادداشت های شخصی (متن یا html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "اطلاعات ترافیکی موجود نیست";
 "enable_logging" = "ورود به سیستم را فعال کنید";
 "transliteration_title" = "ترجمه به الفبای لاتین";
-"planning_route_manage_route" = "مدیریت مسیر";
-"button_plan" = "برنامه";
 "placepage_remove_stop" = "توقف را حذف کنید";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "افزودن مقصد";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "افزودن توقف";
-"saved" = "ذخیره شد";
 "error_enter_correct_name" = "لطفا نام صحیح را وارد کنید";
 "bookmark_lists" = "فهرست‌ها";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "ماهواره";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "مترو";
 "layers_title" = "سبک ها و لایه های نقشه";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "در سمت راست نمایش دهید";
 "show_at_the_bottom" = "در پایین نمایش دهید";
 "enable_logging_warning_message" = "این گزینه ثبت گزارش را برای اهداف تشخیصی فعال می‌کند. برای کارکنان بخش پشتیبانی که مشکلات برنامه را عیب یابی می‌کنند، مفید باشد. این گزینه را تنها در صورت درخواست پشتیبانی Organic Maps فعال کنید.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "رانندگی";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "دوچرخه‌سواری";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "پیاده‌روی";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "همه روش‌های جابه‌جایی";
 "driving_options_title" = "گزینه‌های رانندگی";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,17 +766,21 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "اجتناب از گذرگاه‌های کشتی";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "پرهیز از پاکوب‌های دشوار";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "اجتناب از پله‌ها";
 "avoid_motorways" = "از بزرگراه دوری کنید";
 "unable_to_calc_alert_title" = "امکان محاسبه مسیر نیست";
 "unable_to_calc_alert_subtitle" = "مسیر یافت نشد. این مشکل ممکن است به دلیل تنظیمات مسیر‌یابی شما یا داده‌های ناقص OpenStreetMap باشد. لطفا تنظیمات مسیر‌یابی خود را تغییر دهید و دوباره امتحان کنید.";
-"define_to_avoid_btn" = "جاده‌های لغو شده را تعریف نمایید";
-"change_driving_options_btn" = "گزینه‌های مسیریابی فعال شد";
 "toll_road" = "جاده دارای عوارض";
 "unpaved_road" = "جاده آسفالت نشده";
 "ferry_crossing" = "گذرگاه جاده‌ای";
 
 /* Route warning shown on the map for this obstacle type. */
-"road_warning_steps" = "مسیر";
+"road_warning_steps" = "پله‌ها";
 
 /* Route warning shown on the map for this obstacle type. */
 "road_warning_gate" = "دروازه";
@@ -794,10 +818,7 @@
 "others_sorttype" = "دیگران";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "برنامه ریزی مسیر ناموفق";
-
-/* Arrive routing message in navigation view */
-"routing_arrive" = "ورود به: %@";
+"routing_planning_error" = "برنامه‌ریزی مسیر ناموفق";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "برای محاسبه مسیر، همه نقشه‌های مسیر پیش‌بینی‌شده را دانلود و به‌روزرسانی کنید.";
@@ -823,7 +844,6 @@
 "please_note" = "لطفا توجه داشته باشد";
 "migration_download_error_dialog" = "خطا در دانلود";
 "editor_add_select_category" = "انتخاب دسته بندی";
-"editor_add_select_category_popular_subtitle" = "پرطرفدار";
 "editor_add_select_category_all_subtitle" = "همه دسته‌بندی‌ها";
 "whatsnew_editor_message_1" = "اضافه کردن مکان به نقشه و ویرایش آن مستقیما از طریق این اپلیکیشن.";
 "dialog_incorrect_feature_position" = "تغییر موقعیت";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "برای نمایش ترافیک باید اپلیکیشن را بروزرسانی کنید.";
 "log_file_size" = "اندازه فایل گزارش: %@";
-"planning_route_remove_title" = "برای حذف اینجا بکشید";
 "placepage_replace_stop" = "جایگزین Stop";
-"start_from_my_position" = "شروع از";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "لطفا به OpenStreetMap وارد شوید تا تمامی ویرایش‌های نقشه شما به‌ صورت خودکار به‌روزرسانی شوند. بیشتر بدانید";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "هنگام بارگذاری برچسب خطایی رخ داد، لطفا دوباره امتحان کنید";
 "trip_start" = "برویم";
 "pick_destination" = "مقصد";
-"follow_my_position" = "نشان دادن مجدد در مرکز";
 "search_results" = "نتایج جستجو";
 "then_turn" = "سپس";
 "redirect_route_alert" = "آیا می خواهید مسیر را دوباره ایجاد کنید?";
@@ -943,21 +960,19 @@
 "transit_not_found" = "راهنمای مترو در این منطقه هنوز دردسترس نیست";
 "dialog_pedestrian_route_is_long_header" = "مسیر مترو یافت نشد";
 "dialog_pedestrian_route_is_long_message" = "لطفا نقطه آغاز و پایان نزدیک تری به ایستگاه مترو انتخاب کنید";
-"button_layer_isolines" = "خط تراز";
-"isolines_activation_error_dialog" = "برای فعال سازی و استفاده از لایه توپوگرافی نقشه منطقه را به روزرسانی یا دانلود کنید";
-"isolines_location_error_dialog" = "لایه توپوگرافی هنوز برای این منطقه در دسترس نیست";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "ناهمواری سه‌بعدی";
+"isolines_location_error_dialog" = "برای دیدن خطوط تراز، این منطقه را به‌روزرسانی کنید";
 "elevation_profile_ascent" = "بالا رفتن";
 "elevation_profile_descent" = "پایین آمدن";
 "elevation_profile_min_elevation" = "کم ارتفاع";
 "elevation_profile_max_elevation" = "بیش ارتفاع";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "برای دیدن نمایه ارتفاع حرکت را شروع کنید";
 "isolines_toast_zooms_1_10" = "برای بررسی خطوط تراز زوم کنید";
 "downloader_loading_ios" = "در حال دانلود";
 
 /* Telegram group url for the "?" About page */
-"telegram_url" = "https://t.me/OrganicMapsApp";
+"telegram_url" = "https://t.me/OrganicMapsPersian";
 
 /* Instagram account url for the "?" About page */
 "instagram_url" = "https://www.instagram.com/organicmaps.app";
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "مسیر خالی است - چیزی برای ذخیره کردن وجود ندارد";
-"edit_track" = "ویرایش مسیر";
-"elevation_profile_diff_level" = "سطح دشواری";
-"elevation_profile_diff_level_easy" = "آسان";
-"elevation_profile_diff_level_moderate" = "متوسط";
-"elevation_profile_diff_level_hard" = "دشوار";
 "downloader_updating_ios" = "در حال به‌روزرسانی";
 
 /* Autoupdate dialog on start */
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "کیلومتر";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "مایل";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "فوت";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "حداکثر تعداد توقف‌ها رسیده است";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "مسیر به‌عنوان مسیر ثبت‌شده ذخیره نشد";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "نقشه را جابجا و بزرگنمایی کنید تا صلیب را قرار دهید";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "معکوس کردن مسیر";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "یک شماره طبقه معتبر وارد کنید";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "طبقه (همکف 0 است)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "مسیریابی";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "نقطهٔ انتخاب‌شده";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "آغاز بخش";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "پایان بخش";
+
+/* Track start point label. */
+"navigate_track_start" = "آغاز مسیر";
+
+/* Track finish point label. */
+"navigate_track_finish" = "پایان مسیر";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "در این جهت مسیری باقی نمانده است. نقطهٔ دیگری را انتخاب کنید.";

@@ -8,12 +8,15 @@
 #include "map/user_mark.hpp"
 #include "map/user_mark_id_storage.hpp"
 
+#include "kml/serdes_common.hpp"
+
 #include "drape_frontend/drape_engine.hpp"
 #include "drape_frontend/selection_shape.hpp"
 #include "drape_frontend/visual_params.hpp"
 
 #include "platform/localization.hpp"
 #include "platform/platform.hpp"
+#include "platform/preferred_languages.hpp"
 #include "platform/settings.hpp"
 
 #include "geometry/mercator.hpp"
@@ -137,7 +140,7 @@ BookmarkManager::SharingResult ExportSingleFileGeoJson(
   auto filePath = base::JoinPath(GetPlatform().TmpDir(), fileName + std::string(kGeoJsonExtension));
   auto const categoryId = kmlToShare.second->m_categoryData.m_id;
   if (!SaveKmlFileSafe(*kmlToShare.second, filePath, FileType::GeoJson))
-    return {{categoryId}, BookmarkManager::SharingResult::Code::FileError, "Bookmarks file does not exist."};
+    return {{categoryId}, BookmarkManager::SharingResult::Code::FileError, "Could not export the list as GeoJSON."};
   return {{categoryId}, std::move(filePath), kGeoJsonMimeType};
 }
 
@@ -514,6 +517,19 @@ Track * BookmarkManager::GetTrackForEdit(kml::TrackId trackId)
     m_changesTracker.OnUpdateLine(trackId);
 
   return it->second.get();
+}
+
+kml::AreaData const * BookmarkManager::GetArea(kml::AreaId areaId) const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  auto const it = m_areas.find(areaId);
+  return it == m_areas.end() ? nullptr : &it->second;
+}
+
+kml::AreaIdSet const & BookmarkManager::GetAreaIds(kml::MarkGroupId groupId) const
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  return GetGroup(groupId)->GetUserAreas();
 }
 
 void BookmarkManager::MoveTrack(kml::TrackId trackID, kml::MarkGroupId curGroupID, kml::MarkGroupId newGroupID)
@@ -916,8 +932,8 @@ void BookmarkManager::SetElevationActivePoint(kml::TrackId const & trackId, doub
   }
 
   m_drapeEngine.SafeCall(&df::DrapeEngine::SelectObject, df::SelectionShape::ESelectedObject::OBJECT_TRACK, pt,
-                         FeatureID(), false /* isAnim */, false /* isGeometrySelectionAllowed */,
-                         true /* isSelectionShapeVisible */);
+                         FeatureID(), false /* isGeometrySelectionAllowed */, false /* animateSelection */,
+                         true /* keepInView */);
 }
 
 double BookmarkManager::GetElevationActivePoint(kml::TrackId const & trackId) const
@@ -1038,7 +1054,10 @@ void BookmarkManager::SetTrackSelectionMark(kml::TrackId trackId, m2::PointD con
 void BookmarkManager::DeleteTrackSelectionMark(kml::TrackId trackId)
 {
   if (trackId == m_selectedTrackId)
+  {
+    SetTrackHighlight(trackId, false);
     m_selectedTrackId = kml::kInvalidTrackId;
+  }
 
   auto const markId = GetTrackSelectionMarkId(trackId);
   if (markId != kml::kInvalidMarkId)
@@ -1080,11 +1099,33 @@ void BookmarkManager::SetTrackSelectionInfo(Track::TrackSelectionInfo const & tr
     m_elevationActivePointChanged(trackSelectionInfo.m_trackId, trackSelectionInfo.m_distFromBegM);
 }
 
+void BookmarkManager::SetTrackHighlight(kml::TrackId trackId, bool selected)
+{
+  Track * track = nullptr;
+  if (trackId == kml::kTempRelationTrackId)
+    track = m_tempRelationTrack.get();
+  else if (auto const it = m_tracks.find(trackId); it != m_tracks.end())
+    track = it->second.get();
+  CHECK(track != nullptr, (trackId));
+  if (track->IsSelected() == selected)
+    return;
+
+  track->SetSelected(selected);
+  // Normal creation notifications read the final selected state into the drape payload.
+  // Avoid a separate update for a line that may still be deleted before the session closes.
+  if (m_changesTracker.GetCreatedLineIds().contains(trackId))
+    return;
+  // Selection must recache geometry without modifying or saving the bookmark category.
+  m_drapeChangesTracker.OnUpdateLineForRendering(trackId, track->GetGroupId());
+}
+
 void BookmarkManager::OnTrackSelected(kml::TrackId trackId)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
   auto es = GetEditSession();
+  if (m_selectedTrackId != trackId)
+    OnTrackDeselected();
   ResetTrackInfoMark(trackId);
 
   auto const markId = GetTrackSelectionMarkId(trackId);
@@ -1093,6 +1134,7 @@ void BookmarkManager::OnTrackSelected(kml::TrackId trackId)
   auto * trackSelectionMark = GetMarkForEdit<TrackSelectionMark>(markId);
   trackSelectionMark->SetIsVisible(false);
 
+  SetTrackHighlight(trackId, true);
   m_selectedTrackId = trackId;
 }
 
@@ -1109,48 +1151,37 @@ void BookmarkManager::OnTrackDeselected()
   auto * trackSelectionMark = GetMarkForEdit<TrackSelectionMark>(markId);
   trackSelectionMark->SetIsVisible(false);
 
+  SetTrackHighlight(m_selectedTrackId, false);
   m_selectedTrackId = kml::kInvalidTrackId;
 }
 
-kml::TrackId BookmarkManager::SaveTrackRecording(std::string trackName)
+kml::TrackId BookmarkManager::SaveTrackRecording(std::string trackName, size_t pointCount)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   auto & tracker = GpsTracker::Instance();
-  CHECK(!tracker.IsEmpty(), ("Track recording should be not be empty"));
-
-  kml::MultiGeometry geometry;
-  geometry.m_lines.emplace_back();
-  geometry.m_timestamps.emplace_back();
-  auto & line = geometry.m_lines.back();
-  auto & timestamps = geometry.m_timestamps.back();
-
-  auto const trackSize = tracker.Finalize();
-  line.reserve(trackSize);
-  timestamps.reserve(trackSize);
-
-  tracker.ForEachTrackPoint([&line, &timestamps](location::GpsInfo const & pt, size_t id)
-  {
-    /// @todo pt.HasAltitude() ?
-    line.emplace_back(mercator::FromLatLon(pt.m_latitude, pt.m_longitude), pt.m_altitude);
-    timestamps.emplace_back(pt.m_timestamp);
-    return true;
-  });
+  ASSERT(!tracker.IsEnabled(), ());
+  ASSERT_GREATER_OR_EQUAL(pointCount, 2, ());
 
   kml::TrackData trackData;
-  trackData.m_geometry = std::move(geometry);
+  auto & line = trackData.m_geometry.m_lines.emplace_back();
+  auto & timestamps = trackData.m_geometry.m_timestamps.emplace_back();
+
+  line.reserve(pointCount);
+  timestamps.reserve(pointCount);
+
+  tracker.ForEachTrackPoint([&](location::GpsInfo const & pt, size_t)
+  {
+    auto const altitude = pt.HasAltitude() ? kml::ToAltitude(pt.m_altitude) : geometry::kInvalidAltitude;
+    line.emplace_back(mercator::FromLatLon(pt.GetLatLon()), altitude);
+    timestamps.emplace_back(static_cast<kml::MultiGeometry::TimeInt>(pt.m_timestamp));
+    return true;
+  });
 
   if (trackName.empty())
     trackName = GenerateTrackRecordingName();
   kml::SetDefaultStr(trackData.m_name, trackName);
 
-  kml::ColorData colorData;
-  colorData.m_rgba = GenerateTrackRecordingColor().GetRGBA();
-  kml::TrackLayer layer;
-  layer.m_color = std::move(colorData);
-
-  std::vector<kml::TrackLayer> m_layers;
-  m_layers.emplace_back(layer);
-  trackData.m_layers = std::move(m_layers);
+  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
   trackData.m_timestamp = kml::TimestampClock::now();
 
   auto editSession = GetEditSession();
@@ -1184,24 +1215,22 @@ std::string BookmarkManager::GenerateSavedRouteName(std::string const & from, st
   return GenerateTrackRecordingName();
 }
 
-kml::TrackId BookmarkManager::SaveRoute(kml::TrackGeometry points, std::string const & from, std::string const & to)
+kml::TrackId BookmarkManager::SaveRoute(kml::TrackGeometry points, std::string const & from, std::string const & to,
+                                        std::vector<kml::TrackStopData> stops, std::string routerType,
+                                        kml::Properties properties)
 {
-  CHECK(!points.empty(), ("Route points should not be empty"));
+  CHECK_GREATER(points.size(), 1, ());
 
   kml::TrackData trackData;
   trackData.m_geometry.m_lines.push_back(std::move(points));
   trackData.m_geometry.m_timestamps.emplace_back();
+  trackData.m_stops = std::move(stops);
+  trackData.m_routerType = std::move(routerType);
+  trackData.m_properties = std::move(properties);
 
   kml::SetDefaultStr(trackData.m_name, GenerateSavedRouteName(from, to));
 
-  kml::ColorData colorData;
-  colorData.m_rgba = GenerateTrackRecordingColor().GetRGBA();
-  kml::TrackLayer layer;
-  layer.m_color = colorData;
-
-  std::vector<kml::TrackLayer> layers;
-  layers.emplace_back(layer);
-  trackData.m_layers = std::move(layers);
+  trackData.m_layers.emplace_back().m_color.m_rgba = GenerateTrackRecordingColor().GetRGBA();
 
   trackData.m_timestamp = kml::TimestampClock::now();
 
@@ -1221,6 +1250,8 @@ kml::TrackId BookmarkManager::SetTempRelationTrack(kml::TrackData && trackData)
 
   trackData.m_id = kml::kTempRelationTrackId;
   m_tempRelationTrack = std::make_unique<Track>(std::move(trackData));
+  m_tempRelationTrack->Attach(UserMark::TRACK_SELECTION);
+  GetGroup(UserMark::TRACK_SELECTION)->AttachTrack(kml::kTempRelationTrackId);
   m_changesTracker.OnAddLine(kml::kTempRelationTrackId);
   return kml::kTempRelationTrackId;
 }
@@ -1234,6 +1265,7 @@ void BookmarkManager::ClearTempRelationTrack()
   if (!m_tempRelationTrack)
     return;
 
+  GetGroup(UserMark::TRACK_SELECTION)->DetachTrack(kml::kTempRelationTrackId);
   m_changesTracker.OnDeleteLine(kml::kTempRelationTrackId);
   m_tempRelationTrack.reset();
 
@@ -1318,13 +1350,6 @@ void BookmarkManager::SortTracksByTime(std::vector<SortTrackData> & tracks)
 
   std::sort(tracks.begin(), tracks.end(),
             [](SortTrackData const & lbm, SortTrackData const & rbm) { return lbm.m_timestamp > rbm.m_timestamp; });
-}
-
-// static
-void BookmarkManager::SortTracksByName(std::vector<SortTrackData> & tracks)
-{
-  std::sort(tracks.begin(), tracks.end(),
-            [](SortTrackData const & lbm, SortTrackData const & rbm) { return lbm.m_name < rbm.m_name; });
 }
 
 void BookmarkManager::SortByDistance(std::vector<SortBookmarkData> const & bookmarksForSort,
@@ -1507,11 +1532,18 @@ void BookmarkManager::SortByType(std::vector<SortBookmarkData> const & bookmarks
 }
 
 void BookmarkManager::SortByName(std::vector<SortBookmarkData> const & bookmarksForSort,
-                                 std::vector<SortTrackData> const & tracksForSort,
+                                 std::vector<SortTrackData> const & tracksForSort, std::string const & locale,
                                  SortedBlocksCollection & sortedBlocks)
 {
+  auto const collator = platform::CreateStringCollator(locale);
+
+  auto const lessByName = [&collator](std::string const & lhs, std::string const & rhs)
+  { return collator->Less(lhs, rhs); };
+
   std::vector<SortTrackData> sortedTracks = tracksForSort;
-  SortTracksByName(sortedTracks);
+  std::sort(sortedTracks.begin(), sortedTracks.end(),
+            [&lessByName](SortTrackData const & lhs, SortTrackData const & rhs)
+  { return lessByName(lhs.m_name, rhs.m_name); });
   AddTracksSortedBlock(sortedTracks, sortedBlocks);
 
   std::vector<SortBookmarkData const *> sortedMarks;
@@ -1520,7 +1552,8 @@ void BookmarkManager::SortByName(std::vector<SortBookmarkData> const & bookmarks
     sortedMarks.push_back(&mark);
 
   std::sort(sortedMarks.begin(), sortedMarks.end(),
-            [](SortBookmarkData const * lbm, SortBookmarkData const * rbm) { return lbm->m_name < rbm->m_name; });
+            [&lessByName](SortBookmarkData const * lhs, SortBookmarkData const * rhs)
+  { return lessByName(lhs->m_name, rhs->m_name); });
 
   // Put all bookmarks into one block
   SortedBlock bookmarkBlock;
@@ -1543,7 +1576,10 @@ void BookmarkManager::GetSortedCategoryImpl(SortParams const & params,
     return;
   case SortingType::ByTime: SortByTime(bookmarksForSort, tracksForSort, sortedBlocks); return;
   case SortingType::ByType: SortByType(bookmarksForSort, tracksForSort, sortedBlocks); return;
-  case SortingType::ByName: SortByName(bookmarksForSort, tracksForSort, sortedBlocks); return;
+  case SortingType::ByName:
+    SortByName(bookmarksForSort, tracksForSort, params.m_locale.empty() ? languages::GetCurrentOrig() : params.m_locale,
+               sortedBlocks);
+    return;
   }
   UNREACHABLE();
 }
@@ -1651,6 +1687,11 @@ void BookmarkManager::ClearGroup(kml::MarkGroupId groupId)
     m_changesTracker.OnDeleteLine(trackId);
     m_tracks.erase(trackId);
   }
+  for (auto areaId : group->GetUserAreas())
+  {
+    m_changesTracker.OnDeleteArea(areaId);
+    m_areas.erase(areaId);
+  }
   group->Clear();
 }
 
@@ -1716,21 +1757,29 @@ m2::RectD BookmarkManager::GetCategoryRect(kml::MarkGroupId categoryId, bool add
     return categoryRect;
 
   for (auto markId : category->GetUserMarks())
-  {
-    auto const bookmark = GetBookmark(markId);
-    categoryRect.Add(bookmark->GetPivot());
-  }
+    categoryRect.Add(GetBookmark(markId)->GetPivot());
   if (addIconsSize && !category->GetUserMarks().empty())
   {
     double const coeff = m_maxBookmarkSymbolSize.y / (m_viewport.PixelRect().SizeY() - m_maxBookmarkSymbolSize.y);
     categoryRect.Add(categoryRect.LeftTop() + m2::PointD(0.0, categoryRect.SizeY() * coeff));
   }
   for (auto trackId : category->GetUserLines())
+    categoryRect.Add(GetTrack(trackId)->GetLimitRect());
+  for (auto areaId : category->GetUserAreas())
   {
-    auto const track = GetTrack(trackId);
-    categoryRect.Add(track->GetLimitRect());
+    auto const * area = GetArea(areaId);
+    CHECK(area, (areaId));
+    for (auto const & polygon : area->m_polygons)
+    {
+      ASSERT_GREATER_OR_EQUAL(polygon.m_outer.size(), 3, (areaId));
+      for (auto const & point : polygon.m_outer)
+        categoryRect.Add(mercator::FromLatLon(point.m_latLon));
+      // Holes may lie outside their shell.
+      for (auto const & hole : polygon.m_holes)
+        for (auto const & point : hole)
+          categoryRect.Add(mercator::FromLatLon(point.m_latLon));
+    }
   }
-
   return categoryRect;
 }
 
@@ -1740,11 +1789,11 @@ kml::CategoryData const & BookmarkManager::GetCategoryData(kml::MarkGroupId cate
   return GetBmCategory(categoryId)->GetCategoryData();
 }
 
-kml::MarkGroupId BookmarkManager::GetCategoryId(std::string const & name) const
+kml::MarkGroupId BookmarkManager::GetCategoryId(std::string const & name, kml::MarkGroupId excludedGroupId) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   for (auto const & category : m_categories)
-    if (category.second->GetName() == name)
+    if (category.first != excludedGroupId && category.second->GetName() == name)
       return category.first;
   return kml::kInvalidMarkGroupId;
 }
@@ -2146,7 +2195,7 @@ void BookmarkManager::LoadBookmarkRoutine(std::string const & filePath, bool isT
       if (m_needTeardown)
         return;
 
-      if (kmlData && (!kmlData->m_tracksData.empty() || !kmlData->m_bookmarksData.empty()))
+      if (kmlData && kmlData->HasContent())
       {
         // Set last modified date for imported tracks before saving them, if it wasn't set in KML/GPX file.
         if (kmlData->m_categoryData.m_lastModified == kml::Timestamp{})
@@ -2313,14 +2362,6 @@ void BookmarkManager::ChangeTrackColor(kml::TrackId trackId, dp::Color color)
   track->SetColor(color);
 }
 
-void BookmarkManager::UpdateTrack(kml::TrackId trackId, kml::TrackData const & trackData)
-{
-  CHECK_THREAD_CHECKER(m_threadChecker, ());
-  // GetTrackForEdit() already marks the line dirty for re-rendering. Visibility is changed only
-  // via SetTrackVisibility(), so the selection mark needs no update here.
-  GetTrackForEdit(trackId)->SetData(trackData);
-}
-
 bool BookmarkManager::IsTrackEffectivelyVisible(kml::TrackId trackId) const
 {
   auto const * track = GetTrack(trackId);
@@ -2410,7 +2451,10 @@ BookmarkCategory * BookmarkManager::GetBmCategorySafe(kml::MarkGroupId categoryI
   ASSERT(IsBookmarkCategory(categoryId), ());
 
   auto const it = m_categories.find(categoryId);
-  return (it != m_categories.end() ? it->second.get() : nullptr);
+  if (it == m_categories.end())
+    return nullptr;
+  ASSERT_EQUAL(it->second->GetID(), categoryId, ());
+  return it->second.get();
 }
 
 void BookmarkManager::GetBookmarksInfo(kml::MarkIdSet const & marks, std::vector<BookmarkInfo> & bookmarksInfo) const
@@ -2552,8 +2596,7 @@ kml::MarkGroupId BookmarkManager::CreateBookmarkCategory(kml::CategoryData && da
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
-  // _group id_ is not persistant and assigned every time on loading from file.
-  /// @todo Is there any reason to keep and update kLastBookmarkCategoryId in SecureStorage (settings).
+  // Text formats omit category IDs; allocate one when the loaded category has none.
   if (data.m_id == kml::kInvalidMarkGroupId)
     data.m_id = UserMarkIdStorage::Instance().GetNextCategoryId();
   auto groupId = data.m_id;
@@ -2577,15 +2620,15 @@ kml::MarkGroupId BookmarkManager::CreateBookmarkCategory(std::string const & nam
   return groupId;
 }
 
-void BookmarkManager::UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::CategoryData && data,
-                                             bool autoSave /* = true */)
+void BookmarkManager::UpdateBookmarkCategory(kml::MarkGroupId groupId, kml::CategoryData && data)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-  CHECK_NOT_EQUAL(m_categories.count(groupId), 0, ());
-  // The current implementation reloads the provided group.
-  /// @todo implement more accurate merging instead of full reloading
+  auto const it = m_categories.find(groupId);
+  CHECK(it != m_categories.end(), (groupId));
+  // UI and search retain the group ID when a category is reloaded from its file.
   ClearGroup(groupId);
-  m_categories.emplace(groupId, std::make_unique<BookmarkCategory>(std::move(data), autoSave));
+  data.m_id = groupId;
+  it->second = std::make_unique<BookmarkCategory>(std::move(data), false /* autoSave */);
   m_changesTracker.OnAddGroup(groupId);
 }
 
@@ -2717,10 +2760,10 @@ UserMarkLayer * BookmarkManager::GetGroup(kml::MarkGroupId groupId) const
 
   auto const catIt = m_categories.find(groupId);
   CHECK(catIt != m_categories.end(), (groupId));
+  ASSERT_EQUAL(catIt->second->GetID(), groupId, ());
   return catIt->second.get();
 }
 
-// Despite the name, this method is called not only for newly created categories, but also for loaded/imported ones.
 void BookmarkManager::CreateCategories(KMLDataCollection && dataCollection, bool autoSave /* = false */)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -2731,47 +2774,34 @@ void BookmarkManager::CreateCategories(KMLDataCollection && dataCollection, bool
   {
     auto & fileData = *fileDataPtr;
     auto & categoryData = fileData.m_categoryData;
+    auto groupId = GetCategoryByFileName(fileName);
 
-    // Initialize timestamp for newly created or imported categories.
+    // A file's modification time provides ordering when its category timestamp is absent.
     if (categoryData.m_lastModified == kml::Timestamp{})
       categoryData.m_lastModified = fileName.empty() ? kml::TimestampClock::now() : FileModificationTimestamp(fileName);
 
     if (!UserMarkIdStorage::Instance().CheckIds(fileData) || HasDuplicatedIds(fileData))
     {
       LOG(LINFO, ("Reset bookmark ids in the file", fileName));
-      // TODO: notify subscribers(like search subsystem). This KML could have been indexed.
       ResetIds(fileData);
     }
 
-    SetUniqueName(categoryData);
+    SetUniqueName(categoryData, groupId);
 
     UserMarkIdStorage::Instance().EnableSaving(false);
 
-    auto groupId = GetCategoryByFileName(fileName);
     // Set autoSave = false now to avoid useless saving in NotifyChanges().
     // autoSave flag will be assigned in the end of this function.
     if (groupId != kml::kInvalidMarkGroupId)
     {
       isUpdating = true;
-      UpdateBookmarkCategory(groupId, std::move(categoryData), false /* autoSave */);
+      UpdateBookmarkCategory(groupId, std::move(categoryData));
     }
     else
       groupId = CreateBookmarkCategory(std::move(categoryData), false /* autoSave */);
     loadedGroups.insert(groupId);
     auto * group = GetBmCategory(groupId);
     group->SetFileName(fileName);
-    group->SetServerId(fileData.m_serverId);
-
-    // Restore sensitive info from the cache.
-    auto const cacheIt = m_restoringCache.find(fileName);
-    if (cacheIt != m_restoringCache.end() &&
-        (group->GetServerId().empty() || group->GetServerId() == cacheIt->second.m_serverId) &&
-        cacheIt->second.m_accessRules != group->GetCategoryData().m_accessRules)
-    {
-      group->SetServerId(cacheIt->second.m_serverId);
-      group->SetAccessRules(cacheIt->second.m_accessRules);
-      group->EnableAutoSave(autoSave);
-    }
 
     for (auto & bmData : fileData.m_bookmarksData)
     {
@@ -2787,13 +2817,17 @@ void BookmarkManager::CreateCategories(KMLDataCollection && dataCollection, bool
       t->Attach(groupId);
       group->m_tracks.insert(t->GetId());
     }
+    for (auto & area : fileData.m_areasData)
+    {
+      area.m_id = ++m_lastAreaId;
+      group->AttachArea(area.m_id);
+      m_changesTracker.OnAddArea(area.m_id);
+      m_areas.emplace(area.m_id, std::move(area));
+    }
     UpdateTrackMarksVisibility(groupId);
     UserMarkIdStorage::Instance().EnableSaving(true);
   }
-  m_restoringCache.clear();
-
-  // During the updating process the file shouldn't be re-saved on disk because it should be already up to date.
-  // In other case race condition may occur when multiple devices are used.
+  // Reloads must not overwrite synchronized files and trigger new sync events.
   NotifyChanges(!isUpdating /* saveChangesOnDisk */);
 
   for (auto const & groupId : loadedGroups)
@@ -2821,7 +2855,7 @@ bool BookmarkManager::HasDuplicatedIds(kml::FileData const & fileData) const
   return false;
 }
 
-void BookmarkManager::SetUniqueName(kml::CategoryData & data)
+void BookmarkManager::SetUniqueName(kml::CategoryData & data, kml::MarkGroupId excludedGroupId)
 {
   auto originalName = kml::GetDefaultStr(data.m_name);
   if (originalName.empty())
@@ -2832,7 +2866,7 @@ void BookmarkManager::SetUniqueName(kml::CategoryData & data)
 
   auto uniqueName = originalName;
   int counter = 0;
-  while (IsUsedCategoryName(uniqueName))
+  while (GetCategoryId(uniqueName, excludedGroupId) != kml::kInvalidMarkGroupId)
     uniqueName = originalName + strings::to_string(++counter);
 
   if (counter > 0)
@@ -2848,7 +2882,6 @@ void BookmarkManager::SetUniqueName(kml::CategoryData & data)
 std::unique_ptr<kml::FileData> BookmarkManager::CollectBmGroupKMLData(BookmarkCategory const * group) const
 {
   auto kmlData = std::make_unique<kml::FileData>();
-  kmlData->m_serverId = group->GetServerId();
   kmlData->m_categoryData = group->GetCategoryData();
   auto const & markIds = group->GetUserMarks();
   kmlData->m_bookmarksData.reserve(markIds.size());
@@ -2864,6 +2897,8 @@ std::unique_ptr<kml::FileData> BookmarkManager::CollectBmGroupKMLData(BookmarkCa
     auto const * track = GetTrack(trackId);
     kmlData->m_tracksData.emplace_back(track->GetData());
   }
+  for (auto areaId : group->GetUserAreas())
+    kmlData->m_areasData.push_back(*GetArea(areaId));
   return kmlData;
 }
 
@@ -2989,6 +3024,18 @@ void BookmarkManager::PrepareFileForSharing(kml::GroupIdCollection && categories
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(handler, ());
+  // Reject unsupported exports before copying polygon geometry or creating files.
+  if (fileType == FileType::Gpx)
+  {
+    for (auto const groupId : categoriesIds)
+    {
+      if (!GetAreaIds(groupId).empty())
+      {
+        handler(SharingResult({groupId}, SharingResult::Code::FileError, "Polygon areas cannot be exported as GPX."));
+        return;
+      }
+    }
+  }
   if (categoriesIds.size() == 1 && IsCategoryEmpty(categoriesIds.front()))
   {
     handler(SharingResult(std::move(categoriesIds), SharingResult::Code::EmptyCategory));
@@ -3039,11 +3086,7 @@ bool BookmarkManager::IsCategoryEmpty(kml::MarkGroupId categoryId) const
 
 bool BookmarkManager::IsUsedCategoryName(std::string const & name) const
 {
-  CHECK_THREAD_CHECKER(m_threadChecker, ());
-  for (auto const & c : m_categories)
-    if (c.second->GetName() == name)
-      return true;
-  return false;
+  return GetCategoryId(name) != kml::kInvalidMarkGroupId;
 }
 
 bool BookmarkManager::AreAllCategoriesVisible() const
@@ -3134,6 +3177,16 @@ kml::TrackIdSet const & BookmarkManager::MarksChangesTracker::GetGroupLineIds(km
   return m_bmManager->GetTrackIds(groupId);
 }
 
+kml::AreaIdSet const & BookmarkManager::MarksChangesTracker::GetGroupAreaIds(kml::MarkGroupId groupId) const
+{
+  return m_bmManager->GetAreaIds(groupId);
+}
+
+kml::AreaData const * BookmarkManager::MarksChangesTracker::GetUserArea(kml::AreaId areaId) const
+{
+  return m_bmManager->GetArea(areaId);
+}
+
 df::UserPointMark const * BookmarkManager::MarksChangesTracker::GetUserPointMark(kml::MarkId markId) const
 {
   return m_bmManager->GetMark(markId);
@@ -3173,6 +3226,12 @@ void BookmarkManager::MarksChangesTracker::OnUpdateLine(kml::TrackId lineId)
 {
   if (m_createdLines.find(lineId) == m_createdLines.end())
     m_updatedLines.insert(lineId);
+}
+
+void BookmarkManager::MarksChangesTracker::OnUpdateLineForRendering(kml::TrackId lineId, kml::MarkGroupId groupId)
+{
+  OnUpdateLine(lineId);
+  OnUpdateGroup(groupId);
 }
 
 void BookmarkManager::MarksChangesTracker::InsertBookmark(kml::MarkId markId, kml::MarkGroupId catId,
@@ -3216,11 +3275,22 @@ void BookmarkManager::MarksChangesTracker::OnAddLine(kml::TrackId lineId)
 
 void BookmarkManager::MarksChangesTracker::OnDeleteLine(kml::TrackId lineId)
 {
-  auto const it = m_createdLines.find(lineId);
-  if (it != m_createdLines.end())
-    m_createdLines.erase(it);
-  else
+  if (m_createdLines.erase(lineId) == 0)
+  {
+    m_updatedLines.erase(lineId);
     m_removedLines.insert(lineId);
+  }
+}
+
+void BookmarkManager::MarksChangesTracker::OnAddArea(kml::AreaId areaId)
+{
+  m_createdAreas.insert(areaId);
+}
+
+void BookmarkManager::MarksChangesTracker::OnDeleteArea(kml::AreaId areaId)
+{
+  if (m_createdAreas.erase(areaId) == 0)
+    m_removedAreas.insert(areaId);
 }
 
 void BookmarkManager::MarksChangesTracker::OnAddGroup(kml::MarkGroupId groupId)
@@ -3354,6 +3424,9 @@ void BookmarkManager::MarksChangesTracker::ResetChanges()
   m_removedLines.clear();
   m_updatedLines.clear();
 
+  m_createdAreas.clear();
+  m_removedAreas.clear();
+
   m_attachedBookmarks.clear();
   m_detachedBookmarks.clear();
 }
@@ -3398,6 +3471,12 @@ void BookmarkManager::MarksChangesTracker::AddChanges(MarksChangesTracker const 
 
   for (auto const lineId : changes.m_updatedLines)
     OnUpdateLine(lineId);
+
+  for (auto const areaId : changes.m_createdAreas)
+    OnAddArea(areaId);
+
+  for (auto const areaId : changes.m_removedAreas)
+    OnDeleteArea(areaId);
 
   for (auto const & attachedInfo : changes.m_attachedBookmarks)
     for (auto const markId : attachedInfo.second)
@@ -3586,11 +3665,6 @@ void BookmarkManager::EditSession::MoveBookmark(kml::MarkId bmID, kml::MarkGroup
 void BookmarkManager::EditSession::UpdateBookmark(kml::MarkId bmId, kml::BookmarkData const & bm)
 {
   return m_bmManager.UpdateBookmark(bmId, bm);
-}
-
-void BookmarkManager::EditSession::UpdateTrack(kml::TrackId trackId, kml::TrackData const & trackData)
-{
-  return m_bmManager.UpdateTrack(trackId, trackData);
 }
 
 void BookmarkManager::EditSession::ChangeTrackColor(kml::TrackId trackId, dp::Color color)

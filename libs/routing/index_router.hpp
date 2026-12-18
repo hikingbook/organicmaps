@@ -14,6 +14,7 @@
 #include "routing/regions_decl.hpp"
 #include "routing/router.hpp"
 #include "routing/routing_callbacks.hpp"
+#include "routing/routing_options.hpp"
 #include "routing/segment.hpp"
 #include "routing/segmented_route.hpp"
 
@@ -26,6 +27,7 @@
 #include "geometry/tree4d.hpp"
 
 #include <memory>
+#include <optional>
 #include <set>
 #include <string>
 #include <vector>
@@ -126,6 +128,8 @@ private:
 
   RouterResultCode AdjustRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                RouterDelegate const & delegate, Route & route);
+  /// Tells the estimator which endings of the search are on service roads. |finish| may be unknown.
+  void SetServiceEndings(FakeEnding const & start, FakeEnding const * finish, WorldGraph & graph);
 
   std::unique_ptr<WorldGraph> MakeWorldGraph();
 
@@ -301,7 +305,7 @@ private:
   std::unique_ptr<FakeEdgesContainer> m_lastAltFakeEdges;
   // Strategy of the route variant the user follows, flipped by SwapAltRouteToActive and reset by
   // ClearState. Adjustments and full rebuilds use it, see issue #13205.
-  EdgeEstimator::Strategy m_activeStrategy = EdgeEstimator::Strategy::Normal;
+  RoadRoutingStrategy m_activeStrategy = RoadRoutingStrategy::Normal;
 
   // If a ckeckpoint is near to the guide track we need to build route through this track.
   GuidesConnections m_guides;
@@ -309,5 +313,8 @@ private:
   CountryParentNameGetterFn m_countryParentNameGetterFn;
 
   TimeGetterT m_currentTimeGetter;
+
+  std::optional<RoutingOptions> m_requestRoutingOptions;
+  RoutingOptions::RoadType m_previousRoutingOptions = 0;
 };
 }  // namespace routing

@@ -5,6 +5,8 @@
 
 #include "indexer/scales.hpp"
 
+#include "geometry/mercator.hpp"
+
 #include "base/string_utils.hpp"
 
 #include <algorithm>
@@ -72,6 +74,7 @@ float constexpr kHikingbookWaypointOutlineWidth = 2.0f;
 
 Bookmark::Bookmark(m2::PointD const & ptOrg) : Base(ptOrg, UserMark::BOOKMARK), m_groupId(kml::kInvalidMarkGroupId)
 {
+  ASSERT(mercator::ValidX(ptOrg.x) && mercator::ValidY(ptOrg.y), (ptOrg));
   m_data.m_point = ptOrg;
   m_data.m_id = GetId();
 }
@@ -81,6 +84,7 @@ Bookmark::Bookmark(kml::BookmarkData && data)
   , m_data(std::move(data))
   , m_groupId(kml::kInvalidMarkGroupId)
 {
+  ASSERT(mercator::ValidX(m_data.m_point.x) && mercator::ValidY(m_data.m_point.y), (m_data.m_point));
   m_data.m_id = GetId();
   m_data.m_color = kml::NormalizeBookmarkColorData(m_data.m_color);
 }
@@ -288,11 +292,6 @@ df::ColorConstant Bookmark::GetColorConstant() const
   UNREACHABLE();
 }
 
-bool Bookmark::HasCreationAnimation() const
-{
-  return true;
-}
-
 kml::PredefinedColor Bookmark::GetColor() const
 {
   return m_data.m_color.m_predefinedColor;
@@ -445,15 +444,6 @@ void BookmarkCategory::SetDescription(std::string const & desc)
 {
   SetDirty(true /* updateModificationTime */);
   kml::SetDefaultStr(m_data.m_description, desc);
-}
-
-void BookmarkCategory::SetServerId(std::string const & serverId)
-{
-  if (m_serverId == serverId)
-    return;
-
-  SetDirty(true /* updateModificationTime */);
-  m_serverId = serverId;
 }
 
 void BookmarkCategory::SetTags(std::vector<std::string> const & tags)

@@ -36,10 +36,10 @@
     <string name="m">m</string>
     <!-- abbreviation for kilometers -->
     <string name="km">km</string>
-    <!-- abbreviation for mile(s) -->
+    <!-- Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number -->
     <string name="mi">mi</string>
-    <!-- A unit of measure -->
-    <string name="ft">풋</string>
+    <!-- Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed -->
+    <string name="ft">ft</string>
     <!-- Toast text when the maps version should be updated to display the OSM hiking and cycling routes -->
     <string name="routes_update_maps_text">경로를 표시하려면 지도를 업데이트해야 합니다.</string>
     <!-- Subway exits for public transport marks on the map -->
@@ -48,10 +48,4 @@
     <string name="subway_data_unavailable">지하철 지도가 가용하지 않습니다.</string>
     <!-- Settings/Highlight downloaded regions on the map -->
     <string name="show_downloaded_regions">보라색 다운로드 지역</string>
-
-    <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">비밀번호로 로그인</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">브라우저를 사용하여 로그인</string>
 </resources>

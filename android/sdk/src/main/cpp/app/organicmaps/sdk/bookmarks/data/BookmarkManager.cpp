@@ -322,14 +322,10 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_native
 
   place_page::Info const & info = g_framework->GetPlacePageInfo();
 
-  kml::BookmarkData bmData;
-  bmData.m_name = info.FormatNewBookmarkName();
+  auto bmData = info.MakeBookmarkData();
   bmData.m_point = mercator::FromLatLon(lat, lon);
   auto const lastEditedCategory = frm()->LastEditedBMCategory();
   bmData.m_color = frm()->LastEditedBMColor();
-
-  if (info.IsFeature())
-    SaveFeatureTypes(info.GetTypes(), bmData);
 
   auto const * createdBookmark = bmMng.GetEditSession().CreateBookmark(std::move(bmData), lastEditedCategory);
 
@@ -422,7 +418,8 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_native
   ASSERT(nTrack, ("Track must not be null with id:)", trackId));
 
   auto const isRelationTrack = static_cast<jboolean>(kmlTrackId == kml::kTempRelationTrackId);
-  return env->NewObject(trackClazz, cId, trackId, static_cast<jlong>(nTrack->GetGroupId()), isRelationTrack,
+  auto const categoryId = isRelationTrack ? kml::kInvalidMarkGroupId : nTrack->GetGroupId();
+  return env->NewObject(trackClazz, cId, trackId, static_cast<jlong>(categoryId), isRelationTrack,
                         jni::ToJavaString(env, nTrack->GetName()),
                         ToJavaDistance(env, platform::Distance::CreateFormatted(nTrack->GetLengthMeters())),
                         nTrack->GetColor(0).GetARGB(), static_cast<jboolean>(nTrack->IsVisible()));

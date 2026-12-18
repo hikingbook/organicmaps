@@ -4,6 +4,7 @@ import static android.Manifest.permission.ACCESS_FINE_LOCATION;
 import static android.Manifest.permission.POST_NOTIFICATIONS;
 import static android.content.pm.PackageManager.PERMISSION_GRANTED;
 
+import android.app.Notification;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
@@ -14,6 +15,7 @@ import android.location.Location;
 import android.os.Build;
 import android.os.IBinder;
 import android.widget.Toast;
+import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresPermission;
@@ -28,24 +30,28 @@ import androidx.lifecycle.MutableLiveData;
 import app.organicmaps.MwmActivity;
 import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
+import app.organicmaps.sdk.bookmarks.data.TrackStatistics;
 import app.organicmaps.sdk.location.LocationHelper;
 import app.organicmaps.sdk.location.LocationListener;
 import app.organicmaps.sdk.location.LocationUtils;
 import app.organicmaps.sdk.location.TrackRecorder;
 import app.organicmaps.sdk.util.log.Logger;
+import app.organicmaps.widget.TrackRecordingWidget;
 
-public class TrackRecordingService extends Service implements LocationListener
+public class TrackRecordingService
+    extends Service implements LocationListener, TrackRecorder.TrackRecordingUpdateHandler
 {
   public static final String TRACK_REC_CHANNEL_ID = "TRACK RECORDING";
   public static final String STOP_TRACK_RECORDING = "STOP_TRACK_RECORDING";
   public static final int TRACK_REC_NOTIFICATION_ID = 54321;
-  // Recording can be stopped from the notification while the activity is in the background or
-  // covered by the notification shade, so the UI observes the service instead of assuming its state.
+  // Recording can be started from the widget and stopped from the notification while the activity is in the
+  // background or covered by the notification shade, so the UI observes the service instead of assuming its state.
   private static final MutableLiveData<Boolean> sIsRecording = new MutableLiveData<>();
+  // The core has a single statistics listener, so the service owns it.
+  private static final MutableLiveData<TrackStatistics> sStatistics = new MutableLiveData<>();
   private NotificationCompat.Builder mNotificationBuilder;
   private static final String TAG = TrackRecordingService.class.getSimpleName();
   private boolean mWarningNotification = false;
-  private NotificationCompat.Builder mWarningBuilder;
   private PendingIntent mPendingIntent;
   private PendingIntent mExitPendingIntent;
 
@@ -60,6 +66,13 @@ public class TrackRecordingService extends Service implements LocationListener
   public static LiveData<Boolean> isRecording()
   {
     return sIsRecording;
+  }
+
+  /** {@code null} when not recording or before the first update. */
+  @NonNull
+  public static LiveData<TrackStatistics> getStatistics()
+  {
+    return sStatistics;
   }
 
   @RequiresPermission(value = ACCESS_FINE_LOCATION)
@@ -84,15 +97,18 @@ public class TrackRecordingService extends Service implements LocationListener
     notificationManager.createNotificationChannel(channel);
   }
 
-  private PendingIntent getPendingIntent(@NonNull Context context)
+  @NonNull
+  public static PendingIntent createContentPendingIntent(@NonNull Context context)
   {
-    if (mPendingIntent != null)
-      return mPendingIntent;
-
     final int FLAG_IMMUTABLE = Build.VERSION.SDK_INT < Build.VERSION_CODES.M ? 0 : PendingIntent.FLAG_IMMUTABLE;
     final Intent contentIntent = new Intent(context, MwmActivity.class);
-    mPendingIntent =
-        PendingIntent.getActivity(context, 0, contentIntent, PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE);
+    return PendingIntent.getActivity(context, 0, contentIntent, PendingIntent.FLAG_UPDATE_CURRENT | FLAG_IMMUTABLE);
+  }
+
+  private PendingIntent getPendingIntent(@NonNull Context context)
+  {
+    if (mPendingIntent == null)
+      mPendingIntent = createContentPendingIntent(context);
     return mPendingIntent;
   }
 
@@ -143,17 +159,19 @@ public class TrackRecordingService extends Service implements LocationListener
   {
     Logger.d(TAG);
     mNotificationBuilder = null;
-    mWarningBuilder = null;
     // onStartCommand() bails out with stopSelf() when the core is not initialized: Android re-delivers a start
     // command that was in flight when the process crashed, even for START_NOT_STICKY.
     if (MwmApplication.from(this).getOrganicMaps().arePlatformAndCoreInitialized())
     {
+      TrackRecorder.nativeSetTrackRecordingStatsListener(null);
+      sStatistics.setValue(null);
       if (TrackRecorder.nativeIsTrackRecordingEnabled())
         TrackRecorder.nativeStopTrackRecording();
       MwmApplication.from(this).getLocationHelper().removeListener(this);
-      MwmApplication.from(this).onNavigationOrRecordingStopped();
+      MwmApplication.from(this).onTrackRecordingStopped();
       // Publish only here: after this block the recording is off, so false always means the native state.
       sIsRecording.setValue(false);
+      TrackRecordingWidget.update(this);
     }
     // The notification is cancelled automatically by the system.
   }
@@ -199,8 +217,6 @@ public class TrackRecordingService extends Service implements LocationListener
     if (action != null && STOP_TRACK_RECORDING.equals(action))
     {
       Logger.d(TAG, "Stop action received");
-      // The notification action always promises a save, unlike the in-app button which is hidden
-      // when there is nothing to save.
       if (!TrackRecorder.saveAndStop())
         Toast.makeText(this, R.string.track_recording_toast_nothing_to_save, Toast.LENGTH_SHORT).show();
       stopSelf();
@@ -208,12 +224,26 @@ public class TrackRecordingService extends Service implements LocationListener
     }
 
     Logger.i(TAG, "Starting Track Recording Foreground service");
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
-      ServiceCompat.startForeground(this, TrackRecordingService.TRACK_REC_NOTIFICATION_ID,
-                                    getNotificationBuilder(this).build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
-    else
-      ServiceCompat.startForeground(this, TrackRecordingService.TRACK_REC_NOTIFICATION_ID,
-                                    getNotificationBuilder(this).build(), 0);
+    try
+    {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        ServiceCompat.startForeground(this, TrackRecordingService.TRACK_REC_NOTIFICATION_ID,
+                                      getNotificationBuilder(this).build(),
+                                      ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
+      else
+        ServiceCompat.startForeground(this, TrackRecordingService.TRACK_REC_NOTIFICATION_ID,
+                                      getNotificationBuilder(this).build(), 0);
+    }
+    catch (IllegalStateException | SecurityException e)
+    {
+      // Android 14+ checks location access here.
+      Logger.e(TAG, "The system refused the location foreground service", e);
+      stopSelf(); // onDestroy() stops the recording.
+      return START_NOT_STICKY;
+    }
+
+    // Safe to call again: the core replaces the listener and sends the current statistics.
+    TrackRecorder.nativeSetTrackRecordingStatsListener(this);
 
     final LocationHelper locationHelper = MwmApplication.from(this).getLocationHelper();
 
@@ -226,13 +256,10 @@ public class TrackRecordingService extends Service implements LocationListener
     return START_NOT_STICKY;
   }
 
-  public NotificationCompat.Builder getWarningBuilder(Context context)
+  private Notification createWarningNotification(boolean unavailable)
   {
-    if (mWarningBuilder != null)
-      return mWarningBuilder;
-
-    mWarningBuilder =
-        new NotificationCompat.Builder(context, TRACK_REC_CHANNEL_ID)
+    final NotificationCompat.Builder builder =
+        new NotificationCompat.Builder(this, TRACK_REC_CHANNEL_ID)
             .setCategory(NotificationCompat.CATEGORY_SERVICE)
             .setPriority(NotificationManager.IMPORTANCE_DEFAULT)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -240,21 +267,52 @@ public class TrackRecordingService extends Service implements LocationListener
             .setShowWhen(true)
             .setOnlyAlertOnce(true)
             .setSmallIcon(R.drawable.warning_icon)
-            .setContentTitle(context.getString(R.string.current_location_unknown_error_title))
-            .setContentText(context.getString(R.string.dialog_routing_location_turn_wifi))
-            .setStyle(new NotificationCompat.BigTextStyle().bigText(
-                context.getString(R.string.dialog_routing_location_turn_wifi)))
-            .addAction(0, context.getString(R.string.track_recording_stop_and_save), getExitPendingIntent(context))
-            .setContentIntent(getPendingIntent(context))
-            .setColor(ContextCompat.getColor(context, R.color.notification_warning));
+            .setContentTitle(getString(R.string.current_location_unknown_error_title))
+            .setContentText(getString(R.string.dialog_routing_location_turn_wifi))
+            .setStyle(
+                new NotificationCompat.BigTextStyle().bigText(getString(R.string.dialog_routing_location_turn_wifi)))
+            .addAction(0, getString(R.string.track_recording_stop_and_save), getExitPendingIntent(this))
+            .setContentIntent(getPendingIntent(this))
+            .setColor(ContextCompat.getColor(this, R.color.notification_warning));
 
-    return mWarningBuilder;
+    if (unavailable)
+    {
+      final int flags = PendingIntent.FLAG_UPDATE_CURRENT
+                      | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+      final PendingIntent retry =
+          PendingIntent.getService(this, 2, new Intent(this, TrackRecordingService.class), flags);
+      builder.addAction(0, getString(R.string.try_again), retry);
+    }
+    return builder.build();
+  }
+
+  @Keep
+  @Override
+  public void onTrackRecordingUpdate(@NonNull TrackStatistics trackStatistics)
+  {
+    // A late update can arrive after the recording has stopped.
+    if (!TrackRecorder.nativeIsTrackRecordingEnabled())
+      return;
+    sStatistics.setValue(trackStatistics);
+    TrackRecordingWidget.update(this);
   }
 
   @Override
   public void onLocationUpdateTimeout()
   {
     Logger.i(TAG, "Location update timeout");
+    showLocationWarning(false);
+  }
+
+  @Override
+  public void onLocationUnavailable()
+  {
+    Logger.i(TAG, "No location provider is available");
+    showLocationWarning(true);
+  }
+
+  private void showLocationWarning(boolean unavailable)
+  {
     mWarningNotification = true;
     // post notification permission is not there but we will not stop the runnable because if
     // in between user gives permission then warning will not be updated until next restart
@@ -262,7 +320,7 @@ public class TrackRecordingService extends Service implements LocationListener
         && ActivityCompat.checkSelfPermission(this, POST_NOTIFICATIONS) != PERMISSION_GRANTED)
       return;
 
-    NotificationManagerCompat.from(this).notify(TRACK_REC_NOTIFICATION_ID, getWarningBuilder(this).build());
+    NotificationManagerCompat.from(this).notify(TRACK_REC_NOTIFICATION_ID, createWarningNotification(unavailable));
   }
 
   @Override

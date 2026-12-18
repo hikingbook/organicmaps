@@ -23,8 +23,7 @@ set(
 
 add_library(${PROJECT_NAME} ${SRC})
 
-if (NOT MSVC)
-  # The sweep relies on stable EdgeSign/EdgeEval predicates near collinear edges.
-  # Reassociation and fused multiply-add can break edge ordering and corrupt the mesh.
+# Sweep ordering and intersection interpolation require the original floating-point evaluation order.
+if (CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
   target_compile_options(${PROJECT_NAME} PRIVATE -fno-fast-math -ffp-contract=off)
 endif()

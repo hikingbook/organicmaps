@@ -28,8 +28,6 @@ public:
   search::ReverseGeocoder::RegionAddress const & GetAddress() const;
   void SetAddress(search::ReverseGeocoder::RegionAddress const & address);
 
-  bool HasCreationAnimation() const override;
-
   std::string GetPreferredName() const;
 
   kml::LocalizableString GetName() const;
@@ -72,6 +70,7 @@ public:
   df::ColorConstant GetColorConstant() const override;
 
   kml::MarkGroupId GetGroupId() const override;
+  bool HasCreationAnimation() const override { return true; }
 
   int GetMinZoom() const override { return m_data.m_minZoom; }
 
@@ -112,9 +111,6 @@ public:
 
   kml::CategoryData const & GetCategoryData() const { return m_data; }
 
-  void SetServerId(std::string const & serverId);
-  std::string const & GetServerId() const { return m_serverId; }
-
   void SetAccessRules(kml::AccessRules accessRules);
   void SetTags(std::vector<std::string> const & tags);
   void SetCustomProperty(std::string const & key, std::string const & value);
@@ -131,5 +127,4 @@ private:
   std::string m_file;
   bool m_autoSave = true;
   kml::CategoryData m_data;
-  std::string m_serverId;
 };

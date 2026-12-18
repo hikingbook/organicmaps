@@ -15,7 +15,7 @@
     <string name="downloading">Lejupielādē…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Kilometri</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Jūdzes</string>
     <!-- Update maps later button text -->
     <string name="later">Vēlāk</string>
@@ -152,7 +152,7 @@
     <string name="description">Piezīmes</string>
     <!-- Email Subject when sharing bookmark list -->
     <string name="share_bookmarks_email_subject">Organic Maps ar jums tika dalītas grāmatzīmes</string>
-    <string name="share_bookmarks_email_body">Sveiki!\n\nPielikumā ir grāmatzīmes. Lūdzu, atveriet tās „Organic Maps“ lietotnē. Ja Jums tā nav instalēta, instalējiet to te: https://omaps.app/get?kmz\n\nBaudiet ceļošanu ar „Oranic Maps“!</string>
+    <string name="share_bookmarks_email_body">Sveiki!\n\nPielikumā ir grāmatzīmes. Lūdzu, atveriet tās „Organic Maps“ lietotnē. Ja Jums tā nav instalēta, instalējiet to te: https://omaps.app/get?kmz\n\nBaudiet ceļošanu ar „Organic Maps“!</string>
     <!-- message title of loading file -->
     <string name="load_kmz_title">Ielādē grāmatzīmes</string>
     <!-- Kmz file successful loading -->
@@ -308,38 +308,6 @@
     <string name="enable_location_services">Ieslēdziet ierīces atrašanās vietas noteikšanas pakalpojumus</string>
     <string name="save">Saglabāt</string>
     <string name="create">izveidot</string>
-    <!-- red color -->
-    <string name="red">Sarkana</string>
-    <!-- yellow color -->
-    <string name="yellow">Dzeltena</string>
-    <!-- blue color -->
-    <string name="blue">Zila</string>
-    <!-- green color -->
-    <string name="green">Zaļa</string>
-    <!-- purple color -->
-    <string name="purple">Violeta</string>
-    <!-- orange color -->
-    <string name="orange">Oranža</string>
-    <!-- brown color -->
-    <string name="brown">Brūna</string>
-    <!-- pink color -->
-    <string name="pink">Rozā</string>
-    <!-- deep purple color -->
-    <string name="deep_purple">Tumši violeta</string>
-    <!-- light blue color -->
-    <string name="light_blue">Gaiši zila</string>
-    <!-- cyan color -->
-    <string name="cyan">Ciāna</string>
-    <!-- teal color -->
-    <string name="teal">Tumši ciāna</string>
-    <!-- lime color -->
-    <string name="lime">Dzeltenzaļa</string>
-    <!-- deep orange color -->
-    <string name="deep_orange">Tumši oranža</string>
-    <!-- gray color -->
-    <string name="gray">Pelēka</string>
-    <!-- blue gray color -->
-    <string name="blue_gray">Zilpelēka</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">Izskats</string>
     <!-- Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. -->
@@ -375,6 +343,10 @@
     <!-- The message when user did not find anything in the search. -->
     <string name="search_not_found_query">Lejupielādējiet reģionu, kurā meklēt, vai mēģiniet pievienot tuvumā esošas apdzīvotas vietas nosaukumu.</string>
     <string name="search_history_title">Meklēšanas vēsture</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_title">Grāmatzīmju un pēdojumu dublējumkopija</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_description">Grāmatzīmes un pēdojumi var tikt iekļauti Android sistēmas dublējumkopijās, ja šajā ierīcē ir ieslēgta dublēšana un tie nepārsniedz tās lieluma ierobežojumu.</string>
     <string name="search_history_text">Apskatiet meklēšanas vēsturi.</string>
     <string name="clear_search">Notīrīt vēsturi</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -418,7 +390,6 @@
     <string name="day_off">Slēgts</string>
     <string name="midnight">Pusnakts</string>
     <string name="noon">Pusdienlaiks</string>
-    <string name="today">Šodien</string>
     <string name="opens_in">Atveras pēc %s</string>
     <string name="closes_in">Slēgts pēc %s</string>
     <string name="closed">Slēgts</string>
@@ -450,8 +421,6 @@
     <string name="select_cuisine">Atlasiet virtuvi</string>
     <!-- login text field -->
     <string name="email_or_username">E-pasts vai lietotājvārds</string>
-    <string name="editor_add_phone">Pievienot tālruni</string>
-    <string name="level">Stāvs</string>
     <!-- Building level -->
     <string name="level_value_generic">Stāvi virs zemes: %s</string>
     <string name="downloader_delete_map_dialog">Kopā ar karti dzēsīsies visas jūsu veiktās kartes izmaiņas.</string>
@@ -461,7 +430,6 @@
     <string name="downloader_no_space_title">Trūkst vietas</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Dzēsiet liekos datus</string>
-    <string name="editor_login_error_dialog">Ierakstīšanās kļūda.</string>
     <string name="editor_profile_changes">Apstiprinātas izmaiņas</string>
     <string name="editor_focus_map_on_location">Velciet karti, lai novietotu krustiņu objekta vai iestādes atrašanās vietā.</string>
     <string name="editor_edit_place_title">Vietas labošana</string>
@@ -506,10 +474,15 @@
     <string name="current_location_unknown_error_title">Pašreizējā vieta nav zināma.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">km/h</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">st.</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">min.</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">d</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">s</string>
     <string name="placepage_more_button">Vairāk</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -541,7 +514,7 @@
     <string name="editor_share_to_all_dialog_message_1">Pārliecinieties, ka neievadījāt nekādus privātus vai personīgus datus.</string>
     <string name="editor_share_to_all_dialog_message_2">„OpenStreetMap“ redaktori pārskatīs veiktās izmaiņas un jautājumu gadījumā ar jums sazināsies.</string>
     <string name="navigation_stop_button">Apturēt</string>
-    <!-- Shown as toast when starting the recent track recording -->
+    <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
     <string name="track_recording">Pēdojums tiek ierakstīts</string>
     <!-- For the first routing -->
     <string name="accept">Pieņemt</string>
@@ -565,13 +538,12 @@
     <string name="prefs_languages_information_off_link">Vairāk informācijas atradīsiet šajā pamācībā</string>
     <string name="transliteration_title">Transliterācija uz latīņu alfabētu</string>
     <string name="learn_more">Uzzināt vairāk</string>
-    <string name="planning_route_manage_route">Pārvaldīt maršrutu</string>
-    <string name="button_plan">Plānot</string>
     <string name="placepage_remove_stop">Noņemt starppunktu</string>
+    <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
+    <string name="route_add_destination">Pievienot galamērķi</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Pievienot starppunktu</string>
     <string name="drag_to_reorder">Pārkārtot</string>
-    <string name="saved">Saglabāts</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Ierakstieties „OpenStreetMap“, lai automātiski augšupielādētu visus kartes rediģējumus. Uzziniet vairāk <a href="https://github.com/organicmaps/organicmaps/issues/6144">te</a>.</string>
     <string name="dialog_error_storage_title">Krātuves pieejas problēma</string>
@@ -599,6 +571,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Šāds nosaukums jau ir aizņemts</string>
     <string name="bookmarks_error_message_list_name_already_taken">Izvēlieties citu nosaukumu</string>
     <string name="please_wait">Uzgaidiet…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Tālruņa numurs</string>
     <string name="profile">„OpenStreetMap“ profils</string>
     <plurals name="bookmarks_detect_message">
@@ -607,6 +580,12 @@
         <item quantity="other">Lietotne atrada %d jaunas datnes. Varat tās apskatīt pēc konvertācijas.</item>
     </plurals>
     <string name="restore">Atjaunot</string>
+    <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
+    <plurals name="areas">
+        <item quantity="zero">%d zonu</item>
+        <item quantity="one">%d zona</item>
+        <item quantity="other">%d zonas</item>
+    </plurals>
     <plurals name="tracks">
         <item quantity="zero">%d pēdojumu</item>
         <item quantity="one">%d pēdojums</item>
@@ -623,6 +602,7 @@
     <string name="button_layer_cycling">Riteņbraukšana</string>
     <!-- Map layers menu: toggle button for the satellite imagery layer -->
     <string name="button_layer_satellite">Satelīts</string>
+    <!-- Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. -->
     <string name="button_layer_subway">Metro</string>
     <string name="layers_title">Kartes stili un slāņi</string>
     <string name="bookmarks_empty_list_title">Saraksts ir tukšs</string>
@@ -660,6 +640,14 @@
     <string name="show_to_the_right">Rādīt pa labi</string>
     <string name="show_at_the_bottom">Rādīt apakšā</string>
     <string name="enable_logging_warning_message">Uz laiku ieslēdziet šo opciju, lai reģistrētu un manuāli nosūtītu sīkākus žurnālus problēmu diagnostikai, izmantojot „Ziņot par kļūdu“ funkciju palīdzības lodziņā. Žurnāli var saturēt informāciju par atrašanās vietu.</string>
+    <!-- Driving profile in routing options settings. -->
+    <string name="routing_options_driving">Ar automašīnu</string>
+    <!-- Cycling profile in routing options settings. -->
+    <string name="routing_options_cycling">Ar velosipēdu</string>
+    <!-- Walking profile in routing options settings; also the label of a walking leg in transit route details. -->
+    <string name="routing_options_walking">Kājām</string>
+    <!-- Section heading for routing settings shared by every routing mode. -->
+    <string name="routing_options_all_modes">Visi pārvietošanās veidi</string>
     <string name="driving_options_title">Maršruta opcijas</string>
     <!-- Routing setting that automatically reorders intermediate stops -->
     <string name="route_optimization">Maršruta optimizācija</string>
@@ -671,11 +659,13 @@
     <string name="avoid_unpaved">Izvairīties no zemes ceļiem</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Izvairīties no prāmjiem</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Izvairīties no grūtām takām</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Izvairīties no kāpnēm</string>
     <string name="avoid_motorways">Izvairīties no automaģistrālēm</string>
     <string name="unable_to_calc_alert_title">Neizdevās aprēķināt maršrutu</string>
     <string name="unable_to_calc_alert_subtitle">Maršrutu neatrada. Iespējams, maršruta iestatījumi ir pārāk ierobežojoši vai trūkst „OpenStreetMap“ datu. Mēģiniet mainīt iestatījumus un atkārtot.</string>
-    <string name="define_to_avoid_btn">Noteikt nevēlamos ceļus</string>
-    <string name="change_driving_options_btn">Maršruta izvēles ir ieslēgtas</string>
     <string name="toll_road">Maksas ceļš</string>
     <string name="unpaved_road">Neasfaltēts ceļš</string>
     <string name="ferry_crossing">Prāmja pārceltuve</string>
@@ -713,6 +703,8 @@
     <string name="moreyear_ago_sorttype">Vairāk nekā pirms gada</string>
     <string name="near_me_sorttype">Man tuvumā</string>
     <string name="others_sorttype">Cits</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Maršruta plānošana neizdevās</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Šobrīd slēgts</string>
     <string name="opens_tomorrow_at">Atveras rīt %s</string>
@@ -746,16 +738,14 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Noņemt atlasi</string>
     <string name="select_list">Izvēlēties sarakstu</string>
-    <string name="button_layer_isolines">Reljefa līnijas</string>
-    <string name="isolines_activation_error_dialog">Reljefa līniju parādīšanai nepieciešamas lejupielādēt šī reģiona karti</string>
-    <string name="isolines_location_error_dialog">Topogrāfiskais slānis šim reģionam nav pieejams</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">3D reljefs</string>
+    <string name="isolines_location_error_dialog">Atjauniniet šo reģionu, lai redzētu horizontāles</string>
     <string name="elevation_profile_ascent">Kāpums</string>
     <string name="elevation_profile_descent">Kritums</string>
     <string name="elevation_profile_min_elevation">Zemākais punkts</string>
     <string name="elevation_profile_max_elevation">Augstākais punkts</string>
     <string name="elevation_profile_difficulty">Sarežģītība</string>
-    <string name="elevation_profile_distance">Attālums:</string>
-    <string name="elevation_profile_time">Ceļā:</string>
     <string name="isolines_toast_zooms_1_10">Pietuviniet, lai izpētītu izolīnijas</string>
     <string name="downloader_loading_ios">Lejupielādē</string>
     <string name="download_map_title">Lejupielādēt pasaules pārskata karti</string>
@@ -850,18 +840,16 @@
     <string name="outdoor_seating">Ārtelpu sēdvietas</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Lai navigācija būtu pēc iespējas precīzāka, iesakām tālruņa baterijas iesatatījumos izslēgt energotaupības režīmu.</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Pēdojuma ierakstīšana var tikt pārtraukta</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">Lai pēdojuma ierakstīšana netiktu pārtraukta, kad ekrāns ir izslēgts, izslēdziet akumulatora optimizāciju lietotnei Organic Maps. Samsung ierīcēs pievienojiet to sarakstam „Lietotnes, kas nekad netiek pārslēgtas miega režīmā“.</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">Ierakstīt pēdojumu</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">Apstādināt pēdojuma ierakstīšanu</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
+    <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">Trases ierakstīšana</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="stop_without_saving">Pārtraukt nesaglabājot</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="continue_recording">Turpināt ierakstīt</string>
-    <!-- Title for the alert when saving a track recording. -->
-    <string name="track_recording_alert_title">Saglabāt pēdojumu grāmatzīmju sadaļā?</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">Pēdojums ir tukšs – nav nekā saglabājama</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -869,8 +857,6 @@
     <string name="choose_color">Izvēlieties krāsu</string>
     <string name="edit_track">Pēdojuma labošana</string>
     <string name="uri_open_location_failed">Nav uzstādīta neviena lietotne, kas varētu atvērt atrašanās vietu</string>
-    <!-- preference string for using auto theme only in navigation mode -->
-    <string name="nav_auto">Automātisks navigācijas laikā</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Sekot sistēmai</string>
     <!-- Title of the bottom sheet when sharing the track -->
@@ -903,10 +889,6 @@
     <string name="you">Jūs</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">Pieteikšanās ar paroli</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">Pieteikšanās, izmantojot pārlūkprogrammu</string>
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">Nesen izmantots</string>
     <!-- Toast message shown when bookmark colors are changed in category settings -->
@@ -943,8 +925,48 @@
     <string name="change_stop_along_route">Mainīt starppunktu</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Sasniegts maksimālais starppunktu skaits</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Neizdevās saglabāt maršrutu kā trasi</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Pārvietojiet un tuviniet karti, lai novietotu krustiņu</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
     <string name="track_recording_stop_and_save">Pārtraukt un saglabāt</string>
+    <!-- Track recording home screen widget button: opens the app to save or delete the recorded track. -->
+    <string name="track_recording_finish">Pabeigt</string>
+    <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
+    <string name="reverse_route">Apgriezt maršrutu</string>
+    <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
+    <string name="transit_details_title">Brauciena informācija</string>
+    <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->
+    <string name="transit_waypoint_label">Starppunkts %1$d</string>
+    <!-- Number of stops ridden on a single transit line. -->
+    <plurals name="transit_stops_count">
+        <item quantity="zero">%d pieturu</item>
+        <item quantity="one">%d pietura</item>
+        <item quantity="other">%d pieturas</item>
+    </plurals>
+    <!-- Spoken name of the bus transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_bus">Autobuss</string>
+    <!-- Spoken name of the train transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_train">Vilciens</string>
+    <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_tram">Tramvajs</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Ierakstiet derīgu stāva numuru</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Stāvs (pirmais stāvs ir 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Navigēt</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Izvēlētais punkts</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Posma sākums</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Posma beigas</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Pēdojuma sākums</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Pēdojuma beigas</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">Šajā virzienā pēdojums vairs neturpinās. Izvēlieties citu punktu.</string>
 </resources>

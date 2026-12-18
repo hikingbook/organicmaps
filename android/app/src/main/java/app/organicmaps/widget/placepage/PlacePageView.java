@@ -194,10 +194,16 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     }
 
     @Override
-    public void onProgress(String countryId, long localSize, long remoteSize)
+    public void onProgress(String countryId, MapManager.Progress progress)
     {
+      if (progress.getTotalBytes() == 0)
+        return;
+
       if (mCurrentCountry != null && mCurrentCountry.id.equals(countryId))
-        updateDownloader();
+      {
+        mCurrentCountry.updateProgress(progress);
+        updateDownloader(mCurrentCountry);
+      }
     }
   };
   private PlacePageViewListener mPlacePageViewListener;
@@ -405,9 +411,10 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
 
   private void setCurrentCountry()
   {
-    if (mCurrentCountry != null)
-      return;
     String country = MapManager.nativeGetSelectedCountry();
+    if (mCurrentCountry != null && mCurrentCountry.id.equals(country))
+      return;
+    detachCountry();
     if (country != null && !RoutingController.get().isNavigating())
       attachCountry(country);
   }
@@ -502,7 +509,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
 
   private void setTextAndColorizeSubtitle()
   {
-    String text = mMapObject.getSubtitle();
+    String text = mMapObject.getPreviewSubtitle();
     UiUtils.setTextAndHideIfEmpty(mTvSubtitle, text);
     if (!TextUtils.isEmpty(text))
     {
@@ -1048,13 +1055,17 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
     if (isInvalidDownloaderStatus(country.status))
     {
       if (mStorageCallbackSlot != 0)
-        UiThread.runLater(this::detachCountry);
+        UiThread.runLater(() -> {
+          if (mCurrentCountry == country && isInvalidDownloaderStatus(country.status))
+            detachCountry();
+        });
       return;
     }
 
     mDownloaderIcon.update(country);
 
-    StringBuilder sb = new StringBuilder(StringUtils.getFileSizeString(requireContext(), country.totalSize));
+    StringBuilder sb =
+        new StringBuilder(StringUtils.getFileSizeString(requireContext(), country.getDisplaySize(false)));
     if (country.isExpandable())
       sb.append(StringUtils.formatUsingUsLocale(
           "  •  %s: %d", requireContext().getString(R.string.downloader_status_maps), country.totalChildCount));
@@ -1083,7 +1094,7 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
 
     mDownloaderIcon
         .setOnIconClickListener((v) -> MapManagerHelper.warn3gAndDownload(requireActivity(), mCurrentCountry.id, null))
-        .setOnCancelClickListener((v) -> MapManager.nativeCancel(mCurrentCountry.id));
+        .setOnCancelClickListener((v) -> MapManager.cancel(mCurrentCountry.id));
     mDownloaderIcon.show(true);
     UiUtils.show(mDownloaderInfo);
     updateDownloader(mCurrentCountry);
@@ -1107,19 +1118,13 @@ public class PlacePageView extends Fragment implements View.OnClickListener, Vie
   {
     if (mapObject == null)
       return;
-    // Starting the download will fire this callback but the object will be the same
-    // Detaching the country in that case will crash the app
-    if (!mapObject.sameAs(mMapObject))
-    {
-      detachCountry();
-      // A null mMapObject is the first delivery after recreation: the activity-scoped view model,
-      // or the core replaying the selection, hands back the object the sheet was opened for, so the
-      // restored sheet is kept. A later switch (e.g. a geo: intent) is real and closes the sheet;
-      // one that coincides with the recreation is indistinguishable here, hence the instanceof
-      // guard in onShareTrackSelected.
-      if (mMapObject != null)
-        dismissTrackShareMenu();
-    }
+    // A null mMapObject is the first delivery after recreation: the activity-scoped view model,
+    // or the core replaying the selection, hands back the object the sheet was opened for, so the
+    // restored sheet is kept. A later switch (e.g. a geo: intent) is real and closes the sheet;
+    // one that coincides with the recreation is indistinguishable here, hence the instanceof
+    // guard in onShareTrackSelected.
+    if (mMapObject != null && !mapObject.sameAs(mMapObject))
+      dismissTrackShareMenu();
     setCurrentCountry();
 
     mMapObject = mapObject;

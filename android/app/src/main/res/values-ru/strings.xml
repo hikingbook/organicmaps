@@ -15,7 +15,7 @@
     <string name="downloading">Загружается…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">Километры</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">Мили</string>
     <!-- Update maps later button text -->
     <string name="later">Не сейчас</string>
@@ -308,38 +308,6 @@
     <string name="enable_location_services">Пожалуйста, включите геолокацию</string>
     <string name="save">Сохранить</string>
     <string name="create">создать</string>
-    <!-- red color -->
-    <string name="red">Красный</string>
-    <!-- yellow color -->
-    <string name="yellow">Жёлтый</string>
-    <!-- blue color -->
-    <string name="blue">Синий</string>
-    <!-- green color -->
-    <string name="green">Зелёный</string>
-    <!-- purple color -->
-    <string name="purple">Пурпурный</string>
-    <!-- orange color -->
-    <string name="orange">Оранжевый</string>
-    <!-- brown color -->
-    <string name="brown">Коричневый</string>
-    <!-- pink color -->
-    <string name="pink">Розовый</string>
-    <!-- deep purple color -->
-    <string name="deep_purple">Тёмно-пурпурный</string>
-    <!-- light blue color -->
-    <string name="light_blue">Голубой</string>
-    <!-- cyan color -->
-    <string name="cyan">Сине-зелёный</string>
-    <!-- teal color -->
-    <string name="teal">Изумрудный</string>
-    <!-- lime color -->
-    <string name="lime">Лайм</string>
-    <!-- deep orange color -->
-    <string name="deep_orange">Тёмно-оранжевый</string>
-    <!-- gray color -->
-    <string name="gray">Серый</string>
-    <!-- blue gray color -->
-    <string name="blue_gray">Серо-голубой</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">Оформление</string>
     <!-- Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. -->
@@ -375,6 +343,10 @@
     <!-- The message when user did not find anything in the search. -->
     <string name="search_not_found_query">Загрузите регион, в котором ищете, или попробуйте добавить название близлежащего города/деревни.</string>
     <string name="search_history_title">История поиска</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_title">Резервная копия меток и треков</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_description">Метки и треки могут попадать в системные резервные копии Android, если на устройстве включено резервное копирование и они не превышают ограничение по размеру.</string>
     <string name="search_history_text">Быстрый доступ к последним поисковым запросам.</string>
     <string name="clear_search">Очистить историю поиска</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -418,7 +390,6 @@
     <string name="day_off">Закрыто</string>
     <string name="midnight">Полночь</string>
     <string name="noon">Полдень</string>
-    <string name="today">Сегодня</string>
     <string name="opens_in">Открывается через %s</string>
     <string name="closes_in">Закроется через %s</string>
     <string name="closed">Закрыто</string>
@@ -450,8 +421,6 @@
     <string name="select_cuisine">Выбрать кухню</string>
     <!-- login text field -->
     <string name="email_or_username">Эл. почта или имя пользователя</string>
-    <string name="editor_add_phone">Добавить телефон</string>
-    <string name="level">Этаж</string>
     <!-- Building level -->
     <string name="level_value_generic">Этаж: %s</string>
     <string name="downloader_delete_map_dialog">Вместе с картой удалятся и внесённые вами правки на этой карте.</string>
@@ -461,7 +430,6 @@
     <string name="downloader_no_space_title">Недостаточно места</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">Удалите ненужные данные</string>
-    <string name="editor_login_error_dialog">Произошла ошибка при авторизации.</string>
     <string name="editor_profile_changes">Учтённые правки</string>
     <string name="editor_focus_map_on_location">Перетащите карту, чтобы поместить крестик на место расположения добавляемого объекта или заведения.</string>
     <string name="editor_edit_place_title">Редактирование</string>
@@ -506,10 +474,15 @@
     <string name="current_location_unknown_error_title">Местоположение не найдено.</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">км/ч</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">ми/ч</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">ч</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">мин</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">д</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">с</string>
     <string name="placepage_more_button">Ещё</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -541,7 +514,7 @@
     <string name="editor_share_to_all_dialog_message_1">Убедитесь, что вы не ввели личные данные.</string>
     <string name="editor_share_to_all_dialog_message_2">Редакторы OpenStreetMap проверят изменения и свяжутся с вами, если у них возникнут вопросы.</string>
     <string name="navigation_stop_button">Стоп</string>
-    <!-- Shown as toast when starting the recent track recording -->
+    <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
     <string name="track_recording">Запущена запись трека</string>
     <!-- For the first routing -->
     <string name="accept">Принять</string>
@@ -565,13 +538,12 @@
     <string name="prefs_languages_information_off_link">Более подробная информация — в этом руководстве.</string>
     <string name="transliteration_title">Транслитерировать в Латинский алфавит</string>
     <string name="learn_more">Узнать больше</string>
-    <string name="planning_route_manage_route">Изменить маршрут</string>
-    <string name="button_plan">Построить</string>
     <string name="placepage_remove_stop">Удалить остановку</string>
+    <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
+    <string name="route_add_destination">Добавить пункт назначения</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Добавить остановку</string>
     <string name="drag_to_reorder">Изменить порядок</string>
-    <string name="saved">Сохранено</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">Пожалуйста войдите в аккаунт OpenStreetMap.org, чтобы публиковать ваши изменения карты. Подробности по <a href="https://github.com/organicmaps/organicmaps/issues/6144">ссылке</a>.</string>
     <string name="dialog_error_storage_title">Проблема с доступом к хранилищу</string>
@@ -600,6 +572,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">Такое имя уже занято</string>
     <string name="bookmarks_error_message_list_name_already_taken">Выберите, пожалуйста, другое имя</string>
     <string name="please_wait">Пожалуйста, подождите…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">Номер телефона</string>
     <string name="profile">Профиль OpenStreetMap</string>
     <plurals name="bookmarks_detect_message">
@@ -610,6 +583,13 @@
         <item quantity="other">%d файлов были найдены. Вы увидите их после конвертации.</item>
     </plurals>
     <string name="restore">Восстановить</string>
+    <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
+    <plurals name="areas">
+        <item quantity="one">%d зона</item>
+        <item quantity="few">%d зоны</item>
+        <item quantity="many">%d зон</item>
+        <item quantity="other">%d зоны</item>
+    </plurals>
     <plurals name="tracks">
         <item quantity="zero">%d треков</item>
         <item quantity="one">%d трек</item>
@@ -627,6 +607,7 @@
     <string name="button_layer_cycling">Веломаршруты</string>
     <!-- Map layers menu: toggle button for the satellite imagery layer -->
     <string name="button_layer_satellite">Спутник</string>
+    <!-- Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. -->
     <string name="button_layer_subway">Метро</string>
     <string name="layers_title">Стили и слои карты</string>
     <string name="bookmarks_empty_list_title">Список пустой</string>
@@ -664,6 +645,14 @@
     <string name="show_to_the_right">Справа</string>
     <string name="show_at_the_bottom">Снизу</string>
     <string name="enable_logging_warning_message">Данная настройка включается для записи действий в целях диагностики, чтобы помочь нашей команде выявить проблемы с приложением. Временно включайте эту настройку только для отправки детальной информации о найденной вами проблеме в приложении через кнопку \"Сообщить о проблеме\".</string>
+    <!-- Driving profile in routing options settings. -->
+    <string name="routing_options_driving">На автомобиле</string>
+    <!-- Cycling profile in routing options settings. -->
+    <string name="routing_options_cycling">На велосипеде</string>
+    <!-- Walking profile in routing options settings; also the label of a walking leg in transit route details. -->
+    <string name="routing_options_walking">Пешком</string>
+    <!-- Section heading for routing settings shared by every routing mode. -->
+    <string name="routing_options_all_modes">Для всех способов передвижения</string>
     <string name="driving_options_title">Настройки объезда</string>
     <!-- Routing setting that automatically reorders intermediate stops -->
     <string name="route_optimization">Оптимизация маршрута</string>
@@ -675,11 +664,13 @@
     <string name="avoid_unpaved">Избегать грунтовые дороги</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Избегать паромы</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">Избегать сложных троп</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Избегать лестниц</string>
     <string name="avoid_motorways">Избегать автомагистрали</string>
     <string name="unable_to_calc_alert_title">Невозможно построить маршрут</string>
     <string name="unable_to_calc_alert_subtitle">Маршрут не найден. Это могло быть спровоцировано вашими настройками прокладки маршрута или неполными данными OpenStreetMap. Пожалуйта, измените ваши настройки прокладки маршрута и попробуйте снова.</string>
-    <string name="define_to_avoid_btn">Настроить пути объезда</string>
-    <string name="change_driving_options_btn">Настройки объезда включены</string>
     <string name="toll_road">Платная дорога</string>
     <string name="unpaved_road">Грунтовая дорога</string>
     <string name="ferry_crossing">Паромная переправа</string>
@@ -723,6 +714,8 @@
     <string name="moreyear_ago_sorttype">Больше года назад</string>
     <string name="near_me_sorttype">Рядом со мной</string>
     <string name="others_sorttype">Другие</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Ошибка построения маршрута</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Сейчас закрыто</string>
     <string name="opens_tomorrow_at">Откроется завтра в %s</string>
@@ -756,16 +749,14 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">Отменить выбор</string>
     <string name="select_list">Выбрать список</string>
-    <string name="button_layer_isolines">Высоты</string>
-    <string name="isolines_activation_error_dialog">Чтобы воспользоваться линиями высот, обновите или загрузите карту нужной местности</string>
-    <string name="isolines_location_error_dialog">Линии высот пока не доступны в этом регионе</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">3D-рельеф</string>
+    <string name="isolines_location_error_dialog">Обновите этот регион, чтобы увидеть линии высот</string>
     <string name="elevation_profile_ascent">Подъём</string>
     <string name="elevation_profile_descent">Спуск</string>
     <string name="elevation_profile_min_elevation">Мин. высота</string>
     <string name="elevation_profile_max_elevation">Макс. высота</string>
     <string name="elevation_profile_difficulty">Сложность</string>
-    <string name="elevation_profile_distance">Расст.:</string>
-    <string name="elevation_profile_time">В пути:</string>
     <string name="isolines_toast_zooms_1_10">Увеличьте карту, чтобы увидеть изолинии</string>
     <string name="downloader_loading_ios">Загрузка</string>
     <string name="download_map_title">Скачать обзорную карту мира</string>
@@ -864,18 +855,16 @@
     <string name="outdoor_seating">Сидения на открытом воздухе</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Для наиболее точной навигации мы рекомендуем отключить режим энергосбережения в настройках батареи телефона.</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">Запись трека может прерваться</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">Чтобы запись трека не прерывалась при выключенном экране, отключите оптимизацию батареи для Organic Maps. На устройствах Samsung добавьте приложение в список «Никогда не переходящие в спящий режим».</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">Записать трек</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">Остановить запись трека</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
+    <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">Запись трека</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="stop_without_saving">Остановить без сохранения</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="continue_recording">Продолжить запись</string>
-    <!-- Title for the alert when saving a track recording. -->
-    <string name="track_recording_alert_title">Сохранить в метки и треки?</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">Трек пуст - нечего сохранять</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -883,8 +872,6 @@
     <string name="choose_color">Выберите цвет</string>
     <string name="edit_track">Редактировать трек</string>
     <string name="uri_open_location_failed">Не установлено приложение, которое может открыть местоположение</string>
-    <!-- preference string for using auto theme only in navigation mode -->
-    <string name="nav_auto">Авто в навигации</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">Как в системе</string>
     <!-- Title of the bottom sheet when sharing the track -->
@@ -919,10 +906,6 @@
     <string name="you">Вы</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">Вход с паролем</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">Вход в систему с помощью браузера</string>
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">Недавно использованные</string>
     <!-- Toast message shown when bookmark colors are changed in category settings -->
@@ -959,8 +942,49 @@
     <string name="change_stop_along_route">Изменить остановку</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">Достигнуто максимальное количество остановок</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">Не удалось сохранить маршрут как трек</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">Перемещайте и масштабируйте карту, чтобы установить крестик</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
     <string name="track_recording_stop_and_save">Остановить и сохранить</string>
+    <!-- Track recording home screen widget button: opens the app to save or delete the recorded track. -->
+    <string name="track_recording_finish">Завершить</string>
+    <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
+    <string name="reverse_route">Развернуть маршрут</string>
+    <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
+    <string name="transit_details_title">Подробности маршрута</string>
+    <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->
+    <string name="transit_waypoint_label">Остановка %1$d</string>
+    <!-- Number of stops ridden on a single transit line. -->
+    <plurals name="transit_stops_count">
+        <item quantity="one">%d остановка</item>
+        <item quantity="few">%d остановки</item>
+        <item quantity="many">%d остановок</item>
+        <item quantity="other">%d остановки</item>
+    </plurals>
+    <!-- Spoken name of the bus transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_bus">Автобус</string>
+    <!-- Spoken name of the train transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_train">Поезд</string>
+    <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_tram">Трамвай</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Введите корректный номер этажа</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Этаж (первый этаж — 0)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">Навигация</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">Выбранная точка</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">Начало участка</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">Конец участка</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Начало трека</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Конец трека</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">В этом направлении трека больше нет. Выберите другую точку.</string>
 </resources>
