@@ -508,7 +508,7 @@ void RuleDrawer::DrawTerrain(MapDataProvider const & model)
   // resolved from the tile's style once per tile; the units are read once here, so
   // the traced levels, the labels and the steps always agree.
   auto const units = measurement_utils::GetMeasurementUnits();
-  terrain::IsolinesStyle const isolinesStyle(m_mapStyle, m_zoomLevel, units);
+  terrain::IsolinesStyle const isolinesStyle(m_mapStyle, m_zoomLevel, units, model.UseCoarserTerrainContours());
   /// @todo Separate visibility settings for the isolines and the hillshading.
   bool const drawIsolines = isolinesStyle.GetStep() != 0;
 

@@ -35,12 +35,13 @@ public:
   using THasTerrainFn = std::function<bool(m2::RectD const &)>;
   using TReadTerrainFn =
       std::function<void(m2::RectD const &, int, terrain::TerrainData &, base::SharedCancellable const &)>;
+  using TUseCoarserTerrainContoursFn = std::function<bool()>;
 
   MapDataProvider(TReadIDsFn && idsReader, TReadFeaturesFn && featureReader,
                   TIsCountryLoadedByNameFn && isCountryLoadedByNameFn,
                   TUpdateCurrentCountryFn && updateCurrentCountryFn, TTileBackgroundReadFn && tileBackgroundReadFn,
                   TCancelTileBackgroundReadingFn && cancelTileBackgroundReadingFn, THasTerrainFn && hasTerrainFn,
-                  TReadTerrainFn && readTerrainFn);
+                  TReadTerrainFn && readTerrainFn, TUseCoarserTerrainContoursFn && useCoarserTerrainContoursFn = {});
 
   void ReadFeaturesID(TReadCallback<FeatureID const> const & fn, m2::RectD const & r, int scale) const;
   void ReadFeatures(TReadCallback<FeatureType> const & fn, std::vector<FeatureID> const & ids) const;
@@ -49,6 +50,7 @@ public:
   bool HasTerrain(m2::RectD const & rect) const;
   void ReadTerrain(m2::RectD const & rect, int zoom, terrain::TerrainData & data,
                    base::SharedCancellable const & isCancellable) const;
+  bool UseCoarserTerrainContours() const;
 
   TTileBackgroundReadFn ReadTileBackgroundFn() const;
   TCancelTileBackgroundReadingFn CancelTileBackgroundReadingFn() const;
@@ -65,5 +67,6 @@ private:
   TCancelTileBackgroundReadingFn m_cancelTileBackgroundReading;
   THasTerrainFn m_hasTerrain;
   TReadTerrainFn m_readTerrain;
+  TUseCoarserTerrainContoursFn m_useCoarserTerrainContours;
 };
 }  // namespace df

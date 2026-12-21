@@ -584,6 +584,12 @@ void Framework::SetIsolinesEnabled(bool enabled)
   UpdateIsolinesAvailability();
 }
 
+void Framework::SetUseCoarserTerrainContours(bool enabled)
+{
+  if (m_useCoarserTerrainContours.exchange(enabled) != enabled)
+    InvalidateRect(mercator::Bounds::FullRect());
+}
+
 void Framework::UpdateIsolinesAvailability()
 {
   // Only the enabled layer on the isolines zooms needs the hint. The low zooms keep the last state:
@@ -2031,7 +2037,8 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
       params.m_apiVersion, contextFactory, dp::Viewport(0, 0, params.m_surfaceWidth, params.m_surfaceHeight),
       df::MapDataProvider(std::move(idReadFn), std::move(featureReadFn), std::move(isCountryLoadedByNameFn),
                           std::move(updateCurrentCountryFn), std::move(tileBackgroundReadFn),
-                          std::move(cancelTileBackgroundReadingFn), std::move(hasTerrainFn), std::move(readTerrainFn)),
+                          std::move(cancelTileBackgroundReadingFn), std::move(hasTerrainFn), std::move(readTerrainFn),
+                          [this] { return m_useCoarserTerrainContours.load(); }),
       params.m_hints, params.m_visualScale, fontsScaleFactor, std::move(params.m_widgetsInitInfo),
       std::move(myPositionModeChangedFn), allow3dBuildings, trafficEnabled, isolinesEnabled,
       params.m_isChoosePositionMode, params.m_isChoosePositionMode, GetSelectedFeatureTriangles(),

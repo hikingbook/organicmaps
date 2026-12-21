@@ -17,7 +17,7 @@ int constexpr kMinIsolinesZoom = 11;
 // Resolves the dynamic isolines drawing policy from a map style for one draw zoom: the
 // altitude step to trace and the line/label drules of every traced altitude. The caller
 // pins the style of its whole tile read: the current one can switch at any moment.
-// The style is the single source of the steps: a class the style opens at some zoom
+// The style determines when each step opens: a class the style opens at some zoom
 // (e.g. line|z11-[isoline=step_1000]) traces and draws from exactly that zoom, and a
 // level is labeled iff its class has a visible pathtext rule. The altitude -> class
 // mapping matches the baked isoline features (see generator isolines_generator); the
@@ -29,10 +29,9 @@ int constexpr kMinIsolinesZoom = 11;
 class IsolinesStyle
 {
 public:
-  IsolinesStyle(MapStyle style, int zoom, measurement_utils::Units units);
+  IsolinesStyle(MapStyle style, int zoom, measurement_utils::Units units, bool useCoarserContours = false);
 
-  // The trace step in the display units: the finest class rung with a visible line
-  // drule, 0 when the style draws no isolines at this zoom.
+  // The trace step in display units, 0 when the style draws no isolines at this zoom.
   int32_t GetStep() const { return m_step; }
 
   // The line drule of the altitude's class, nullptr when invisible at this zoom.

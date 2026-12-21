@@ -29,7 +29,7 @@ std::array<ClassDef, 5> constexpr kClassDefs = {{
 }};
 }  // namespace
 
-IsolinesStyle::IsolinesStyle(MapStyle style, int zoom, measurement_utils::Units units)
+IsolinesStyle::IsolinesStyle(MapStyle style, int zoom, measurement_utils::Units units, bool useCoarserContours)
 {
   auto const & cl = classif(style);
   auto const & rules = drule::GetRules(style);
@@ -64,6 +64,10 @@ IsolinesStyle::IsolinesStyle(MapStyle style, int zoom, measurement_utils::Units 
     if (c.m_line != nullptr)
       m_step = c.m_rung;
   }
+  // Override only the finest interval and reuse its line and label rules.
+  if (useCoarserContours && m_classes.back().m_line != nullptr)
+    m_step = imperial ? 40 : 20;
+
   resolve("zero", m_zero);
 
   // The vehicle styles draw no isolines and have no depth colors.
@@ -82,7 +86,7 @@ IsolinesStyle::ClassStyle const & IsolinesStyle::GetClass(int32_t altitude) cons
     if (altitude % c.m_rung == 0)
       return c;
 
-  // The callers trace at the finest visible rung (GetStep), so every altitude is on the ladder.
+  // The trace step is a multiple of the finest visible rung, so every altitude is on the ladder.
   UNREACHABLE();
 }
 }  // namespace terrain

@@ -191,6 +191,7 @@ protected:
 
   TransitReadManager m_transitManager;
   IsolinesManager m_isolinesManager;
+  std::atomic_bool m_useCoarserTerrainContours = false;
   measurement_utils::Units m_isolinesUnits = measurement_utils::GetMeasurementUnits();
   // The installed .twm terrain blocks: the hillshade, the dynamic isolines and the place page elevation.
   terrain::TerrainProvider m_terrainProvider;
@@ -818,6 +819,7 @@ public:
   static void SaveIsolinesEnabled(bool enabled);
   // Switches the isolines layer and evaluates its terrain hint for the current viewport.
   void SetIsolinesEnabled(bool enabled);
+  void SetUseCoarserTerrainContours(bool enabled);
 
   static bool LoadOutdoorsEnabled();
   static void SaveOutdoorsEnabled(bool enabled);

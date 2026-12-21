@@ -9,7 +9,8 @@ MapDataProvider::MapDataProvider(TReadIDsFn && idsReader, TReadFeaturesFn && fea
                                  TUpdateCurrentCountryFn && updateCurrentCountryFn,
                                  TTileBackgroundReadFn && tileBackgroundReadFn,
                                  TCancelTileBackgroundReadingFn && cancelTileBackgroundReadingFn,
-                                 THasTerrainFn && hasTerrainFn, TReadTerrainFn && readTerrainFn)
+                                 THasTerrainFn && hasTerrainFn, TReadTerrainFn && readTerrainFn,
+                                 TUseCoarserTerrainContoursFn && useCoarserTerrainContoursFn)
   : m_isCountryLoadedByName(std::move(isCountryLoadedByNameFn))
   , m_featureReader(std::move(featureReader))
   , m_idsReader(std::move(idsReader))
@@ -18,6 +19,7 @@ MapDataProvider::MapDataProvider(TReadIDsFn && idsReader, TReadFeaturesFn && fea
   , m_cancelTileBackgroundReading(std::move(cancelTileBackgroundReadingFn))
   , m_hasTerrain(std::move(hasTerrainFn))
   , m_readTerrain(std::move(readTerrainFn))
+  , m_useCoarserTerrainContours(std::move(useCoarserTerrainContoursFn))
 {
   CHECK(m_isCountryLoadedByName != nullptr, ());
   CHECK(m_featureReader != nullptr, ());
@@ -48,6 +50,11 @@ void MapDataProvider::ReadTerrain(m2::RectD const & rect, int zoom, terrain::Ter
                                   base::SharedCancellable const & isCancellable) const
 {
   m_readTerrain(rect, zoom, data, isCancellable);
+}
+
+bool MapDataProvider::UseCoarserTerrainContours() const
+{
+  return m_useCoarserTerrainContours && m_useCoarserTerrainContours();
 }
 
 MapDataProvider::TTileBackgroundReadFn MapDataProvider::ReadTileBackgroundFn() const
