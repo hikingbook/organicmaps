@@ -22,6 +22,7 @@
 #include "defines.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <functional>
 #include <list>
 #include <map>
@@ -232,6 +233,10 @@ public:
   // Scans the installed terrain like RegisterAllLocalMaps; the caller then registers
   // GetLocalTerrainFiles like GetLocalMaps.
   void RegisterAllLocalTerrain();
+  bool HasProTerrainAccess() const { return m_proTerrainEnabled.load(); }
+  void SetProTerrainAccess(bool enabled);
+  uint64_t GetProTerrainDownloadSize(CountriesVec const & countries) const;
+  bool IsProTerrainWanted(terrain::TerrainId const & id) const;
   std::vector<terrain::TwmFile> GetLocalTerrainFiles() const;
   // Called on the GUI thread once the last reader releases this exact file version.
   void OnTerrainFileDeregistered(terrain::TwmFile const & file);
@@ -278,13 +283,14 @@ private:
     Storage & m_storage;
   };
 
-  void DownloadTerrain(CountriesSet const & countryIds);
+  void DownloadTerrain(CountriesSet const & countryIds, bool includePro = true);
   /// Queues the missing blocks of the leaf, false if it has no terrain coverage. Adds the regions
   /// whose status changes to changedRegions. A block that can't be queued fails like a download
   /// and sets |failed|.
-  bool EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed);
+  bool EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed, bool includePro);
   /// Removes the subtree regions from the terrain request owners; the ownerless requests are cancelled.
-  void CancelTerrainOwners(CountriesSet const & subtree);
+  void CancelTerrainOwners(CountriesSet const & subtree, bool proOnly = false);
+  TerrainGrid::Coverage const * FindTerrainCoverage(CountryId const & id) const;
   void FinishCancelledDownloads(bool wasInProgress);
   std::vector<terrain::TwmFile> ScanTerrainFiles() const;
   std::string GetTerrainDir() const;
@@ -329,6 +335,7 @@ private:
 
   // All GUI-thread-only, except the inventory filled by RegisterAllLocalTerrain like m_localFiles.
   TerrainGrid m_terrainGrid;
+  std::atomic_bool m_proTerrainEnabled = false;
   std::map<terrain::TerrainId, LocalTerrainFile> m_localTerrainFiles;
   // Keyed by the grid index.
   std::map<uint32_t, TerrainRequest> m_terrainRequests;
@@ -753,7 +760,7 @@ public:
 
   /// Missing current terrain blocks for the batch that are not queued yet, counting shared blocks once.
   /// Folder downloads cover installed MWMs; leaf downloads retain full coverage.
-  MwmSize GetTerrainDownloadSize(CountriesVec const & countries) const;
+  MwmSize GetTerrainDownloadSize(CountriesVec const & countries, bool includePro = true) const;
 
   /// Cancels terrain requests for the subtree, retaining blocks requested by other regions.
   void CancelTerrain(CountryId const & countryId);

@@ -274,6 +274,8 @@ public:
 
   /// @return url for clients to download Hikingbook Pro maps, or empty if not configured.
   std::string HikingbookProMapsMetaServerUrl() const;
+  void SetInitialHikingbookProTerrainAccess(bool allowed) { m_initialHikingbookProTerrainAccess = allowed; }
+  bool HasInitialHikingbookProTerrainAccess() const { return m_initialHikingbookProTerrainAccess; }
 
   bool IsTablet() const { return m_isTablet; }
 
@@ -330,6 +332,7 @@ public:
 
 private:
   std::string m_metaServerUrl;
+  bool m_initialHikingbookProTerrainAccess = false;
   std::string m_hikingbookProMapsMetaServerUrl;
   std::string m_hikingbookProMapsDefaultUrlsJSON;
 

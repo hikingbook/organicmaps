@@ -195,6 +195,7 @@ protected:
   measurement_utils::Units m_isolinesUnits = measurement_utils::GetMeasurementUnits();
   // The installed .twm terrain blocks: the hillshade, the dynamic isolines and the place page elevation.
   terrain::TerrainProvider m_terrainProvider;
+  terrain::TerrainProvider m_proTerrainProvider;
   // The isolines availability waits for the terrain registration (see RegisterAllMaps).
   std::atomic_bool m_terrainRegistered = false;
   // The terrain download hint of the regions in the last viewport (see HasViewportTerrain).
@@ -217,6 +218,7 @@ protected:
   /// This function will be called by m_storage when latest local files
   /// is downloaded.
   void OnCountryFileDownloaded(storage::CountryId const & countryId, storage::LocalFilePtr const localFile);
+  void RegisterProTerrain();
 
   /// This function will be called by m_storage before latest local files
   /// is deleted.
@@ -262,6 +264,7 @@ public:
 
   /// Registers downloaded terrain in storage and the terrain provider.
   void RegisterAllTerrain();
+  void SetProTerrainAccess(bool enabled);
 
   /// Deregisters all registered map files.
   void DeregisterAllMaps();

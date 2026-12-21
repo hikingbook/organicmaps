@@ -20,6 +20,8 @@
 #include "storage/storage.hpp"
 #include "storage/storage_helpers.hpp"
 
+#include "terrain/terrain_utils.hpp"
+
 #include "drape_frontend/clip_splines_builder.hpp"
 #include "drape_frontend/color_constants.hpp"
 #include "drape_frontend/gps_track_point.hpp"
@@ -401,20 +403,38 @@ Framework::Framework(FrameworkParams const & params, bool loadMaps)
                  std::bind(&Framework::OnCountryFileDelete, this, _1, _2));
 
   m_terrainProvider.SetOnTerrainDeregisteredCallback(std::bind(&Framework::OnTerrainDeregistered, this, _1));
+  m_proTerrainProvider.SetOnTerrainDeregisteredCallback(std::bind(&Framework::OnTerrainDeregistered, this, _1));
   // A downloaded block: Storage resolved the overlaps and the versions already.
   m_storage.SetTerrainCallbacks(
       [this](terrain::TwmFile const & file)
   {
     m2::RectD invalidRect;
-    m_terrainProvider.RegisterBlock(file, &invalidRect);
+    if (terrain::IsProTerrain(file.m_id))
+    {
+      if (m_storage.IsProTerrainWanted(file.m_id))
+        m_proTerrainProvider.RegisterBlock(file, &invalidRect);
+    }
+    else
+      m_terrainProvider.RegisterBlock(file, &invalidRect);
     OnTerrainChanged(invalidRect);
   }, [this](std::vector<terrain::TwmFile> const & files)
   {
-    std::vector<terrain::TerrainId> ids;
+    std::vector<terrain::TerrainId> ids, proIds;
     for (auto const & file : files)
-      ids.push_back(file.m_id);
+    {
+      if (terrain::IsProTerrain(file.m_id))
+      {
+        if (m_proTerrainProvider.IsFileInUse(file))
+          proIds.push_back(file.m_id);
+        else
+          m_storage.OnTerrainFileDeregistered(file);
+      }
+      else
+        ids.push_back(file.m_id);
+    }
     m2::RectD invalidRect;
     m_terrainProvider.DeleteBlocks(ids, invalidRect);
+    m_proTerrainProvider.DeleteBlocks(proIds, invalidRect);
     OnTerrainChanged(invalidRect);
   });
   // A failed or cancelled terrain request changes the download hint without changing the blocks.
@@ -475,6 +495,7 @@ Framework::~Framework()
   DestroyDrapeEngine();
   m_featuresFetcher.SetOnMapDeregisteredCallback(nullptr);
   m_terrainProvider.SetOnTerrainDeregisteredCallback(nullptr);
+  m_proTerrainProvider.SetOnTerrainDeregisteredCallback(nullptr);
 }
 
 void Framework::ShowNode(storage::CountryId const & countryId)
@@ -484,7 +505,7 @@ void Framework::ShowNode(storage::CountryId const & countryId)
   ShowRect(CalcLimitRect(countryId, GetStorage(), GetCountryInfoGetter()));
 }
 
-void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::LocalFilePtr const localFile)
+void Framework::OnCountryFileDownloaded(storage::CountryId const & countryId, storage::LocalFilePtr const localFile)
 {
   // Soft reset to signal that mwm file may be out of date in routing caches.
   m_routingManager.ResetRoutingSession();
@@ -501,6 +522,8 @@ void Framework::OnCountryFileDownloaded(storage::CountryId const &, storage::Loc
 
   m_trafficManager.Invalidate();
   m_transitManager.Invalidate();
+  if (m_storage.HasProTerrainAccess() && m_storage.GetTerrainGrid().GetProCoverage().contains(countryId))
+    RegisterProTerrain();
   InvalidateIsolines();
 
   InvalidateRect(rect);
@@ -613,7 +636,11 @@ bool Framework::HasViewportTerrain(m2::RectD const & rect)
   // The viewport rect can poke beyond the +-180 antimeridian: probe the canonical pieces.
   bool has = false;
   mercator::ForEachRectWrapped(rect,
-                               [&](m2::RectD const & piece) { has = has || m_terrainProvider.HasTerrain(piece); });
+                               [&](m2::RectD const & piece)
+  {
+    has = has || m_terrainProvider.HasTerrain(piece) ||
+          (m_storage.HasProTerrainAccess() && m_proTerrainProvider.HasTerrain(piece));
+  });
   if (has)
     return true;
   // The download hint is for the installed maps without terrain, not for the sea or other maps.
@@ -649,7 +676,8 @@ void Framework::OnTerrainDeregistered(terrain::TwmFile const & file)
   auto action = [this, file]
   {
     // The same file may have been registered again while this completion was queued.
-    if (!m_terrainProvider.IsFileInUse(file))
+    auto const & provider = terrain::IsProTerrain(file.m_id) ? m_proTerrainProvider : m_terrainProvider;
+    if (!provider.IsFileInUse(file))
       m_storage.OnTerrainFileDeregistered(file);
   };
   if (m_storage.GetThreadChecker().CalledOnOriginalThread())
@@ -745,10 +773,35 @@ void Framework::RegisterAllTerrain()
   // Storage resolves the overlaps and the versions of the installed terrain.
   m_storage.RegisterAllLocalTerrain();
   for (auto const & file : m_storage.GetLocalTerrainFiles())
-    m_terrainProvider.RegisterBlock(file);
+  {
+    if (!terrain::IsProTerrain(file.m_id))
+      m_terrainProvider.RegisterBlock(file);
+    else if (m_storage.IsProTerrainWanted(file.m_id))
+      m_proTerrainProvider.RegisterBlock(file);
+  }
   m_terrainRegistered = true;
   // Registration can run on the map-loading thread.
   GetPlatform().RunTask(Platform::Thread::Gui, [this] { OnTerrainChanged(mercator::Bounds::FullRect()); });
+}
+
+void Framework::SetProTerrainAccess(bool enabled)
+{
+  if (m_storage.HasProTerrainAccess() == enabled)
+    return;
+  m_storage.SetProTerrainAccess(enabled);
+  RegisterProTerrain();
+  OnTerrainChanged(mercator::Bounds::FullRect());
+}
+
+void Framework::RegisterProTerrain()
+{
+  m_proTerrainProvider.Clear();
+  if (!m_storage.HasProTerrainAccess())
+    return;
+
+  for (auto const & file : m_storage.GetLocalTerrainFiles())
+    if (terrain::IsProTerrain(file.m_id) && m_storage.IsProTerrainWanted(file.m_id))
+      m_proTerrainProvider.RegisterBlock(file);
 }
 
 void Framework::DeregisterAllMaps()
@@ -762,6 +815,7 @@ void Framework::DeregisterAllMaps()
 
   m_featuresFetcher.Clear();
   m_terrainProvider.Clear();
+  m_proTerrainProvider.Clear();
   m_storage.Clear();
 }
 
@@ -1489,6 +1543,7 @@ void Framework::ClearAllCaches()
   m_infoGetter->ClearCaches();
   GetSearchAPI().ClearCaches();
   m_terrainProvider.ClearCache();
+  m_proTerrainProvider.ClearCache();
 }
 
 void Framework::OnUpdateCurrentCountry(m2::PointD const & pt, int zoomLevel)
@@ -2017,10 +2072,20 @@ void Framework::CreateDrapeEngine(ref_ptr<dp::GraphicsContextFactory> contextFac
   auto isCountryLoadedByNameFn = std::bind(&Framework::IsCountryLoadedByName, this, _1);
   auto updateCurrentCountryFn = std::bind(&Framework::OnUpdateCurrentCountry, this, _1, _2);
 
-  auto hasTerrainFn = [this](m2::RectD const & rect) { return m_terrainProvider.HasTerrain(rect); };
+  auto hasTerrainFn = [this](m2::RectD const & rect)
+  {
+    return m_terrainProvider.HasTerrain(rect) ||
+           (m_storage.HasProTerrainAccess() && m_proTerrainProvider.HasTerrain(rect));
+  };
   auto readTerrainFn = [this](m2::RectD const & rect, int zoom, terrain::TerrainData & data,
                               base::SharedCancellable const & isCancellable)
-  { m_terrainProvider.ReadTerrain(rect, zoom, data, isCancellable); };
+  {
+    // The two elevation surfaces overlap. Blend neither their meshes nor their contour geometry.
+    if (zoom > terrain::kMinIsolinesZoom && m_storage.HasProTerrainAccess())
+      m_proTerrainProvider.ReadTerrain(rect, zoom, data, isCancellable);
+    if (data.IsEmpty())
+      m_terrainProvider.ReadTerrain(rect, zoom, data, isCancellable);
+  };
 
   bool allow3d;
   bool allow3dBuildings;
@@ -2754,7 +2819,13 @@ place_page::Info Framework::BuildPlacePageInfo(place_page::BuildInfo const & bui
 {
   auto info = BuildPlacePageInfoImpl(buildInfo);
   if (NeedsTerrainElevation(info))
-    info.SetTerrainElevation(m_terrainProvider.GetElevation(info.GetMercator()));
+  {
+    auto elevation = m_storage.HasProTerrainAccess() ? m_proTerrainProvider.GetElevation(info.GetMercator())
+                                                     : std::nullopt;
+    if (!elevation)
+      elevation = m_terrainProvider.GetElevation(info.GetMercator());
+    info.SetTerrainElevation(elevation);
+  }
   return info;
 }
 

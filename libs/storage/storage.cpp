@@ -169,6 +169,7 @@ Storage::Storage(std::string const & pathToCountriesFile /* = COUNTRIES_FILE */,
 
   SetLocale(languages::GetCurrentTwine());
   LoadCountriesFile(pathToCountriesFile);
+  m_proTerrainEnabled = GetPlatform().HasInitialHikingbookProTerrainAccess();
 
   // The terrain blocks grid ships next to the countries file; the terrain features
   // simply stay off without it (e.g. minimal test bundles).
@@ -180,7 +181,9 @@ Storage::Storage(std::string const & pathToCountriesFile /* = COUNTRIES_FILE */,
     // Both files ship with the app. The blocks are versioned independently of the maps, but the
     // grid's region coverage is recomputed from the borders of the shipped countries file.
     ASSERT(base::AllOf(m_terrainGrid.GetCoverage(), [this](auto const & entry) { return IsLeaf(entry.first); }), ());
+    ASSERT(base::AllOf(m_terrainGrid.GetProCoverage(), [this](auto const & entry) { return IsLeaf(entry.first); }), ());
     m_downloader->SetTerrainDataVersion(m_terrainGrid.GetVersion());
+    m_downloader->SetProTerrainDataVersion(m_terrainGrid.GetProVersion());
     LOG(LINFO, ("Terrain grid:", m_terrainGrid.GetBlocksCount(), "blocks,", m_terrainGrid.GetCoverage().size(),
                 "regions, version", m_terrainGrid.GetVersion()));
   }
@@ -236,7 +239,14 @@ void Storage::DeleteTerrain(CountryId const & countryId)
 
 void Storage::DeleteUnwantedTerrain(CountryId const & countryId, CountriesSet const & excluded)
 {
-  auto const covering = GetCoveringBlocks(countryId, false /* installedOnly */);
+  auto covering = GetCoveringBlocks(countryId, false /* installedOnly */);
+  ForEachInSubtree(countryId, [&](CountryId const & id, bool groupNode)
+  {
+    if (auto const it = m_terrainGrid.GetProCoverage().find(id);
+        !groupNode && it != m_terrainGrid.GetProCoverage().end())
+      covering.insert(covering.end(), it->second.begin(), it->second.end());
+  });
+  base::SortUnique(covering);
   auto const wanted = GetWantedTerrainBlocks(excluded);
 
   std::vector<terrain::TerrainId> ids;
@@ -252,7 +262,11 @@ void Storage::DeleteUnwantedTerrain(CountryId const & countryId, CountriesSet co
     {
       // Only older layouts need geometry: their IDs can cover several current cells.
       auto const covers = [&](uint32_t i)
-      { return terrain::IsInteriorOverlap(file.m_rect, m_terrainGrid.GetBlock(i).m_rect); };
+      {
+        auto const & block = m_terrainGrid.GetBlock(i);
+        return terrain::IsProTerrain(id) == terrain::IsProTerrain(block.m_id) &&
+               terrain::IsInteriorOverlap(file.m_rect, block.m_rect);
+      };
       remove = base::AnyOf(covering, covers) && !base::AnyOf(wanted, covers);
     }
     if (!remove)
@@ -302,13 +316,50 @@ void Storage::OnTerrainFileDeregistered(terrain::TwmFile const & file)
     NotifyTerrainRegions(*index, true /* allCoverage */);
 }
 
+TerrainGrid::Coverage const * Storage::FindTerrainCoverage(CountryId const & id) const
+{
+  auto const local = HasProTerrainAccess() ? GetInstalledLocalFile(id) : nullptr;
+  return m_terrainGrid.FindCoverage(id, local && local->GetMapSource() == MapSource::HikingbookProMaps);
+}
+
+bool Storage::IsProTerrainWanted(terrain::TerrainId const & id) const
+{
+  if (!HasProTerrainAccess())
+    return false;
+  auto const index = m_terrainGrid.FindIndex(id);
+  if (!index)
+    return false;
+  return base::AnyOf(m_terrainGrid.GetRegions(*index), [&](CountryId const & region)
+  {
+    auto const file = GetInstalledLocalFile(region);
+    return file && file->GetMapSource() == MapSource::HikingbookProMaps;
+  });
+}
+
+void Storage::SetProTerrainAccess(bool enabled)
+{
+  CHECK_THREAD_CHECKER(m_threadChecker, ());
+  if (m_proTerrainEnabled.exchange(enabled) == enabled)
+    return;
+
+  auto const wasInProgress = IsDownloadInProgress();
+  CountriesSet regions;
+  for (auto const & [id, _] : m_terrainGrid.GetProCoverage())
+    regions.insert(id);
+
+  if (!enabled)
+    CancelTerrainOwners(regions, true /* proOnly */);
+  FinishCancelledDownloads(wasInProgress);
+  NotifyStatusChangedForHierarchy(regions);
+}
+
 template <class Fn>
 void Storage::ForEachCoverageLeaf(CountryId const & countryId, Fn && fn) const
 {
   if (m_terrainGrid.IsEmpty())  // No terrain grid in the bundle: skip the tree walks.
     return;
 
-  if (auto const * coverage = m_terrainGrid.FindCoverage(countryId))
+  if (auto const * coverage = FindTerrainCoverage(countryId))
   {
     fn(countryId, *coverage);
     return;
@@ -319,7 +370,7 @@ void Storage::ForEachCoverageLeaf(CountryId const & countryId, Fn && fn) const
   {
     if (groupNode)
       return;
-    if (auto const * coverage = m_terrainGrid.FindCoverage(id))
+    if (auto const * coverage = FindTerrainCoverage(id))
       fn(id, *coverage);
   });
 }
@@ -411,10 +462,13 @@ void Storage::RegisterLocalTerrainFiles(std::vector<terrain::TwmFile> && files)
                    [](auto const & a, auto const & b) { return a.m_version > b.m_version; });
   for (auto const & file : files)
   {
+    if (terrain::IsProTerrain(file.m_id) && !m_terrainGrid.FindIndex(file.m_id))
+      continue;
     bool const superseded = base::AnyOf(m_localTerrainFiles, [&](auto const & entry)
     {
       auto const & local = entry.second.m_file;
-      return local.m_id == file.m_id || terrain::IsInteriorOverlap(local.m_rect, file.m_rect);
+      return terrain::IsProTerrain(local.m_id) == terrain::IsProTerrain(file.m_id) &&
+             (local.m_id == file.m_id || terrain::IsInteriorOverlap(local.m_rect, file.m_rect));
     });
     if (!superseded)
       AddLocalTerrainFile(file);
@@ -449,7 +503,8 @@ void Storage::RegisterTerrainFile(terrain::TwmFile const & file)
   std::vector<terrain::TerrainId> replaced;
   for (auto const & [id, local] : m_localTerrainFiles)
   {
-    if (id != file.m_id && !terrain::IsInteriorOverlap(local.m_file.m_rect, file.m_rect))
+    if (terrain::IsProTerrain(id) != terrain::IsProTerrain(file.m_id) ||
+        (id != file.m_id && !terrain::IsInteriorOverlap(local.m_file.m_rect, file.m_rect)))
       continue;
     // Not necessarily older: an app downgrade brings an older grid back.
     ASSERT_NOT_EQUAL(local.m_file.m_version, file.m_version, (file.m_path));
@@ -484,7 +539,8 @@ bool Storage::HasOlderTerrain(TerrainGrid::Block const & block) const
   return base::AnyOf(m_localTerrainFiles, [&](auto const & entry)
   {
     auto const & file = entry.second.m_file;
-    return file.m_version < block.m_version && terrain::IsInteriorOverlap(file.m_rect, block.m_rect);
+    return terrain::IsProTerrain(file.m_id) == terrain::IsProTerrain(block.m_id) &&
+           file.m_version < block.m_version && terrain::IsInteriorOverlap(file.m_rect, block.m_rect);
   });
 }
 
@@ -517,7 +573,17 @@ MwmSize Storage::GetDownloadSize(CountriesVec const & countries, bool withTerrai
     }
   }
   if (withTerrain)
-    size += GetTerrainDownloadSize(CountriesVec(uniqueCountries.begin(), uniqueCountries.end()));
+  {
+    CountriesVec const leaves(uniqueCountries.begin(), uniqueCountries.end());
+    if (mapSource)
+    {
+      size += GetTerrainDownloadSize(leaves, false /* includePro */);
+      if (*mapSource == MapSource::HikingbookProMaps)
+        size += GetProTerrainDownloadSize(leaves);
+    }
+    else
+      size += GetTerrainDownloadSize(leaves);
+  }
   return size;
 }
 
@@ -530,7 +596,7 @@ MwmSize Storage::GetRemainingDownloadSize(CountriesVec const & countries, bool w
 
   std::set<uint32_t> blocks;
   for (auto const & country : countries)
-    if (auto const * coverage = m_terrainGrid.FindCoverage(country))
+    if (auto const * coverage = FindTerrainCoverage(country))
       blocks.insert(coverage->begin(), coverage->end());
   for (auto const index : blocks)
     if (auto const it = m_terrainRequests.find(index);
@@ -539,7 +605,7 @@ MwmSize Storage::GetRemainingDownloadSize(CountriesVec const & countries, bool w
   return size;
 }
 
-MwmSize Storage::GetTerrainDownloadSize(CountriesVec const & countries) const
+MwmSize Storage::GetTerrainDownloadSize(CountriesVec const & countries, bool includePro) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   std::set<uint32_t> blocks;
@@ -550,8 +616,31 @@ MwmSize Storage::GetTerrainDownloadSize(CountriesVec const & countries) const
   }
   MwmSize size = 0;
   for (auto const index : blocks)
-    if (!IsTerrainOnDisk(index) && !IsTerrainQueued(index))
-      size += m_terrainGrid.GetBlock(index).m_size;
+  {
+    auto const & block = m_terrainGrid.GetBlock(index);
+    if ((includePro || !terrain::IsProTerrain(block.m_id)) && !IsTerrainOnDisk(index) && !IsTerrainQueued(index))
+      size += block.m_size;
+  }
+  return size;
+}
+
+uint64_t Storage::GetProTerrainDownloadSize(CountriesVec const & countries) const
+{
+  if (!HasProTerrainAccess())
+    return 0;
+
+  std::set<uint32_t> blocks;
+  for (auto const & id : countries)
+    if (auto const * coverage = m_terrainGrid.FindCoverage(id, true /* includePro */))
+      blocks.insert(coverage->begin(), coverage->end());
+
+  uint64_t size = 0;
+  for (auto const index : blocks)
+  {
+    auto const & block = m_terrainGrid.GetBlock(index);
+    if (terrain::IsProTerrain(block.m_id) && !IsTerrainOnDisk(index) && !IsTerrainQueued(index))
+      size += block.m_size;
+  }
   return size;
 }
 
@@ -575,7 +664,7 @@ void Storage::DownloadTerrain(CountryId const & countryId)
   DownloadTerrain(CountriesSet{countryId});
 }
 
-void Storage::DownloadTerrain(CountriesSet const & countryIds)
+void Storage::DownloadTerrain(CountriesSet const & countryIds, bool includePro)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
@@ -583,7 +672,7 @@ void Storage::DownloadTerrain(CountriesSet const & countryIds)
   CountriesSet changedRegions;
   bool failed = false;
   for (auto const & countryId : countryIds)
-    if (EnqueueTerrain(countryId, changedRegions, failed))
+    if (EnqueueTerrain(countryId, changedRegions, failed, includePro))
       changedRegions.insert(countryId);
   if (changedRegions.empty())
     return;
@@ -595,10 +684,10 @@ void Storage::DownloadTerrain(CountriesSet const & countryIds)
     OnFinishDownloading();
 }
 
-bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed)
+bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed, bool includePro)
 {
   ASSERT(IsLeaf(countryId), (countryId));
-  auto const * covering = m_terrainGrid.FindCoverage(countryId);
+  auto const * covering = includePro ? FindTerrainCoverage(countryId) : m_terrainGrid.FindCoverage(countryId);
   if (!covering)
     return false;
   size_t scheduled = 0;
@@ -639,7 +728,8 @@ bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changed
     // folder. Later grids reuse unchanged revisions without downloading them again.
     platform::CountryFile const terrainFile(block.m_id, block.m_size, block.m_hash);
     QueuedCountry queuedBlock(terrainFile, block.m_id, MapFileType::Terrain, block.m_version, m_dataDir,
-                              m_diffsDataSource);
+                              m_diffsDataSource, terrain::IsProTerrain(block.m_id) ? MapSource::HikingbookProMaps
+                                                                                     : MapSource::Organicmaps);
     queuedBlock.Subscribe(m_terrainSubscriber);
     if (HasDownloadedFile(queuedBlock.GetFileDownloadPath(), MapFileType::Terrain))
     {
@@ -784,7 +874,11 @@ Storage::TerrainAttrs Storage::GetTerrainAttrs(CountryId const & countryId) cons
           index && m_terrainGrid.GetBlock(*index).m_version == file.m_version)
         continue;
       if (base::AnyOf(covering, [&](uint32_t index)
-      { return terrain::IsInteriorOverlap(file.m_rect, m_terrainGrid.GetBlock(index).m_rect); }))
+      {
+        auto const & block = m_terrainGrid.GetBlock(index);
+        return terrain::IsProTerrain(id) == terrain::IsProTerrain(block.m_id) &&
+               terrain::IsInteriorOverlap(file.m_rect, block.m_rect);
+      }))
         attrs.m_localSize += local.m_size;
     }
   }
@@ -986,6 +1080,12 @@ std::set<uint32_t> Storage::GetWantedTerrainBlocks(CountriesSet const & excluded
       continue;
     // A map retains shared terrain even if another region downloaded it.
     if (IsMapInstalledOrInFlight(region, queued))
+      wanted.insert(indices.begin(), indices.end());
+  }
+  for (auto const & [region, indices] : m_terrainGrid.GetProCoverage())
+  {
+    auto const local = GetInstalledLocalFile(region);
+    if (!excluded.contains(region) && local && local->GetMapSource() == MapSource::HikingbookProMaps)
       wanted.insert(indices.begin(), indices.end());
   }
   // In-flight and failed requests retain their blocks, e.g. the older file of an updated block.
@@ -1886,6 +1986,12 @@ void Storage::RegisterDownloadedFiles(CountryId const & countryId, MapFileType t
 
     DeleteCountryIndexes(*localFile);
     m_didDownload(countryId, localFile);
+    // Pro terrain is requested only after its Pro MWM has been verified and installed.
+    if (mapSource == MapSource::HikingbookProMaps && HasProTerrainAccess() &&
+        m_terrainGrid.GetProCoverage().contains(countryId))
+      DownloadTerrain(countryId);
+    else if (mapSource == MapSource::Organicmaps && m_terrainGrid.GetProCoverage().contains(countryId))
+      CancelTerrainOwners(CountriesSet{countryId}, true /* proOnly */);
 
     SaveDownloadQueue();
 
@@ -2471,7 +2577,7 @@ void Storage::DownloadNodeImpl(CountryId const & countryId, std::optional<MapSou
   {
     CountriesSet regions;
     ForEachCoverageLeaf(countryId, [&](CountryId const & id, auto const &) { regions.insert(id); });
-    DownloadTerrain(regions);
+    DownloadTerrain(regions, mapSource != MapSource::Organicmaps);
   }
 }
 
@@ -3066,7 +3172,7 @@ void Storage::UpdateNode(CountryId const & countryId, std::optional<MapSource> m
   });
   CountriesSet regions;
   ForEachTerrainBlockToUpdate(countryId, [&](CountryId const & id, uint32_t) { regions.insert(id); });
-  DownloadTerrain(regions);
+  DownloadTerrain(regions, mapSource != MapSource::Organicmaps);
 }
 
 void Storage::CancelDownloadNode(CountryId const & countryId, bool withTerrain /* = true */)
@@ -3123,15 +3229,17 @@ void Storage::FinishCancelledDownloads(bool wasInProgress)
     OnFinishDownloading();
 }
 
-void Storage::CancelTerrainOwners(CountriesSet const & subtree)
+void Storage::CancelTerrainOwners(CountriesSet const & subtree, bool proOnly)
 {
   // A deletion during startup must also cancel intent that has not been restored yet.
-  std::erase_if(GetPendingTerrainQueue(), [&](CountryId const & id) { return subtree.contains(id); });
+  if (!proOnly)
+    std::erase_if(GetPendingTerrainQueue(), [&](CountryId const & id) { return subtree.contains(id); });
   CountriesSet toNotify;
   for (auto it = m_terrainRequests.begin(); it != m_terrainRequests.end();)
   {
     auto & request = it->second;
-    if (!base::AnyOf(request.m_owners, [&](CountryId const & id) { return subtree.contains(id); }))
+    if ((proOnly && !terrain::IsProTerrain(m_terrainGrid.GetBlock(it->first).m_id)) ||
+        !base::AnyOf(request.m_owners, [&](CountryId const & id) { return subtree.contains(id); }))
     {
       ++it;
       continue;
@@ -3243,7 +3351,8 @@ bool Storage::GetUpdateInfo(CountryId const & countryId, UpdateInfo & updateInfo
     if (base::AnyOf(blocks, [&](uint32_t index)
     {
       auto const & block = m_terrainGrid.GetBlock(index);
-      return local.m_file.m_version < block.m_version &&
+      return terrain::IsProTerrain(id) == terrain::IsProTerrain(block.m_id) &&
+             local.m_file.m_version < block.m_version &&
              (id == block.m_id || terrain::IsInteriorOverlap(local.m_file.m_rect, block.m_rect));
     }))
       updateInfo.m_sizeDifference -= static_cast<int64_t>(local.m_size);

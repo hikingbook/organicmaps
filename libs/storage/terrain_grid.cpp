@@ -23,11 +23,18 @@ struct Block
   std::string h;
   int64_t v = 0;
 };
+struct Layer
+{
+  int64_t v = -1;
+  std::vector<Block> blocks;
+  std::map<std::string, std::vector<std::string>> mwms;
+};
 struct Grid
 {
   int64_t v = -1;
   std::vector<Block> blocks;
   std::map<std::string, std::vector<std::string>> mwms;
+  std::optional<Layer> hikingbook_pro;
 };
 }  // namespace twm_grid_json
 
@@ -42,46 +49,57 @@ void TerrainGrid::Parse(std::string const & jsonBuffer)
     MYTHROW(RootException, ("Invalid terrain grid version", grid.v));
 
   ASSERT(IsEmpty(), ());
-  m_blocks.reserve(grid.blocks.size());
-  for (auto const & json : grid.blocks)
+  auto const addLayer = [&](auto const & layer, bool pro, auto & coverage)
   {
-    terrain::GridBlock gridBlock;
-    gridBlock.m_width = json.sx;
-    gridBlock.m_height = json.sy;
-    if (!terrain::ParseBlockName(json.id, gridBlock.m_bottom, gridBlock.m_left) || !terrain::IsValidBlock(gridBlock) ||
-        json.s == 0 || json.h.empty() || json.v < 0)
-    {
-      MYTHROW(RootException, ("Invalid terrain grid block", json.id));
-    }
-    m_blocks.push_back({json.id, gridBlock.GetRectMercator(), json.s, json.h, json.v > 0 ? json.v : grid.v});
-  }
-  std::sort(m_blocks.begin(), m_blocks.end(), [](Block const & l, Block const & r) { return l.m_id < r.m_id; });
-  auto const duplicate = std::adjacent_find(m_blocks.begin(), m_blocks.end(),
-                                            [](Block const & l, Block const & r) { return l.m_id == r.m_id; });
-  if (duplicate != m_blocks.end())
-    MYTHROW(RootException, ("Duplicate terrain grid block", duplicate->m_id));
+    if (layer.v <= 0)
+      MYTHROW(RootException, ("Invalid terrain layer version", layer.v));
 
-  // The coverage ships with the grid: a dangling block id means a broken bundle. An empty
-  // grid disables the terrain (e.g. minimal test bundles).
-  if (grid.mwms.empty() && !m_blocks.empty())
-    MYTHROW(RootException, ("No region coverage in the terrain grid"));
-  for (auto const & [region, ids] : grid.mwms)
+    for (auto const & json : layer.blocks)
+    {
+      terrain::GridBlock gridBlock;
+      gridBlock.m_width = json.sx;
+      gridBlock.m_height = json.sy;
+      if (!terrain::ParseBlockName(json.id, gridBlock.m_bottom, gridBlock.m_left) || !terrain::IsValidBlock(gridBlock) ||
+          json.s == 0 || json.h.empty() || json.v < 0)
+        MYTHROW(RootException, ("Invalid terrain grid block", json.id));
+      auto id = pro ? std::string(terrain::kProTerrainPrefix) + json.id : json.id;
+      m_blocks.push_back({std::move(id), gridBlock.GetRectMercator(), json.s, json.h, json.v > 0 ? json.v : layer.v});
+    }
+
+    // The Pro prefix sorts after the canonical N/S block ids, so existing Basic indices stay valid.
+    std::sort(m_blocks.begin(), m_blocks.end(), [](Block const & l, Block const & r) { return l.m_id < r.m_id; });
+    auto const duplicate = std::adjacent_find(m_blocks.begin(), m_blocks.end(),
+                                              [](Block const & l, Block const & r) { return l.m_id == r.m_id; });
+    if (duplicate != m_blocks.end())
+      MYTHROW(RootException, ("Duplicate terrain grid block", duplicate->m_id));
+
+    if (layer.mwms.empty() && !layer.blocks.empty())
+      MYTHROW(RootException, ("No region coverage in the terrain grid"));
+    for (auto const & [region, ids] : layer.mwms)
+    {
+      if (ids.empty())
+        MYTHROW(RootException, ("Empty coverage of", region));
+      auto & regionBlocks = coverage[region];
+      if (pro)
+        if (auto const * basic = FindCoverage(region))
+          regionBlocks = *basic;
+      for (auto const & id : ids)
+      {
+        auto const index = FindIndex(pro ? std::string(terrain::kProTerrainPrefix) + id : id);
+        if (!index || terrain::IsProTerrain(m_blocks[*index].m_id) != pro)
+          MYTHROW(RootException, ("Unknown block", id, "in the coverage of", region));
+        regionBlocks.push_back(*index);
+      }
+      base::SortUnique(regionBlocks);
+    }
+  };
+
+  addLayer(grid, false, m_coverage);
+  if (grid.hikingbook_pro)
   {
-    if (ids.empty())
-      MYTHROW(RootException, ("Empty coverage of", region));
-    auto & regionBlocks = m_coverage[region];
-    regionBlocks.reserve(ids.size());
-    for (auto const & id : ids)
-    {
-      auto const index = FindIndex(id);
-      if (!index)
-        MYTHROW(RootException, ("Unknown block", id, "in the coverage of", region));
-      regionBlocks.push_back(*index);
-    }
-    // Sorted like the group unions; a duplicate id must not double-count the sizes.
-    base::SortUnique(regionBlocks);
+    addLayer(*grid.hikingbook_pro, true, m_proCoverage);
+    m_proVersion = grid.hikingbook_pro->v;
   }
-
   m_version = grid.v;
 }
 
@@ -100,11 +118,17 @@ CountriesSet TerrainGrid::GetRegions(uint32_t index) const
   for (auto const & [region, coverage] : m_coverage)
     if (std::binary_search(coverage.begin(), coverage.end(), index))
       regions.insert(region);
+  for (auto const & [region, coverage] : m_proCoverage)
+    if (std::binary_search(coverage.begin(), coverage.end(), index))
+      regions.insert(region);
   return regions;
 }
 
-TerrainGrid::Coverage const * TerrainGrid::FindCoverage(CountryId const & region) const
+TerrainGrid::Coverage const * TerrainGrid::FindCoverage(CountryId const & region, bool includePro) const
 {
+  if (includePro)
+    if (auto const it = m_proCoverage.find(region); it != m_proCoverage.end())
+      return &it->second;
   auto const it = m_coverage.find(region);
   return it == m_coverage.end() ? nullptr : &it->second;
 }

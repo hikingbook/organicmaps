@@ -1,6 +1,8 @@
 // This file is updated for Hikingbook Pro Maps by Zheng-Xiang Ke on 2022.
 #include "storage/queued_country.hpp"
 
+#include "terrain/twm_grid.hpp"
+
 #include "platform/downloader_utils.hpp"
 #include "platform/local_country_file_utils.hpp"
 
@@ -53,7 +55,10 @@ std::string QueuedCountry::GetRelativeUrl() const
   auto const fileName = m_countryFile.GetFileName(m_fileType);
 
   if (m_fileType == MapFileType::Terrain)
-    return downloader::GetTerrainDownloadUrl(m_currentDataVersion, fileName);
+  {
+    auto const name = terrain::IsProTerrain(fileName) ? fileName.substr(terrain::kProTerrainPrefix.size()) : fileName;
+    return downloader::GetTerrainDownloadUrl(m_currentDataVersion, name);
+  }
 
   uint64_t diffVersion = 0;
   if (m_fileType == MapFileType::Diff)
@@ -76,12 +81,16 @@ uint64_t QueuedCountry::GetDownloadSize() const
     return size;
   }
 
+  if (m_fileType == MapFileType::Terrain)
+    return m_countryFile.GetRemoteSize();
   return m_mapSource == MapSource::HikingbookProMaps ? m_countryFile.GetHikingbookProMapRemoteSize()
                                                      : m_countryFile.GetRemoteSize();
 }
 
 bool QueuedCountry::IsMapAvailable() const
 {
+  if (m_fileType == MapFileType::Terrain)
+    return m_countryFile.GetRemoteSize() > 0;
   return m_mapSource == MapSource::HikingbookProMaps ? m_countryFile.IsHikingbookProMapAvailable()
                                                      : m_countryFile.GetRemoteSize() > 0;
 }

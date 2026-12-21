@@ -6,11 +6,14 @@
 
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace terrain
 {
 using TerrainId = std::string;
+inline constexpr std::string_view kProTerrainPrefix = "hikingbook_pro_";
+inline bool IsProTerrain(std::string_view id) { return id.starts_with(kProTerrainPrefix); }
 
 // One block of the dynamic (non-regular) TWM blocks grid: an integer-degrees rect named
 // by its bottom-left corner (the .twm file name key).

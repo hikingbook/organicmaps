@@ -9,7 +9,7 @@
 namespace downloader
 {
 
-std::optional<MetaConfig> ParseMetaConfig(std::string_view jsonStr)
+std::optional<MetaConfig> ParseMetaConfig(std::string_view jsonStr, bool useDefaultTerrainServers)
 {
   MetaConfig outMetaConfig;
 
@@ -41,7 +41,7 @@ std::optional<MetaConfig> ParseMetaConfig(std::string_view jsonStr)
     return std::nullopt;
 
   // The map mirrors are not reused: they need not serve terrain.
-  if (outMetaConfig.terrainServers.empty())
+  if (useDefaultTerrainServers && outMetaConfig.terrainServers.empty())
   {
     MetaConfig defaults;
     if (!glz::read_json(defaults, GetPlatform().DefaultUrlsJSON()))

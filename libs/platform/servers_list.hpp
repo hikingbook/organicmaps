@@ -22,5 +22,5 @@ struct MetaConfig
   std::optional<products::ProductsConfig> productsConfig;
 };
 
-std::optional<MetaConfig> ParseMetaConfig(std::string_view jsonStr);
+std::optional<MetaConfig> ParseMetaConfig(std::string_view jsonStr, bool useDefaultTerrainServers = true);
 }  // namespace downloader

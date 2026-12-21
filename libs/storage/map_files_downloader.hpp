@@ -70,6 +70,7 @@ public:
   void SetDataVersion(int64_t version) { m_dataVersion = version; }
   // The grid release version, whose mirrors retain every block revision referenced by the grid.
   void SetTerrainDataVersion(int64_t version) { m_terrainDataVersion = version; }
+  void SetProTerrainDataVersion(int64_t version) { m_proTerrainDataVersion = version; }
 
   /// @name Legacy functions for Android resourses downloading routine.
   /// @{
@@ -116,8 +117,10 @@ private:
 
   std::map<MapSource, ServersList> m_serversList;
   ServersList m_terrainServersList;
+  ServersList m_proTerrainServersList;
   int64_t m_dataVersion = 0;
   int64_t m_terrainDataVersion = 0;
+  int64_t m_proTerrainDataVersion = 0;
 
   /// Used as guard for m_serversList assign.
   std::atomic_bool m_isMetaConfigRequested = false;

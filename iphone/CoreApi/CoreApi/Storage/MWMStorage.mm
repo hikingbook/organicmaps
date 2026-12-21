@@ -280,7 +280,8 @@ using namespace storage;
 
   auto const size = storage.GetDownloadSize(standard, false /* withTerrain */, MapSource::Organicmaps) +
                     storage.GetDownloadSize(pro, false /* withTerrain */, MapSource::HikingbookProMaps) +
-                    storage.GetTerrainDownloadSize(regions);
+                    storage.GetTerrainDownloadSize(regions, false /* includePro */) +
+                    storage.GetProTerrainDownloadSize(pro);
   if (!IsEnoughSpaceForDownload(size))
   {
     if (error)

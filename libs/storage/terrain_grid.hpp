@@ -37,19 +37,23 @@ public:
 
   bool IsEmpty() const { return m_blocks.empty(); }
   int64_t GetVersion() const { return m_version; }
+  int64_t GetProVersion() const { return m_proVersion; }
   size_t GetBlocksCount() const { return m_blocks.size(); }
   Block const & GetBlock(uint32_t index) const { return m_blocks[index]; }
   std::optional<uint32_t> FindIndex(terrain::TerrainId const & id) const;
 
   // A region missing here has no terrain (World/WorldCoasts by design).
   std::map<CountryId, Coverage> const & GetCoverage() const { return m_coverage; }
-  Coverage const * FindCoverage(CountryId const & region) const;
+  Coverage const * FindCoverage(CountryId const & region, bool includePro = false) const;
+  auto const & GetProCoverage() const { return m_proCoverage; }
   // The regions whose coverage contains the block: walks the coverage, not for the hot paths.
   CountriesSet GetRegions(uint32_t index) const;
 
 private:
   int64_t m_version = 0;
+  int64_t m_proVersion = 0;
   std::vector<Block> m_blocks;  // Sorted by id.
   std::map<CountryId, Coverage> m_coverage;
+  std::map<CountryId, Coverage> m_proCoverage;
 };
 }  // namespace storage

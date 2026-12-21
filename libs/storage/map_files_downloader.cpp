@@ -95,13 +95,14 @@ void MapFilesDownloader::RunMetaConfigAsync()
     if (!alive->load(std::memory_order_acquire))
       return;
     auto config = GetMetaConfig();
-    ServersList proServers;
+    ServersList proServers, proTerrainServers;
     if (!GetPlatform().HikingbookProMapsMetaServerUrl().empty())
     {
       auto proConfig = GetProMetaConfig();
       settings::Update(proConfig.settings);
       products::ProductsSettings::Instance().Update(std::move(proConfig.productsConfig));
       proServers = std::move(proConfig.servers);
+      proTerrainServers = std::move(proConfig.terrainServers);
     }
 
     settings::Update(config.settings);
@@ -110,7 +111,7 @@ void MapFilesDownloader::RunMetaConfigAsync()
     GetPlatform().RunTask(Platform::Thread::Gui,
                           [this, alive, metaConfigGeneration, servers = std::move(config.servers),
                            terrainServers = std::move(config.terrainServers),
-                           proServers = std::move(proServers)]() mutable
+                           proServers = std::move(proServers), proTerrainServers = std::move(proTerrainServers)]() mutable
     {
       if (!alive->load(std::memory_order_acquire) || metaConfigGeneration != m_metaConfigGeneration)
         return;
@@ -118,6 +119,7 @@ void MapFilesDownloader::RunMetaConfigAsync()
       m_serversList.try_emplace(MapSource::HikingbookProMaps, std::move(proServers));
       if (m_terrainServersList.empty())
         m_terrainServersList = std::move(terrainServers);
+      m_proTerrainServersList = std::move(proTerrainServers);
 
       m_isMetaConfigRequested = false;
       auto waiters = std::move(m_metaConfigWaiters);
@@ -249,7 +251,9 @@ std::vector<std::string> MapFilesDownloader::MakeUrlList(MapSource mapSource, st
   auto const it = m_serversList.find(mapSource);
   if (!terrain && it == m_serversList.end())
     return {};
-  auto const & servers = terrain ? m_terrainServersList : it->second;
+  auto const & servers = terrain ? (mapSource == MapSource::HikingbookProMaps ? m_proTerrainServersList
+                                                                             : m_terrainServersList)
+                                 : it->second;
   std::vector<std::string> urls;
   urls.reserve(servers.size());
   for (auto const & server : servers)
@@ -269,13 +273,15 @@ downloader::MetaConfig MapFilesDownloader::LoadMetaConfig(MapSource mapSource)
   auto & pl = GetPlatform();
   auto const metaServerUrl = mapSource == MapSource::HikingbookProMaps ? pl.HikingbookProMapsMetaServerUrl()
                                                                       : pl.MetaServerUrl();
+  bool const useDefaultTerrainServers = mapSource == MapSource::Organicmaps;
   std::optional<downloader::MetaConfig> metaConfig;
   if (!metaServerUrl.empty())
   {
     platform::HttpClient request(metaServerUrl);
     request.SetRawHeader("X-OM-DataVersion", std::to_string(m_dataVersion));
-    if (m_terrainDataVersion > 0)
-      request.SetRawHeader("X-OM-TerrainDataVersion", std::to_string(m_terrainDataVersion));
+    auto const terrainVersion = useDefaultTerrainServers ? m_terrainDataVersion : m_proTerrainDataVersion;
+    if (terrainVersion > 0)
+      request.SetRawHeader("X-OM-TerrainDataVersion", std::to_string(terrainVersion));
 
     request.SetRawHeader("X-OM-AppVersion", pl.Version());
     request.SetRawHeader("Accept-Language", GetAcceptLanguage());
@@ -287,17 +293,21 @@ downloader::MetaConfig MapFilesDownloader::LoadMetaConfig(MapSource mapSource)
     request.SetTimeout(10.0);
     std::string httpResult;
     request.RunHttpRequest(httpResult);
-    metaConfig = downloader::ParseMetaConfig(httpResult);
+    metaConfig = downloader::ParseMetaConfig(httpResult, useDefaultTerrainServers);
   }
 
   if (!metaConfig)
   {
-    metaConfig = downloader::ParseMetaConfig(pl.DefaultUrlsJSON(metaServerUrl));
+    metaConfig = downloader::ParseMetaConfig(pl.DefaultUrlsJSON(metaServerUrl), useDefaultTerrainServers);
     if (!metaConfig && mapSource == MapSource::HikingbookProMaps)
       return {};
     CHECK(metaConfig, ());
     LOG(LWARNING, ("Can't get meta configuration from request, using default servers:", metaConfig->servers));
   }
+
+  if (!useDefaultTerrainServers && metaConfig->terrainServers.empty())
+    if (auto defaults = downloader::ParseMetaConfig(pl.DefaultUrlsJSON(metaServerUrl), false))
+      metaConfig->terrainServers = std::move(defaults->terrainServers);
 
   return *metaConfig;
 }
