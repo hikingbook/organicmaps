@@ -260,6 +260,9 @@ public:
   /// Registers all local map files in internal indexes.
   void RegisterAllMaps();
 
+  /// Registers downloaded terrain in storage and the terrain provider.
+  void RegisterAllTerrain();
+
   /// Deregisters all registered map files.
   void DeregisterAllMaps();
 

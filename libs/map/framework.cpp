@@ -737,12 +737,17 @@ void Framework::RegisterAllMaps()
     }
   }
 
+  RegisterAllTerrain();
+}
+
+void Framework::RegisterAllTerrain()
+{
   // Storage resolves the overlaps and the versions of the installed terrain.
   m_storage.RegisterAllLocalTerrain();
   for (auto const & file : m_storage.GetLocalTerrainFiles())
     m_terrainProvider.RegisterBlock(file);
   m_terrainRegistered = true;
-  // RegisterAllMaps can run on the map-loading thread.
+  // Registration can run on the map-loading thread.
   GetPlatform().RunTask(Platform::Thread::Gui, [this] { OnTerrainChanged(mercator::Bounds::FullRect()); });
 }
 
