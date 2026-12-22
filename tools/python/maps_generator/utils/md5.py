@@ -18,13 +18,12 @@ def write_md5sum(fname, name):
 
 
 def check_md5(fname, name):
-    h = md5sum(fname)
-    with open(name, "r") as f:
-        data = f.read()
-        assert len(data) != 0, f"The file {name} is empty"
-        if data.split()[0] == h:
-            return True
-    return False
+    try:
+        with open(name, encoding="utf-8") as f:
+            fields = f.read().split()
+    except UnicodeDecodeError:
+        return False
+    return bool(fields and len(fields[0]) == 32 and fields[0] == md5sum(fname))
 
 
 def md5_ext(name):

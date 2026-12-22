@@ -6,6 +6,7 @@ import subprocess
 from maps_generator.generator.exceptions import OptionNotFound
 from maps_generator.generator.exceptions import ValidationError
 from maps_generator.generator.exceptions import wait_and_raise_if_fail
+from maps_generator.utils.system import generator_lease_options
 
 logger = logging.getLogger("maps_generator")
 
@@ -101,7 +102,7 @@ class GenTool:
         assert self.subprocess is None, "You forgot to call wait()"
         cmd = self._collect_cmd()
         self.subprocess = subprocess.Popen(
-            cmd, stdout=self.output, stderr=self.error, env=os.environ
+            cmd, stdout=self.output, stderr=self.error, env=os.environ, **generator_lease_options()
         )
 
         self.logger.info(
@@ -129,6 +130,7 @@ class GenTool:
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             env=os.environ,
+            **generator_lease_options(),
         )
         wait_and_raise_if_fail(p)
         out, err = p.communicate()

@@ -2,6 +2,8 @@ import os
 from typing import AnyStr
 from typing import Optional
 
+from maps_generator.generator.exceptions import ContinueError
+
 
 def with_stat_ext(country: AnyStr):
     return f"{country}.status"
@@ -35,19 +37,31 @@ class Status:
         return self.stat_saved and self.stat_next != self.stat_saved
 
     def update_status(self):
-        with open(self.stat_path, "w") as status:
-            status.write(self.stat_next)
+        self._write(self.stat_next)
 
     def finish(self):
-        with open(self.stat_path, "w") as status:
-            status.write("finish")
+        self._write("finish")
+
+    def _write(self, value):
+        temporary = f"{self.stat_path}.tmp"
+        with open(temporary, "w", encoding="utf-8") as status:
+            status.write(value)
+        os.replace(temporary, self.stat_path)
+
+    def validate(self, stage_names):
+        saved = self.status()
+        # An empty checkpoint explicitly starts a country from its first stage.
+        if saved not in (None, "", "finish") and saved not in stage_names:
+            raise ContinueError(f"Unknown stage {saved!r} in {self.stat_path}.")
 
     def is_finished(self):
         return self.status() == "finish"
 
     def status(self):
         try:
-            with open(self.stat_path) as status:
+            with open(self.stat_path, encoding="utf-8") as status:
                 return status.read()
-        except IOError:
+        except FileNotFoundError:
             return None
+        except UnicodeDecodeError as error:
+            raise ContinueError(f"Unreadable stage checkpoint in {self.stat_path}.") from error

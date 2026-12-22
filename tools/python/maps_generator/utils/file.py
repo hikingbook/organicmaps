@@ -1,9 +1,12 @@
 import errno
 import functools
 import glob
+import json
 import logging
 import os
+import re
 import shutil
+from pathlib import Path
 from functools import partial
 from html.parser import HTMLParser
 from multiprocessing.pool import ThreadPool
@@ -17,7 +20,6 @@ from urllib.parse import urlparse
 from urllib.request import url2pathname
 
 import requests
-from requests_file import FileAdapter
 
 from maps_generator.utils.md5 import check_md5
 from maps_generator.utils.md5 import md5_ext
@@ -69,44 +71,110 @@ def download_file(url: AnyStr, name: AnyStr, download_if_exists: bool = True):
         logger.info(f"File {name} was copied from {url}.")
         return
 
-    tmp_name = f"{name}__"
-    os.makedirs(os.path.dirname(tmp_name), exist_ok=True)
-    with requests.Session() as session:
-        session.mount("file://", FileAdapter())
-        with open(tmp_name, "wb") as handle:
-            response = session.get(url, stream=True)
-            file_length = None
-            try:
-                file_length = int(response.headers["Content-Length"])
-            except KeyError:
-                logger.warning(
-                    f"There is no attribute Content-Length in headers [{url}]: {response.headers}"
-                )
-
-            current = 0
-            max_attempts = 32
-            attempts = max_attempts
-            while attempts:
-                for data in response.iter_content(chunk_size=4096):
-                    current += len(data)
-                    handle.write(data)
-
-                if file_length is None or file_length == current:
-                    break
-
-                logger.warning(
-                    f"Download interrupted. Resuming download from {url}: {current}/{file_length}."
-                )
-                headers = {"Range": f"bytes={current}-"}
-                response = session.get(url, headers=headers, stream=True)
-                attempts -= 1
-
-            assert (
-                attempts > 0
-            ), f"Maximum failed resuming download attempts of {max_attempts} is exceeded."
-
-    shutil.move(tmp_name, name)
+    tmp = Path(f"{name}__")
+    tmp.parent.mkdir(parents=True, exist_ok=True)
+    checkpoint = tmp.with_name(tmp.name + ".resume")
+    _download_http(url, tmp, checkpoint)
+    os.replace(tmp, name)
+    checkpoint.unlink(missing_ok=True)
     logger.info(f"File {name} was downloaded from {url}.")
+
+
+class _RejectedRange(Exception):
+    """Retry a rejected partial response without its range."""
+
+
+def _download_http(url, tmp, checkpoint):
+    validator = None
+    total = None
+    try:
+        saved_url, saved_validator, saved_total, *completion = json.loads(checkpoint.read_text(encoding="utf-8"))
+        current = 0
+        if saved_url == url:
+            size = tmp.stat().st_size
+            if completion == [True] and saved_total == size:
+                return
+            if not completion and isinstance(saved_validator, str):
+                current = size
+        if current:
+            validator, total = saved_validator, saved_total
+    except (FileNotFoundError, ValueError, TypeError):
+        current = 0
+
+    with requests.Session() as session:
+        for attempt in range(32):
+            headers = {"Accept-Encoding": "identity"}
+            if current:
+                headers.update({"Range": f"bytes={current}-", "If-Range": validator})
+
+            try:
+                with session.get(url, headers=headers, stream=True, timeout=(10, 60)) as response:
+                    if response.status_code == 416 and current:
+                        raise _RejectedRange
+                    response.raise_for_status()
+                    identity = response.headers.get("Content-Encoding", "identity").lower() == "identity"
+                    if response.status_code == 206:
+                        content_range = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)",
+                                                     response.headers.get("Content-Range", ""))
+                        if not current:
+                            raise ValueError(f"Unexpected partial response for {url}.")
+                        if identity and content_range:
+                            start, end, range_total = map(int, content_range.groups())
+                            validator_header = "ETag" if validator.startswith('"') else "Last-Modified"
+                            valid_range = (
+                                start == current and start <= end < range_total
+                                and (total is None or range_total == total)
+                                and response.headers.get(validator_header, validator) == validator
+                            )
+                        else:
+                            valid_range = False
+                        if not valid_range:
+                            raise _RejectedRange
+                        total = range_total
+                        response_end = end + 1
+                        mode = "ab"
+                    elif response.status_code == 200:
+                        # A full response means the server could not honor the range or the validator changed.
+                        current = 0
+                        etag = response.headers.get("ETag", "")
+                        validator = etag if etag.startswith('"') else response.headers.get("Last-Modified")
+                        if not identity:
+                            validator = None
+                        length = response.headers.get("Content-Length") if identity else None
+                        response_end = total = int(length) if length is not None else None
+                        mode = "wb"
+                    else:
+                        raise ValueError(f"Unexpected HTTP status {response.status_code} for {url}.")
+
+                    with tmp.open(mode) as handle:
+                        if mode == "wb":
+                            checkpoint.write_text(json.dumps([url, validator, total]), encoding="utf-8")
+                        for data in response.iter_content(chunk_size=1 << 16):
+                            if response_end is not None and current + len(data) > response_end:
+                                if mode == "ab":
+                                    raise _RejectedRange
+                                raise ValueError(f"Response exceeded the declared length for {url}.")
+                            handle.write(data)
+                            current += len(data)
+                    if total is None or current == total:
+                        complete = checkpoint.with_name(checkpoint.name + ".tmp")
+                        complete.write_text(json.dumps([url, validator, current, True]), encoding="utf-8")
+                        complete.replace(checkpoint)
+                        return
+            except _RejectedRange:
+                logger.warning(f"Rejected HTTP range for {url}. Restarting the download.")
+                checkpoint.unlink(missing_ok=True)
+                current = 0
+                continue
+            except (requests.ConnectionError, requests.Timeout, requests.exceptions.ChunkedEncodingError) as error:
+                if attempt == 31:
+                    raise OSError(f"Download interrupted too many times: {url}") from error
+
+            logger.warning(f"Download interrupted for {url} after {current} bytes. Retrying.")
+            if not validator:
+                current = 0
+
+    raise OSError(f"Download interrupted too many times: {url}")
 
 
 def is_dir(url) -> bool:
