@@ -1323,6 +1323,40 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_Translations)
   TEST_EQUAL(name, "Париж", (params));
 }
 
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_NameNorwegianBokmal)
+{
+  struct TestCase
+  {
+    Tags m_tags;
+    std::string m_expected;
+  };
+  std::vector<TestCase> const testCases = {
+      {{{"name:nb", "Bokmål"}}, "Bokmål"},
+      {{{"name:no", "Norsk"}}, "Norsk"},
+      {{{"name:no", "Norsk"}, {"name:nb", "Bokmål"}}, "Bokmål"},
+      {{{"name:nb", "Bokmål"}, {"name:no", "Norsk"}}, "Bokmål"},
+      {{{"name:no", "Norsk"}, {"name:nb", ""}}, "Norsk"},
+      {{{"name:nb", ""}, {"name:no", "Norsk"}}, "Norsk"},
+      {{{"name:no", ""}, {"name:nb", "Bokmål"}}, "Bokmål"},
+      {{{"name:nb", "Bokmål"}, {"name:nn", "Nynorsk"}, {"name:nb:pronunciation", "ignored"}}, "Bokmål"},
+  };
+  for (auto const & testCase : testCases)
+  {
+    Tags tags = {{"place", "city"}, {"name", "Local name"}};
+    tags.insert(tags.end(), testCase.m_tags.begin(), testCase.m_tags.end());
+    auto const params = GetFeatureBuilderParams(tags);
+
+    TEST_EQUAL(params.name.GetDefaultString(), "Local name", (tags));
+    TEST_EQUAL(params.name.CountLangs(), 2, (tags));
+    std::string_view name;
+    TEST(params.name.GetString(40, name), (tags));
+    TEST_EQUAL(name, testCase.m_expected, (tags));
+    TEST(params.name.GetString("nb", name), (tags));
+    TEST_EQUAL(name, testCase.m_expected, (tags));
+    TEST(!params.name.GetString("nn", name), (tags));
+  }
+}
+
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_Cuisine)
 {
   {
@@ -1852,11 +1886,8 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_IntermittentWaterAreas)
   char const * const waters[] = {"basin", "ditch", "drain",     "lake",  "lock",
                                  "moat",  "pond",  "reservoir", "river", "wastewater"};
 
-  Tags const nonPermanent = {{"intermittent", "yes"},
-                             {"seasonal", "yes"},
-                             {"seasonal", "spring;summer"},
-                             {"basin", "detention"},
-                             {"basin", "infiltration"}};
+  Tags const nonPermanent = {{"intermittent", "yes"}, {"seasonal", "yes"},       {"seasonal", "spring;summer"},
+                             {"basin", "detention"},  {"basin", "infiltration"}, {"ephemeral", "yes"}};
   for (auto const & tag : nonPermanent)
   {
     TestTypes({{"natural", "water"}, tag}, {intermittent});
@@ -1871,10 +1902,10 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_IntermittentWaterAreas)
   TestTypes({{"waterway", "riverbank"}, {"seasonal", "summer"}}, {{"natural", "water", "river"}, intermittent});
   // Different type groups get their own intermittent types.
   TestTypes({{"landuse", "basin"}, {"natural", "water"}, {"intermittent", "yes"}}, {basinIntermittent, intermittent});
-  // Tunnels keep their own type only.
+  // Water tunnels have no useful types and are excluded from generated features.
   TestTypes({{"natural", "water"}, {"tunnel", "culvert"}, {"intermittent", "yes"}}, {});
 
-  Tags const permanent = {{"intermittent", "no"}, {"seasonal", "no"}, {"basin", "retention"}};
+  Tags const permanent = {{"intermittent", "no"}, {"seasonal", "no"}, {"basin", "retention"}, {"ephemeral", "no"}};
   for (auto const & tag : permanent)
   {
     TestTypes({{"natural", "water"}, tag}, {{"natural", "water"}});
@@ -1886,6 +1917,25 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_IntermittentWaterAreas)
   // seasonal=* is valid for non-water features too.
   TestTypes({{"natural", "wetland"}, {"seasonal", "yes"}}, {{"natural", "wetland"}});
   TestTypes({{"leisure", "ice_rink"}, {"seasonal", "winter"}}, {{"leisure", "ice_rink"}});
+}
+
+UNIT_CLASS_TEST(TestWithClassificator, OsmType_IntermittentWaterways)
+{
+  Tags const nonPermanent = {{"intermittent", "yes"},
+                             {"intermittent", "ephemeral"},
+                             {"seasonal", "yes"},
+                             {"seasonal", "wet_season"},
+                             {"ephemeral", "yes"}};
+  Tags const permanent = {{"intermittent", "no"}, {"seasonal", "no"}, {"ephemeral", "no"}};
+  for (char const * base : {"canal", "ditch", "drain", "fish_pass", "river", "stream"})
+  {
+    for (auto const & tag : nonPermanent)
+      TestTypes({{"waterway", base}, tag}, {{"waterway", base, "intermittent"}});
+    for (auto const & tag : permanent)
+      TestTypes({{"waterway", base}, tag}, {{"waterway", base}});
+    TestTypes({{"waterway", base}, {"intermittent", "yes"}, {"ephemeral", "yes"}},
+              {{"waterway", base, "intermittent"}});
+  }
 }
 
 UNIT_CLASS_TEST(TestWithClassificator, OsmType_Organic)
@@ -2237,6 +2287,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"aerialway", "chair_lift"},
       {"aerialway", "drag_lift"},
       {"aerialway", "gondola"},
+      {"aerialway", "goods"},
       {"aerialway", "mixed_lift"},
       {"aerialway", "station"},
       {"aeroway", "aerodrome"},
@@ -2363,6 +2414,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"craft", "sawmill"},
       {"craft", "shoemaker"},
       {"craft", "tailor"},
+      {"craft", "window_construction"},
       {"craft", "winery"},
       {"cuisine", "african"},
       {"cuisine", "american"},
@@ -2577,6 +2629,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"man_made", "lighthouse"},
       {"man_made", "petroleum_well"},
       {"man_made", "pier"},
+      {"man_made", "reservoir_covered"},
       {"man_made", "survey_point"},
       {"man_made", "silo"},
       {"man_made", "storage_tank"},
@@ -2585,6 +2638,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"man_made", "water_tap"},
       {"man_made", "water_tower"},
       {"man_made", "water_well"},
+      {"man_made", "water_works"},
       {"man_made", "windmill"},
       {"man_made", "works"},
       {"natural", "arch"},
@@ -2775,6 +2829,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_SimpleTypesSmoke)
       {"sport", "multi"},
       {"sport", "netball"},
       {"sport", "pickleball"},
+      {"sport", "pilates"},
       {"sport", "rugby_union"},
       {"sport", "running"},
       {"sport", "scuba_diving"},
@@ -3136,6 +3191,7 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_ComplexTypesSmoke)
       {{"shop", "clothes", "underwear"}, {{"shop", "clothes"}, {"clothes", "underwear"}}},
       {{"shop", "clothes", "wedding"}, {{"shop", "clothes"}, {"clothes", "wedding"}}},
       {{"shop", "clothes", "women"}, {{"shop", "clothes"}, {"clothes", "women"}}},
+      {{"shop", "hairdresser", "barber"}, {{"shop", "hairdresser"}, {"hairdresser", "barber"}}},
       {{"shop"}, {{"shop", "any_value"}}},
       {{"sport", "boules"}, {{"sport", "boules"}}},
       {{"sport", "boules"}, {{"sport", "petanque"}}},
@@ -3156,7 +3212,6 @@ UNIT_CLASS_TEST(TestWithClassificator, OsmType_ComplexTypesSmoke)
       {{"tourism", "information", "office"}, {{"tourism", "information"}, {"information", "office"}}},
       //{{"waterway", "canal", "tunnel"}, {{"waterway", "canal"}, {"tunnel", "any_value"}}},
       //{{"waterway", "river", "tunnel"}, {{"waterway", "river"}, {"tunnel", "any_value"}}},
-      {{"waterway", "stream", "ephemeral"}, {{"waterway", "stream"}, {"intermittent", "ephemeral"}}},
       {{"waterway", "stream", "intermittent"}, {{"waterway", "stream"}, {"intermittent", "yes"}}},
   };
 

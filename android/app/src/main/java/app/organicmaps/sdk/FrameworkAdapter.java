@@ -107,11 +107,19 @@ public enum FrameworkAdapter {
                 mwmApplication.initOrganicMaps(onComplete);
             }
             else {
-                onComplete.run();
+                mwmApplication.getMapsReadiness().runWhenReady(onComplete);
             }
         } catch (IOException e) {
             Log.e(TAG, e.toString());
         }
+    }
+
+    public void updateTerrainForPro(boolean isPro) {
+        if (!arePlatformAndCoreInitialized()) {
+            OrganicMaps.setInitialProTerrainAccess(isPro);
+            return;
+        }
+        mwmApplication.getMapsReadiness().runWhenReady(() -> Framework.nativeUpdateTerrainForPro(isPro));
     }
 
     public boolean arePlatformAndCoreInitialized() {

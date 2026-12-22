@@ -31,8 +31,9 @@ JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetDrawScale(JNIEnv * en
 ```
 
 ## Activity lifecycle
-- Extend `BaseMwmFragmentActivity` and override `onSafeCreate()` (not `onCreate()`)
-  -- ensures C++ core is initialized before activity code runs
+- Extend `BaseMwmFragmentActivity` and put screen setup in `onSafeCreate()`.
+  Feature screens opened before maps load redirect through `SplashActivity` and start fresh.
+  Setup-only screens can return `false` from `requiresMapsReady()` to open after C++ core initialization.
 - Use `BaseMwmFragment` with `OnBackPressListener` interface
 - Thread safety: use `Handler(Looper.getMainLooper())` for UI updates from native callbacks
 
@@ -40,7 +41,7 @@ JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetDrawScale(JNIEnv * en
 - `MwmApplication` -- Application singleton, lifecycle management
 - `SplashActivity` -- startup/initialization entry point
 - `MwmActivity` -- main map activity (hosts fragments for search, routing, editor, etc.)
-- `Framework.java` -- 200+ native methods bridging to C++ Framework
+- `Framework.java` -- native methods bridging to the C++ `Framework`
 - `OrganicMaps.java` -- SDK initialization and platform setup
 - `Map.java` -- surface rendering, touch events, widget management
 
@@ -84,3 +85,4 @@ JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetDrawScale(JNIEnv * en
 - Permissions validated at build time via `permission-checker.gradle`
 - ProGuard: obfuscation disabled (`-dontobfuscate`), line numbers preserved
 - When editing translations in `app/src/main/res/values*/strings.xml` or store metadata, follow the translation rules in [data/CLAUDE.md](../data/CLAUDE.md)
+- Referencing a new `R.string.some_id` before its string resources are regenerated is allowed when a following `[strings] Regenerated` commit in the same PR supplies them. Do not flag this commit ordering as a missing-resource or compilation issue during review.

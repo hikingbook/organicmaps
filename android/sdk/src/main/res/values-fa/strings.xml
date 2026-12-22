@@ -36,9 +36,9 @@
     <string name="m">متر</string>
     <!-- abbreviation for kilometers -->
     <string name="km">کیلومتر</string>
-    <!-- abbreviation for mile(s) -->
+    <!-- Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number -->
     <string name="mi">مایل</string>
-    <!-- A unit of measure -->
+    <!-- Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed -->
     <string name="ft">فوت</string>
     <!-- Toast text when the maps version should be updated to display the OSM hiking and cycling routes -->
     <string name="routes_update_maps_text">برای نمایش مسیرها، نقشه‌ها باید به‌روزرسانی شوند.</string>
@@ -48,10 +48,4 @@
     <string name="subway_data_unavailable">نقشه مترو موجود نیست</string>
     <!-- Settings/Highlight downloaded regions on the map -->
     <string name="show_downloaded_regions">مناطق دانلود شده بنفش</string>
-
-    <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">ورود با رمز عبور</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">ورود با استفاده از مرورگر</string>
 </resources>

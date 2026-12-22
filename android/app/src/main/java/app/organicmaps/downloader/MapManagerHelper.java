@@ -25,7 +25,7 @@ public class MapManagerHelper
   public static void showError(final Context context, final MapManager.StorageCallbackData errorData,
                                @Nullable final Consumer<Boolean> dialogClickListener)
   {
-    if (!MapManager.nativeIsAutoretryFailed())
+    if (!MapManager.isAutoRetryFailed())
       return;
 
     showErrorDialog(context, errorData, dialogClickListener);
@@ -179,7 +179,7 @@ public class MapManagerHelper
    */
   public static void retryDownload(Context context, @NonNull String countryId, MapSource mapSource)
   {
-    if (MapManager.nativeIsDownloading())
+    if (MapManager.isDownloading())
       MapManager.retryDownload(countryId, mapSource);
     else
       DownloaderService.startRetryDownload(context, countryId, mapSource);
@@ -191,7 +191,7 @@ public class MapManagerHelper
    */
   public static void startUpdate(Context context, @NonNull String root, MapSource mapSource)
   {
-    if (MapManager.nativeIsDownloading())
+    if (MapManager.isDownloading())
       MapManager.startUpdate(root, mapSource);
     else
       DownloaderService.startUpdate(context, root, mapSource);
@@ -201,15 +201,22 @@ public class MapManagerHelper
    * Enqueues the given list of nodes and its children in downloader.
    * If the service is already running, enqueues directly; otherwise starts the service first.
    */
+  public static void startDownload(Context context, @NonNull String[] countries, boolean withTerrain)
+  {
+    startDownload(context, countries, MapSource.ORGANIC_MAPS, withTerrain);
+  }
+
   public static void startDownload(Context context, MapSource mapSource, String... countries)
   {
-    if (MapManager.nativeIsDownloading())
-    {
-      for (var countryId : countries)
-        MapManager.startDownload(countryId, mapSource);
-    }
+    startDownload(context, countries, mapSource, true);
+  }
+
+  private static void startDownload(Context context, String[] countries, MapSource mapSource, boolean withTerrain)
+  {
+    if (MapManager.isDownloading())
+      MapManager.startDownload(countries, mapSource, withTerrain);
     else
-      DownloaderService.startDownload(context, mapSource, countries);
+      DownloaderService.startDownload(context, countries, mapSource, withTerrain);
   }
 
   /**
@@ -218,9 +225,6 @@ public class MapManagerHelper
    */
   public static void startDownload(Context context, @NonNull String countryId, MapSource mapSource)
   {
-    if (MapManager.nativeIsDownloading())
-      MapManager.startDownload(countryId, mapSource);
-    else
-      DownloaderService.startDownload(context, mapSource, countryId);
+    startDownload(context, mapSource, countryId);
   }
 }

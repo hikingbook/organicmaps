@@ -318,19 +318,20 @@ useVisibleViewport:(BOOL)useVisibleViewport
   }
   GetFramework().SetTrackRecordingUpdateHandler([trackRecordingDidUpdate](TrackStatistics const & statistics)
   {
-    TrackInfo * info = [[TrackInfo alloc] initWithTrackStatistics:statistics];
+    TrackInfo * info = [[TrackInfo alloc] initWithTrackStatistics:statistics
+                                                 hasElevationInfo:statistics.HasGpsElevationProfile()];
     trackRecordingDidUpdate(info);
   });
 }
 
-+ (void)stopTrackRecording
++ (void)discardTrackRecording
 {
-  GetFramework().StopTrackRecording();
+  GetFramework().DiscardTrackRecording();
 }
 
-+ (void)saveTrackRecordingWithName:(nonnull NSString *)name
++ (BOOL)saveTrackRecordingWithName:(nonnull NSString *)name
 {
-  GetFramework().SaveTrackRecordingWithName(name.UTF8String);
+  return GetFramework().SaveTrackRecordingWithName(name.UTF8String);
 }
 
 + (BOOL)isTrackRecordingEnabled
@@ -338,17 +339,10 @@ useVisibleViewport:(BOOL)useVisibleViewport
   return GetFramework().IsTrackRecordingEnabled();
 }
 
-+ (BOOL)isTrackRecordingEmpty
-{
-  return GetFramework().IsTrackRecordingEmpty();
-}
-
 + (ElevationProfileData * _Nullable)trackRecordingElevationInfo
 {
-  if (GetFramework().IsTrackRecordingEmpty())
-    return nil;
-
-  return [[ElevationProfileData alloc] initWithElevationInfo:GetFramework().GetTrackRecordingElevationInfo()];
+  auto const & elevationInfo = GetFramework().GetTrackRecordingElevationInfo();
+  return elevationInfo.IsEmpty() ? nil : [[ElevationProfileData alloc] initWithElevationInfo:elevationInfo];
 }
 
 // MARK: - ProductsManager

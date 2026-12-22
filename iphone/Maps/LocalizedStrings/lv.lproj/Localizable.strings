@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kilometri";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "Jūdzes";
 
 /* Update maps later button text */
@@ -157,7 +157,7 @@
 
 /********** Other translations **********/
 
-"share_bookmarks_email_body" = "Sveiki!\n\nPielikumā ir grāmatzīmes. Lūdzu, atveriet tās „Organic Maps“ lietotnē. Ja Jums tā nav instalēta, instalējiet to te: https://omaps.app/get?kmz\n\nBaudiet ceļošanu ar „Oranic Maps“!";
+"share_bookmarks_email_body" = "Sveiki!\n\nPielikumā ir grāmatzīmes. Lūdzu, atveriet tās „Organic Maps“ lietotnē. Ja Jums tā nav instalēta, instalējiet to te: https://omaps.app/get?kmz\n\nBaudiet ceļošanu ar „Organic Maps“!";
 
 /* message title of loading file */
 "load_kmz_title" = "Ielādē grāmatzīmes";
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Zilpelēka";
 
-/* place preview title */
-"info" = "Informācija";
-
 /* Prints version number in About dialog */
 "version" = "„Organic Maps“ versija: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "E-pasts vai lietotājvārds";
-"level" = "Stāvs";
 "downloader_delete_map_dialog" = "Kopā ar karti dzēsīsies visas jūsu veiktās kartes izmaiņas.";
 "downloader_update_maps" = "Atjaunināt kartes";
 "downloader_search_field_hint" = "Atrast karti";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/h";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "mph";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "st.";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "min.";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "d";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "s";
 "placepage_more_button" = "Vairāk";
 "placepage_personal_notes_hint" = "Personīgi pieraksti (teksts vai HTML)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "Satiksmes dati nav pieejami";
 "enable_logging" = "Ieslēgt žurnalēšanu";
 "transliteration_title" = "Transliterācija uz latīņu alfabētu";
-"planning_route_manage_route" = "Pārvaldīt maršrutu";
-"button_plan" = "Plānot";
 "placepage_remove_stop" = "Noņemt starppunktu";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Pievienot galamērķi";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Pievienot starppunktu";
-"saved" = "Saglabāts";
 "error_enter_correct_name" = "Ierakstiet pareizu nosaukumu";
 "bookmark_lists" = "Saraksti";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Satelīts";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Metro";
 "layers_title" = "Kartes stili un slāņi";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Rādīt pa labi";
 "show_at_the_bottom" = "Rādīt apakšā";
 "enable_logging_warning_message" = "Uz laiku ieslēdziet šo opciju, lai reģistrētu un manuāli nosūtītu sīkākus žurnālus problēmu diagnostikai, izmantojot „Ziņot par kļūdu“ funkciju palīdzības lodziņā. Žurnāli var saturēt informāciju par atrašanās vietu.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "Ar automašīnu";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "Ar velosipēdu";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "Kājām";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Visi pārvietošanās veidi";
 "driving_options_title" = "Maršruta opcijas";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Izvairīties no prāmjiem";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Izvairīties no grūtām takām";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Izvairīties no kāpnēm";
 "avoid_motorways" = "Izvairīties no automaģistrālēm";
 "unable_to_calc_alert_title" = "Neizdevās aprēķināt maršrutu";
 "unable_to_calc_alert_subtitle" = "Maršrutu neatrada. Iespējams, maršruta iestatījumi ir pārāk ierobežojoši vai trūkst „OpenStreetMap“ datu. Mēģiniet mainīt iestatījumus un atkārtot.";
-"define_to_avoid_btn" = "Noteikt nevēlamos ceļus";
-"change_driving_options_btn" = "Maršruta izvēles ir ieslēgtas";
 "toll_road" = "Maksas ceļš";
 "unpaved_road" = "Neasfaltēts ceļš";
 "ferry_crossing" = "Prāmja pārceltuve";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "Maršruta plānošana neizdevās";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Ierašanās: %@";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Lejupielādēt un atjaunināt visas kartes gar iespējamo maršrutu, lai to aprēķinātu.";
 "editor_done_dialog_1" = "Jūs nomainījāt pasaules karti! Neturiet izmaiņas pie sevis, bet pastāstiet par tām saviem draugiem un rediģējiet kopā!";
@@ -823,7 +844,6 @@
 "please_note" = "Ievērojiet";
 "migration_download_error_dialog" = "Lejupielādes kļūda";
 "editor_add_select_category" = "Atlasiet kategoriju";
-"editor_add_select_category_popular_subtitle" = "Populāras";
 "editor_add_select_category_all_subtitle" = "Visas kategorijas";
 "whatsnew_editor_message_1" = "Pievienojiet kartei jaunas vietas un rediģējiet jau esošās uzreiz lietotnē.";
 "dialog_incorrect_feature_position" = "Mainīt atrašanās vietu";
@@ -844,7 +864,7 @@
 "location_services_disabled_on_device_2" = "2. Atlasiet „Privātums“";
 "location_services_disabled_on_device_3" = "3. Atlasiet atrašanās vietas pakalpojumus";
 "location_services_disabled_on_device_4" = "4. Ieslēdziet atrašanāš vietas noteikšanas pakalpojumus";
-"location_services_disabled_on_device_additional_message" = "Vai turpiniet izmantot „Organic Maps“ bez vietas";
+"location_services_disabled_on_device_additional_message" = "Vai turpiniet izmantot „Organic Maps“ bez atrašanās vietas noteikšanas";
 "placepage_call_button" = "Zvanīt";
 "placepage_bookmark_name_hint" = "Grāmatzīmes nosaukums";
 "placepage_delete_bookmark_button" = "Dzēst grāmatzīmi";
@@ -855,15 +875,13 @@
 /* iOS dialog for the case when recent track recording is on and the app comes back from background */
 "recent_track_background_dialog_title" = "Vai izslēgt pēdējā noietā vai nobrauktā maršuta ierakstīšanu?";
 "off_recent_track_background_button" = "Izslēgt";
-"recent_track_background_dialog_message" = "„Organic Maps“ fonā izmantos ierīces atrašanās vietas datus, lai reģistrētu pēdējo noieto vai nobraukto maršrutu.";
+"recent_track_background_dialog_message" = "„Organic Maps“ fonā izmanto ierīces atrašanās vietas datus, lai reģistrētu pēdējo noieto vai nobraukto maršrutu.";
 "general_settings" = "Pamata iestatījumi";
 
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "Lai parādītu satiksmes datus, lietotne ir jāatjaunina.";
 "log_file_size" = "Žurnāla datnes lielums: %@";
-"planning_route_remove_title" = "Velciet te, lai noņemtu";
 "placepage_replace_stop" = "Aizstāt Stop";
-"start_from_my_position" = "Sākt no";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Ierakstieties „OpenStreetMap“, lai automātiski augšupielādētu visus kartes rediģējumus. Uzziniet vairāk";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "Kļūda, ielādējot birkas. Mēģiniet vēlreiz.";
 "trip_start" = "Uz priekšu";
 "pick_destination" = "Galamērķis";
-"follow_my_position" = "Centrēt";
 "search_results" = "Meklēšanas rezultāti";
 "then_turn" = "Pēc tam";
 "redirect_route_alert" = "Vai vēlaties maršrutu izveidot no jauna?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "Metro navigācija šajā reģionā nav pieejama";
 "dialog_pedestrian_route_is_long_header" = "Metro maršruts nav atrasts";
 "dialog_pedestrian_route_is_long_message" = "Izvēlieties sākuma un beigu punktu tuvāk metro stacijai";
-"button_layer_isolines" = "Reljefa līnijas";
-"isolines_activation_error_dialog" = "Reljefa līniju parādīšanai nepieciešamas lejupielādēt šī reģiona karti";
-"isolines_location_error_dialog" = "Topogrāfiskais slānis šim reģionam nav pieejams";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "3D reljefs";
+"isolines_location_error_dialog" = "Atjauniniet šo reģionu, lai redzētu horizontāles";
 "elevation_profile_ascent" = "Kāpums";
 "elevation_profile_descent" = "Kritums";
 "elevation_profile_min_elevation" = "Zemākais punkts";
 "elevation_profile_max_elevation" = "Augstākais punkts";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Sāciet kustēties, lai redzētu augstuma profilu";
 "isolines_toast_zooms_1_10" = "Pietuviniet, lai izpētītu izolīnijas";
 "downloader_loading_ios" = "Lejupielādē";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Pēdojums ir tukšs – nav nekā saglabājama";
-"edit_track" = "Pēdojuma labošana";
-"elevation_profile_diff_level" = "Sarežģītības līmenis";
-"elevation_profile_diff_level_easy" = "Viegls";
-"elevation_profile_diff_level_moderate" = "Normāls";
-"elevation_profile_diff_level_hard" = "Sarežģīts";
 "downloader_updating_ios" = "Atjaunina";
 
 /* Autoupdate dialog on start */
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "mi";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "ft";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Sasniegts maksimālais starppunktu skaits";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Neizdevās saglabāt maršrutu kā trasi";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Pārvietojiet un tuviniet karti, lai novietotu krustiņu";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Apgriezt maršrutu";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Ierakstiet derīgu stāva numuru";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Stāvs (pirmais stāvs ir 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigēt";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Izvēlētais punkts";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Posma sākums";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Posma beigas";
+
+/* Track start point label. */
+"navigate_track_start" = "Pēdojuma sākums";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Pēdojuma beigas";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Šajā virzienā pēdojums vairs neturpinās. Izvēlieties citu punktu.";

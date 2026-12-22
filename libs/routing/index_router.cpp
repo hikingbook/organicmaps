@@ -25,6 +25,7 @@
 
 #include "routing_common/bicycle_model.hpp"
 #include "routing_common/car_model.hpp"
+#include "routing_common/num_mwm_tree.hpp"
 #include "routing_common/pedestrian_model.hpp"
 
 #include "indexer/classificator.hpp"
@@ -94,10 +95,9 @@ bool IsAlternativeEtaAcceptable(VehicleType vehicleType, double activeEtaSec, do
 
 // The route to follow is built with one strategy and its alternative with the other one. More
 // alternatives would need a list of strategies here and an adjust-cache per route in IndexRouter.
-EdgeEstimator::Strategy OtherStrategy(EdgeEstimator::Strategy strategy)
+RoadRoutingStrategy OtherStrategy(RoadRoutingStrategy strategy)
 {
-  return strategy == EdgeEstimator::Strategy::Normal ? EdgeEstimator::Strategy::DistanceBiased
-                                                     : EdgeEstimator::Strategy::Normal;
+  return strategy == RoadRoutingStrategy::Normal ? RoadRoutingStrategy::DistanceBiased : RoadRoutingStrategy::Normal;
 }
 
 // If user left the route within this range(meters), adjust the route. Else full rebuild.
@@ -167,10 +167,16 @@ void PushPassedSubroutes(Checkpoints const & checkpoints, std::vector<Route::Sub
 {
   for (size_t i = 0; i < checkpoints.GetPassedIdx(); ++i)
   {
-    subroutes.emplace_back(geometry::PointWithAltitude(checkpoints.GetPoint(i), geometry::kDefaultAltitudeMeters),
-                           geometry::PointWithAltitude(checkpoints.GetPoint(i + 1), geometry::kDefaultAltitudeMeters),
+    subroutes.emplace_back(geometry::PointWithAltitude(checkpoints.GetPoint(i), geometry::kInvalidAltitude),
+                           geometry::PointWithAltitude(checkpoints.GetPoint(i + 1), geometry::kInvalidAltitude),
                            0 /* beginSegmentIdx */, 0 /* endSegmentIdx */);
   }
+}
+
+geometry::PointWithAltitude WithProjectionAltitude(LatLonWithAltitude const & checkpoint,
+                                                   LatLonWithAltitude const & projection)
+{
+  return {mercator::FromLatLon(checkpoint.GetLatLon()), projection.GetRouteAltitude()};
 }
 
 bool GetLastRealOrPart(IndexGraphStarter const & starter, std::vector<Segment> const & route, Segment & real)
@@ -386,7 +392,7 @@ void IndexRouter::ClearState()
   m_lastAltRoute.reset();
   m_lastAltFakeEdges.reset();
   // A new route starts from the default variant again.
-  m_activeStrategy = EdgeEstimator::Strategy::Normal;
+  m_activeStrategy = RoadRoutingStrategy::Normal;
 }
 
 void IndexRouter::SwapAltRouteToActive()
@@ -457,7 +463,22 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
 
   try
   {
-    SCOPE_GUARD(featureRoadGraphClear, [this] { ClearRouteCalculationState(); });
+    m_requestRoutingOptions = delegate.GetRoutingOptions();
+    if (!m_requestRoutingOptions)
+      m_requestRoutingOptions = RoutingOptions::LoadFromSettings(m_vehicleType);
+    if (m_previousRoutingOptions != m_requestRoutingOptions->GetOptions())
+    {
+      m_lastRoute.reset();
+      m_lastFakeEdges.reset();
+      m_lastAltRoute.reset();
+      m_lastAltFakeEdges.reset();
+    }
+    m_previousRoutingOptions = m_requestRoutingOptions->GetOptions();
+    SCOPE_GUARD(featureRoadGraphClear, [this]
+    {
+      ClearRouteCalculationState();
+      m_requestRoutingOptions.reset();
+    });
 
     // Both the adjustment and the full build below keep the strategy of the route the user follows.
     // Guides edges are priced at max speed (see SetGuidesGraphParams), above the DistanceBiased cap,
@@ -503,7 +524,7 @@ RouterResultCode IndexRouter::CalculateRoute(Checkpoints const & checkpoints, m2
         auto savedLastFakeEdges = std::move(m_lastFakeEdges);
         SCOPE_GUARD(restoreActive, [&]
         {
-          m_estimator->SetStrategy(EdgeEstimator::Strategy::Normal);
+          m_estimator->SetStrategy(RoadRoutingStrategy::Normal);
           m_estimator->SetTransitAltFactors(1.0, 0.0);
           // Save the alternative route's adjust-cache.
           m_lastAltRoute = std::move(m_lastRoute);
@@ -796,6 +817,8 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
       }
     }
 
+    SetServiceEndings(startFakeEnding, &finishFakeEnding, *graph);
+
     uint32_t const fakeNumerationStart = starter ? starter->GetNumFakeSegments() + startIdx : startIdx;
     IndexGraphStarter subrouteStarter(startFakeEnding, finishFakeEnding, fakeNumerationStart,
                                       isStartSegmentStrictForward, *graph);
@@ -831,10 +854,14 @@ RouterResultCode IndexRouter::DoCalculateRoute(Checkpoints const & checkpoints, 
 
     segments.insert(segments.end(), subroute.begin(), subroute.end());
 
-    size_t subrouteSegmentsEnd = segments.size();
-    subroutes.emplace_back(subrouteStarter.GetStartJunction().ToPointWithAltitude(),
-                           subrouteStarter.GetFinishJunction().ToPointWithAltitude(), subrouteSegmentsBegin,
-                           subrouteSegmentsEnd);
+    size_t const subrouteSegmentsEnd = segments.size();
+    // The edges adjacent to the two synthetic endpoints carry the selected projections.
+    auto const routeStart = WithProjectionAltitude(subrouteStarter.GetStartJunction(),
+                                                   subrouteStarter.GetJunction(subroute[1], true /* front */));
+    auto const routeFinish =
+        WithProjectionAltitude(subrouteStarter.GetFinishJunction(),
+                               subrouteStarter.GetJunction(subroute[subroute.size() - 2], false /* front */));
+    subroutes.emplace_back(routeStart, routeFinish, subrouteSegmentsBegin, subrouteSegmentsEnd);
     subrouteSegmentsBegin = subrouteSegmentsEnd;
 
     // For every subroute except for the first one the last real segment is used as a next start segment.
@@ -1201,6 +1228,30 @@ RouterResultCode IndexRouter::CalculateSubrouteLeapsOnlyMode(Checkpoints const &
   return RouterResultCode::NoError;
 }
 
+void IndexRouter::SetServiceEndings(FakeEnding const & start, FakeEnding const * finish, WorldGraph & graph)
+{
+  // Only the car routing has the turn penalty, see EdgeEstimator::GetTurnPenaltyFactor().
+  if (m_vehicleType != VehicleType::Car)
+    return;
+
+  auto const getServiceEnding = [&graph](FakeEnding const * ending) -> std::optional<ms::LatLon>
+  {
+    if (!ending || ending->m_projections.empty())
+      return {};
+
+    // The projections are sorted by the distance to the ending.
+    auto const & segment = ending->m_projections.front().m_segment;
+    if (IndexGraphStarter::IsGuidesSegment(segment))
+      return {};
+
+    auto const type = graph.GetIndexGraph(segment.GetMwmId()).GetRoadGeometry(segment.GetFeatureId()).GetHighwayType();
+    if (!type || !IsServiceOrLivingStreet(*type))
+      return {};
+    return ending->m_originJunction.GetLatLon();
+  };
+  m_estimator->SetServiceEndings({getServiceEnding(&start), getServiceEnding(finish)});
+}
+
 RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::PointD const & startDirection,
                                           RouterDelegate const & delegate, Route & route)
 {
@@ -1227,18 +1278,25 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
   CHECK(!steps.empty(), ());
 
   FakeEnding dummy{};
-  IndexGraphStarter starter(MakeFakeEnding(startSegments, pointFrom, *graph), dummy, m_lastFakeEdges->GetNumFakeEdges(),
-                            bestSegmentIsAlmostCodirectional, *graph);
+  auto const startEnding = MakeFakeEnding(startSegments, pointFrom, *graph);
+  SetServiceEndings(startEnding, nullptr /* finish */, *graph);
+  IndexGraphStarter starter(startEnding, dummy, m_lastFakeEdges->GetNumFakeEdges(), bestSegmentIsAlmostCodirectional,
+                            *graph);
 
   starter.Append(*m_lastFakeEdges);
 
+  // The wave looks for a way to the previous route near the new start, and its edges have the transition
+  // penalties. So the previous route edges get them too, but only in the mwm of the start: the wave doesn't
+  // go far, and the edges of the other mwms would load their graphs.
+  NumMwmId const startMwmId = startSegments.front().GetMwmId();
   std::vector<SegmentEdge> prevEdges;
   CHECK_LESS_OR_EQUAL(rebuiltSubroute.GetEndSegmentIdx(), steps.size(), ());
   for (size_t i = rebuiltSubroute.GetBeginSegmentIdx(); i < rebuiltSubroute.GetEndSegmentIdx(); ++i)
   {
-    auto const & step = steps[i];
-    prevEdges.emplace_back(step.GetSegment(),
-                           starter.CalcSegmentWeight(step.GetSegment(), EdgeEstimator::Purpose::Weight));
+    auto const & segment = steps[i].GetSegment();
+    bool const withPenalties = i > rebuiltSubroute.GetBeginSegmentIdx() && segment.GetMwmId() == startMwmId;
+    prevEdges.emplace_back(segment, withPenalties ? starter.CalcRouteEdgeWeight(steps[i - 1].GetSegment(), segment)
+                                                  : starter.CalcSegmentWeight(segment, EdgeEstimator::Purpose::Weight));
   }
 
   using Visitor = JunctionVisitor<IndexGraphStarter>;
@@ -1268,8 +1326,9 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
   size_t subrouteOffset = result.m_path.size();
   // Append() above copied starter's finish ending from m_lastFakeEdges: it is the whole route's final
   // destination, which differs from this leg's finish while an intermediate checkpoint is pending.
-  subroutes.emplace_back(starter.GetStartJunction().ToPointWithAltitude(), rebuiltSubroute.GetFinish(),
-                         0 /* beginSegmentIdx */, subrouteOffset);
+  auto const & startProjection = starter.GetJunction(result.m_path[1], true /* front */);
+  subroutes.emplace_back(WithProjectionAltitude(starter.GetStartJunction(), startProjection),
+                         rebuiltSubroute.GetFinish(), 0 /* beginSegmentIdx */, subrouteOffset);
 
   for (size_t i = checkpoints.GetPassedIdx() + 1; i < lastSubroutes.size(); ++i)
   {
@@ -1298,12 +1357,15 @@ RouterResultCode IndexRouter::AdjustRoute(Checkpoints const & checkpoints, m2::P
 
 std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph()
 {
-  // Use saved routing options for all types (car, bicycle, pedestrian).
-  RoutingOptions const routingOptions = RoutingOptions::LoadCarOptionsFromSettings();
+  auto graphAvoids =
+      m_requestRoutingOptions ? *m_requestRoutingOptions : RoutingOptions::LoadFromSettings(m_vehicleType);
   /// @DebugNote
-  // Add avoid roads here for debug purpose.
-  // routingOptions.Add(RoutingOptions::Road::Motorway);
-  LOG(LINFO, ("Avoid next roads:", routingOptions));
+  // graphAvoids.Add(RoutingOptions::Motorway);
+
+  // The walking setting covers both grades, which stay distinct on road segments for warnings.
+  if (graphAvoids.Has(RoutingOptions::DifficultTrail))
+    graphAvoids.Add(RoutingOptions::ExpertTrail);
+  LOG(LINFO, ("Avoid next roads:", graphAvoids));
 
   auto crossMwmGraph = std::make_unique<CrossMwmGraph>(
       m_numMwmIds, m_numMwmTree, m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType,
@@ -1311,14 +1373,14 @@ std::unique_ptr<WorldGraph> IndexRouter::MakeWorldGraph()
 
   auto indexGraphLoader = IndexGraphLoader::Create(
       m_vehicleType == VehicleType::Transit ? VehicleType::Pedestrian : m_vehicleType, m_loadAltitudes,
-      m_vehicleModelFactory, m_estimator, m_dataSource, routingOptions, m_currentTimeGetter);
+      m_vehicleModelFactory, m_estimator, m_dataSource, graphAvoids, m_currentTimeGetter);
 
   if (m_vehicleType != VehicleType::Transit)
   {
     auto graph =
         std::make_unique<SingleVehicleWorldGraph>(std::move(crossMwmGraph), std::move(indexGraphLoader), m_estimator,
                                                   MwmHierarchyHandler(m_numMwmIds, m_countryParentNameGetterFn));
-    graph->SetRoutingOptions(routingOptions);
+    graph->SetRoutingOptions(graphAvoids);
     return graph;
   }
 
@@ -1566,8 +1628,7 @@ bool IndexRouter::PointsOnEdgesSnapping::FindBestEdges(m2::PointD const & checkp
   // should contain all roads independently of routing options to prevent crossing roads
   // which are switched off in RoutingOptions.
   // Then in |IsDeadEndCached(..., true /* useRoutingOptions */, ...)| below we ignore
-  // candidates if it's a dead end taking into acount routing options. We ignore candidates as well
-  // if they don't match RoutingOptions.
+  // candidates that become dead ends with the routing options applied.
   auto const isGood = [&](EdgeProjectionT const & edgeProj)
   {
     auto const segment = GetSegmentByEdge(edgeProj.first);
@@ -1868,9 +1929,30 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
   size_t const segsCount = segments.size();
   RouteJunctions junctions;
   junctions.reserve(segsCount + 1);
+  geometry::Altitudes routeAltitudes;
+  routeAltitudes.reserve(segsCount + 1);
 
   for (size_t i = 0; i <= segsCount; ++i)
-    junctions.emplace_back(starter.GetRouteJunction(segments, i).ToPointWithAltitude());
+  {
+    auto const & junction = starter.GetRouteJunction(segments, i);
+    junctions.push_back(junction.ToPointWithAltitude());
+    routeAltitudes.push_back(junction.GetRouteAltitude());
+  }
+
+  // The graph's endpoint altitudes average its snap candidates. Only the selected projection
+  // supplies the height of an endpoint in the finished route, including its duplicated junctions.
+  for (auto const & subroute : route.GetSubroutes())
+  {
+    if (subroute.GetSize() == 0)
+      continue;
+    auto const begin = subroute.GetBeginSegmentIdx();
+    auto const end = subroute.GetEndSegmentIdx();
+    ASSERT_GREATER_OR_EQUAL(subroute.GetSize(), 2, (begin, end));
+    ASSERT_LESS_OR_EQUAL(end, segsCount, (begin, end));
+    routeAltitudes[begin] = routeAltitudes[begin + 1] = subroute.GetStart().GetAltitude();
+    routeAltitudes[end - 1] = subroute.GetFinish().GetAltitude();
+  }
+  routeAltitudes.back() = route.GetSubroutes().back().GetFinish().GetAltitude();
 
   IndexRoadGraph roadGraph(starter, segments, junctions, m_dataSource);
   starter.GetGraph().SetMode(WorldGraphMode::NoLeaps);
@@ -1889,7 +1971,7 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
   }
 
   m_directionsEngine->SetVehicleType(m_vehicleType);
-  ReconstructRoute(*m_directionsEngine, roadGraph, cancellable, junctions, times, route);
+  ReconstructRoute(*m_directionsEngine, roadGraph, cancellable, junctions, routeAltitudes, times, route);
 
   if (cancellable.IsCancelled())
     return RouterResultCode::Cancelled;
@@ -1907,24 +1989,11 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
 #ifdef DEBUG
   if (!m_guides.IsActive())
   {
-    auto const isPassThroughAllowed = [&worldGraph](Segment const & s)
-    { return worldGraph.IsPassThroughAllowed(s.GetMwmId(), s.GetFeatureId()); };
-
     auto const & rSegments = route.GetRouteSegments();
     ASSERT_EQUAL(segsCount, rSegments.size(), ());
     for (size_t i = 0; i < segsCount; ++i)
-    {
       if (segments[i].IsRealSegment())
-      {
         ASSERT_EQUAL(segments[i], rSegments[i].GetSegment(), ());
-
-        if (i > 0 && segments[i - 1].IsRealSegment() &&
-            isPassThroughAllowed(segments[i - 1]) != isPassThroughAllowed(segments[i]))
-        {
-          LOG(LDEBUG, ("Change pass-through point:", mercator::ToLatLon(rSegments[i - 1].GetJunction().GetPoint())));
-        }
-      }
-    }
   }
 #endif
 
@@ -1962,6 +2031,11 @@ RouterResultCode IndexRouter::RedressRoute(std::vector<Segment> const & segments
   route.SetMwmsPartlyProhibitedForSpeedCams(std::move(speedCamProhibited));
 
   route.SetWarnings(CollectRouteWarnings(segments, junctions, m_dataSource));
+  if (m_vehicleType != VehicleType::Transit)
+  {
+    ASSERT(m_requestRoutingOptions, ());
+    route.SetRoadRoutingPreferences({m_vehicleType, *m_requestRoutingOptions, m_estimator->GetStrategy()});
+  }
 
   return RouterResultCode::NoError;
 }
@@ -1986,13 +2060,7 @@ bool IndexRouter::AreMwmsNear(IndexGraphStarter const & starter) const
   for (auto const startMwmId : startMwmIds)
   {
     m2::RectD const & rect = m_countryRectFn(m_numMwmIds->GetFile(startMwmId).GetName());
-    bool found = false;
-    m_numMwmTree->ForEachInRect(rect, [&finishMwmIds, &found](NumMwmId id)
-    {
-      if (!found && finishMwmIds.count(id) > 0)
-        found = true;
-    });
-    if (found)
+    if (ForAnyNumMwmInRect(*m_numMwmTree, rect, [&finishMwmIds](NumMwmId id) { return finishMwmIds.contains(id); }))
       return true;
   }
 

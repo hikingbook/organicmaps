@@ -5,15 +5,27 @@ import androidx.annotation.IntRange;
 import androidx.annotation.MainThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.util.Pair;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
+import app.organicmaps.sdk.bookmarks.data.BookmarkManager;
+import app.organicmaps.sdk.bookmarks.data.DataChangedListener;
 import app.organicmaps.sdk.bookmarks.data.MapObject;
 import app.organicmaps.sdk.location.LocationHelper;
+import app.organicmaps.sdk.util.Assert;
 import app.organicmaps.sdk.util.concurrency.UiThread;
 import app.organicmaps.sdk.util.log.Logger;
 import org.chromium.base.ObserverList;
 
+/**
+ * Main-thread, process-wide route planning and navigation coordinator.
+ * Obtain it through {@link #get} after SDK initialization. Attach one {@link Container} for host UI callbacks,
+ * call {@link #restore} when that host becomes active, and detach it when the host stops. The controller
+ * retains route state across activity recreation; it does not provide the host foreground service or UI.
+ * Detailed route building requires all relevant region maps. Missing-map errors are reported to the container.
+ * Wait for {@link app.organicmaps.sdk.MapsReadiness} before preparing, editing, building or restoring a route.
+ */
 @androidx.annotation.UiThread
 public class RoutingController
 {
@@ -26,6 +38,9 @@ public class RoutingController
     NAVIGATION
   }
 
+  /**
+   * Current asynchronous build state; a selected profile or endpoints alone do not imply a usable route.
+   */
   public enum BuildState
   {
     NONE,
@@ -52,13 +67,29 @@ public class RoutingController
     }
   }
 
+  /**
+   * UI callbacks for the single attached routing host. All callbacks run on the main thread.
+   * Hosts that display route planning implement {@link #showRoutePlan}; route builds run independently of the UI.
+   * Other default methods do nothing, allowing a host to implement only the controls it displays.
+   */
   public interface Container
   {
-    default void showRoutePlan(boolean show, @Nullable Runnable completionListener) {}
+    /**
+     * Shows or hides planning UI. Route building does not wait for the UI to be ready.
+     *
+     * @param show whether planning UI should be shown
+     */
+    default void showRoutePlan(boolean show) {}
     default void showNavigation(boolean show) {}
     default void updateMenu() {}
     default void onNavigationCancelled() {}
     default void onNavigationStarted() {}
+    /**
+     * A track Start was accepted, but navigation begins only after the core refreshes the approach to the track,
+     * possibly once this host has stopped. A host that owns a foreground service should start it now.
+     * If the Start is dropped instead, {@link NavigationStateListener}s are told navigation is inactive.
+     */
+    default void onNavigationStartPending() {}
     default void onPlanningCancelled() {}
     default void onPlanningStarted() {}
     default void onAddedStop() {}
@@ -73,8 +104,12 @@ public class RoutingController
     default void onDrivingOptionsBuildError() {}
 
     /**
-     * @param progress progress to be displayed.
-     * */
+     * Reports build progress. A final progress update may arrive after a build result; read
+     * {@link RoutingController#getBuildState} to decide whether the route is ready.
+     *
+     * @param progress completion percentage
+     * @param router profile associated with the controller's current build
+     */
     default void updateBuildProgress(@IntRange(from = 0, to = 100) int progress, Router router) {}
     default void onStartRouteBuilding() {}
   }
@@ -82,7 +117,8 @@ public class RoutingController
   /**
    * Process-scoped observer of navigation start/stop, independent of the UI {@link Container}. Fires
    * on every transition into or out of {@link State#NAVIGATION}, whatever the trigger -- phone UI,
-   * Android Auto, notification stop, or route finished.
+   * Android Auto, notification stop, or route finished, and with the UI host detached. Also reports
+   * {@code false} when a pending track Start is dropped, see {@link Container#onNavigationStartPending}.
    */
   public interface NavigationStateListener
   {
@@ -93,6 +129,9 @@ public class RoutingController
 
   @Nullable
   private Container mContainer;
+  // The SDK initializes the controller on the same call stack right before it publishes maps readiness.
+  private boolean mInitialized;
+  private LocationHelper mLocationHelper;
 
   @NonNull
   private final ObserverList<NavigationStateListener> mNavigationStateListeners = new ObserverList<>();
@@ -108,6 +147,10 @@ public class RoutingController
   private int mLastBuildProgress;
   private Router mLastRouterType;
   private boolean mPendingOptionsRebuild;
+  // Start was accepted for a track preview whose approach the core is refreshing.
+  private boolean mTrackStartPending;
+  // Navigation started while no host could present it; restore() hands it over.
+  private boolean mNavigationStartUnpresented;
   private boolean mHasContainerSavedState;
   private boolean mContainsCachedResult;
   private int mLastResultCode;
@@ -118,8 +161,6 @@ public class RoutingController
   private TransitRouteInfo mCachedTransitRouteInfo;
 
   private boolean mRouteSaved;
-  private int mInvalidRoutePointsTransactionId;
-  private int mRemovingIntermediatePointsTransactionId;
 
   @SuppressWarnings("FieldCanBeLocal")
   private final RoutingListener mRoutingListener = new RoutingListener() {
@@ -132,25 +173,32 @@ public class RoutingController
       mLastMissingMaps = missingMaps;
       mContainsCachedResult = true;
 
-      if (mLastResultCode == ResultCodes.NO_ERROR || resultCode == ResultCodes.NEED_MORE_MAPS)
-      {
+      final boolean built = mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS;
+      if (built)
         onBuiltRoute();
-      }
-      else if (mLastResultCode == ResultCodes.HAS_WARNINGS)
-      {
-        onBuiltRoute();
-        if (mContainer != null)
-          mContainer.onDrivingOptionsWarning();
-      }
+
+      // The core follows a track once a pending Start's approach is ready. Navigation observers must see it even
+      // while the host is stopped; the host presents it in restore().
+      if (built && isPlanning() && isFollowingTrack() && isRoutingFollowing())
+        enterNavigation();
+      else
+        dropPendingTrackStart();
 
       processRoutingEvent();
     }
   };
 
+  @VisibleForTesting
+  @Nullable
+  RoutingInfo fetchRouteFollowingInfo()
+  {
+    return Framework.nativeGetRouteFollowingInfo();
+  }
+
   private void onBuiltRoute()
   {
-    mCachedRoutingInfo = Framework.nativeGetRouteFollowingInfo();
-    if (mLastRouterType == Router.Transit)
+    mCachedRoutingInfo = fetchRouteFollowingInfo();
+    if (isTransitType())
       mCachedTransitRouteInfo = Framework.nativeGetTransitRouteInfo();
     setBuildState(BuildState.BUILT);
     mLastBuildProgress = 100;
@@ -164,15 +212,28 @@ public class RoutingController
     updateProgress();
   };
 
-  private final RoutingLoadPointsListener mRoutingLoadPointsListener = success ->
+  // Bookmark changes are published from inside Core's edit session; teardown must wait for it to finish.
+  private final DataChangedListener mBookmarksListener = () -> UiThread.runLater(this::cancelIfFollowedTrackDeleted);
+
+  // Deleting the source track ends its route: the preview, a pending Start and navigation alike.
+  private void cancelIfFollowedTrackDeleted()
   {
-    if (success)
-      prepare(getStartPoint(), getEndPoint());
-  };
+    if (mState == State.NONE)
+      return;
+    final FollowedTrackInfo track = getFollowedTrackInfo();
+    if (track != null && !BookmarkManager.INSTANCE.hasTrack(track.getTrackId()))
+      cancel();
+  }
 
   public static RoutingController get()
   {
     return sInstance;
+  }
+
+  private void checkMapsReady()
+  {
+    if (!mInitialized)
+      throw new IllegalStateException("Wait for SDK maps to load before issuing routing commands");
   }
 
   private void processRoutingEvent()
@@ -182,11 +243,10 @@ public class RoutingController
 
     mContainsCachedResult = false;
 
-    if (isDrivingOptionsBuildError())
-      mContainer.onDrivingOptionsWarning();
-
     if (mLastResultCode == ResultCodes.NO_ERROR || mLastResultCode == ResultCodes.HAS_WARNINGS)
     {
+      if (mLastResultCode == ResultCodes.HAS_WARNINGS)
+        mContainer.onDrivingOptionsWarning();
       updatePlan();
       return;
     }
@@ -198,7 +258,8 @@ public class RoutingController
       return;
     }
 
-    if (mLastResultCode != ResultCodes.NEED_MORE_MAPS)
+    // NEED_MORE_MAPS comes after a found route when the missing maps may give a better one, or instead of it.
+    if (mLastResultCode != ResultCodes.NEED_MORE_MAPS || !isBuilt())
     {
       setBuildState(BuildState.ERROR);
       mLastBuildProgress = 0;
@@ -213,7 +274,7 @@ public class RoutingController
 
   private boolean isDrivingOptionsBuildError()
   {
-    return mLastResultCode != ResultCodes.NEED_MORE_MAPS && RoutingOptions.hasAnyOptions() && !isRulerRouterType();
+    return mLastResultCode != ResultCodes.NEED_MORE_MAPS && RoutingOptions.hasAnyOptions(mLastRouterType);
   }
 
   private void setState(State newState)
@@ -224,15 +285,31 @@ public class RoutingController
     final boolean isNavigating = mState == State.NAVIGATION;
 
     if (isNavigating != wasNavigating)
-    {
-      for (final NavigationStateListener listener : mNavigationStateListeners)
-        listener.onNavigationStateChanged(isNavigating);
-    }
+      notifyNavigationState(isNavigating);
 
     if (mContainer != null)
       mContainer.updateMenu();
   }
 
+  private void notifyNavigationState(boolean active)
+  {
+    for (final NavigationStateListener listener : mNavigationStateListeners)
+      listener.onNavigationStateChanged(active);
+  }
+
+  // The host may have started its navigation service for this Start.
+  private void dropPendingTrackStart()
+  {
+    if (!mTrackStartPending)
+      return;
+    mTrackStartPending = false;
+    notifyNavigationState(false);
+  }
+
+  /**
+   * Registers a process-wide navigation observer, independent of the attached UI container.
+   * Registration does not replay current state; read {@link #isNavigating} if an initial value is needed.
+   */
   public void addNavigationStateListener(@NonNull NavigationStateListener listener)
   {
     mNavigationStateListeners.addObserver(listener);
@@ -248,9 +325,13 @@ public class RoutingController
     Logger.d(TAG, "[B] State: " + mState + ", BuildState: " + mBuildState + " -> " + newState);
     mBuildState = newState;
 
-    final MapObject startPoint = getStartPoint();
-    if (mBuildState == BuildState.BUILT && (startPoint == null || !startPoint.isMyPosition()))
-      Framework.nativeDisableFollowing();
+    // Track previews have no route marks; disabling following would prevent Start.
+    if (mBuildState == BuildState.BUILT && !isFollowingTrack())
+    {
+      final MapObject startPoint = getStartPoint();
+      if (startPoint == null || !startPoint.isMyPosition())
+        Framework.nativeDisableFollowing();
+    }
 
     if (mContainer != null)
       mContainer.updateMenu();
@@ -259,37 +340,31 @@ public class RoutingController
   private void updateProgress()
   {
     if (mContainer != null)
-      mContainer.updateBuildProgress(mLastBuildProgress, mLastRouterType);
+      mContainer.updateBuildProgress(mLastBuildProgress, getLastRouterType());
   }
 
   private void showRoutePlan()
   {
-    showRoutePlan(null, null);
-  }
-
-  private void showRoutePlan(final @Nullable MapObject startPoint, final @Nullable MapObject endPoint)
-  {
     if (mContainer != null)
-    {
-      mContainer.showRoutePlan(true, () -> {
-        if (startPoint == null || endPoint == null)
-          updatePlan();
-        else
-          build();
-      });
-    }
+      mContainer.showRoutePlan(true);
   }
 
+  /**
+   * Replaces the single UI container. Call {@link #restore} to replay its current state after attachment.
+   */
   public void attach(@NonNull Container container)
   {
     mContainer = container;
   }
 
+  /**
+   * Reads the installed profile and registers routing callbacks after native routing initialization.
+   * Called automatically before the SDK publishes maps readiness.
+   */
   public void initialize(@NonNull LocationHelper locationHelper)
   {
-    mLastRouterType = Router.getLastUsed();
-    mInvalidRoutePointsTransactionId = Framework.nativeInvalidRoutePointsTransactionId();
-    mRemovingIntermediatePointsTransactionId = mInvalidRoutePointsTransactionId;
+    mLocationHelper = locationHelper;
+    mLastRouterType = Router.get();
 
     Framework.nativeSetRoutingListener(mRoutingListener);
     Framework.nativeSetRouteProgressListener(mRoutingProgressListener);
@@ -297,39 +372,88 @@ public class RoutingController
       if (recommendation == RouteRecommendationType.RebuildAfterPointsLoading)
         setStartPoint(locationHelper.getMyPosition());
     }));
-    Framework.nativeSetRoutingLoadPointsListener(mRoutingLoadPointsListener);
+    Framework.nativeSetTrackEntryTapListener(() -> UiThread.run(this::onCoreStartedTrackBuild));
+    BookmarkManager.INSTANCE.addCategoriesUpdatesListener(mBookmarksListener);
+    mInitialized = true;
   }
 
-  public void detach()
+  /**
+   * Releases the calling UI container without cancelling routing. A stale host's lifecycle callback
+   * may arrive after a newer host attaches, so only the attached container may release itself.
+   */
+  public void detach(@NonNull Container container)
   {
-    mContainer = null;
+    if (mContainer == container)
+      mContainer = null;
   }
 
+  /**
+   * Replays planning, navigation, build progress, and any deferred result to the attached container,
+   * including a navigation start that happened while no host could present it.
+   * Call after attaching a resumed host; this also clears the saved-UI-state flag.
+   */
   @MainThread
   public void restore()
   {
+    final Container container = mContainer;
     mHasContainerSavedState = false;
-    if (isPlanning())
-      showRoutePlan();
+    if (container == null)
+      return;
 
-    if (mContainer != null)
+    if (!isNavigating())
+      mNavigationStartUnpresented = false;
+    final boolean presentStart = mNavigationStartUnpresented;
+    // Presentation callbacks can replace this host; its successor must restore its own UI and result.
+    if (isPlanning() || presentStart)
     {
-      mContainer.showNavigation(isNavigating());
-      mContainer.updateMenu();
-      updateProgress();
+      container.showRoutePlan(isPlanning());
+      if (mContainer != container)
+        return;
     }
-    processRoutingEvent();
+    container.showNavigation(isNavigating());
+    if (mContainer != container)
+      return;
+    if (presentStart)
+    {
+      mNavigationStartUnpresented = false;
+      container.onNavigationStarted();
+      if (mContainer != container)
+        return;
+    }
+    container.updateMenu();
+    if (mContainer != container)
+      return;
+    updateProgress();
+    if (mContainer == container)
+      processRoutingEvent();
   }
 
-  public void onSaveState()
+  /**
+   * Defers UI results while the calling host has saved its state; {@link #restore} resumes processing.
+   * A stale host's lifecycle callback must not defer results for a newer attached host.
+   */
+  public void onSaveState(@NonNull Container container)
   {
-    mHasContainerSavedState = true;
+    if (mContainer == container)
+      mHasContainerSavedState = true;
   }
 
-  private void build()
+  @VisibleForTesting
+  RoutingListener getRoutingListenerForTesting()
   {
-    Framework.nativeRemoveRoute();
+    return mRoutingListener;
+  }
 
+  @VisibleForTesting
+  void markInitializedForTesting()
+  {
+    mInitialized = true;
+  }
+
+  @VisibleForTesting
+  void build()
+  {
+    mContainsCachedResult = false;
     Logger.d(TAG, "build");
     mLastBuildProgress = 0;
     mRouteSaved = false;
@@ -345,9 +469,15 @@ public class RoutingController
     Framework.nativeBuildRoute();
   }
 
+  /**
+   * Restores saved route points synchronously and starts an asynchronous build when restoration succeeds.
+   */
   public void restoreRoute()
   {
-    Framework.nativeLoadRoutePoints();
+    checkMapsReady();
+    // Recovery preserves the user's last-used router.
+    if (Framework.nativeLoadRoutePoints())
+      rebuildLastRoute();
   }
 
   public boolean hasSavedRoute()
@@ -355,12 +485,21 @@ public class RoutingController
     return Framework.nativeHasSavedRoutePoints();
   }
 
+  /**
+   * Persists usable planned or navigating route points for process-restart restoration.
+   */
   public void saveRoute()
   {
     if (isNavigating() || (isPlanning() && isBuilt()))
       Framework.nativeSaveRoutePoints();
+    else if (isPlanning())
+      // A restart must not bring back an earlier route of this planning.
+      Framework.nativeDeleteSavedRoutePoints();
   }
 
+  /**
+   * Deletes persisted route points without cancelling the current in-memory route.
+   */
   public void deleteSavedRoute()
   {
     Framework.nativeDeleteSavedRoutePoints();
@@ -371,6 +510,9 @@ public class RoutingController
     return mRouteSaved;
   }
 
+  /**
+   * Marks the current route as saved by the host; this does not persist route points.
+   */
   public void setRouteSaved()
   {
     mRouteSaved = true;
@@ -384,6 +526,7 @@ public class RoutingController
    */
   public boolean optimizeRoutePoints()
   {
+    checkMapsReady();
     return Framework.nativeOptimizeRoutePoints();
   }
 
@@ -415,15 +558,29 @@ public class RoutingController
       rebuildLastRoute();
   }
 
+  /**
+   * Returns to planning and rebuilds the existing native itinerary with the selected profile and settings.
+   * Does nothing for a followed track: road-route settings and stale actions cannot replace its captured entry.
+   */
   public void rebuildLastRoute()
   {
-    setState(State.NONE);
+    checkMapsReady();
+    if (isFollowingTrack())
+      return;
+    mContainsCachedResult = false;
+    setState(State.PREPARE);
     setBuildState(BuildState.NONE);
-    prepare(getStartPoint(), getEndPoint());
+    startPlanning(getStartPoint(), getEndPoint());
   }
 
+  /**
+   * Starts a new route plan and selects a suggested profile for the endpoints.
+   * @param startPoint origin, or {@code null} to leave it unresolved
+   * @param endPoint destination, or {@code null} to leave it unresolved
+   */
   public void prepare(@Nullable MapObject startPoint, @Nullable MapObject endPoint)
   {
+    checkMapsReady();
     Logger.d(TAG, "prepare (" + (endPoint == null ? "route)" : "p2p)"));
     initLastRouteType(startPoint, endPoint);
     prepare(startPoint, endPoint, mLastRouterType);
@@ -435,9 +592,20 @@ public class RoutingController
       mLastRouterType = Router.getBest(startPoint.getLat(), startPoint.getLon(), endPoint.getLat(), endPoint.getLon());
   }
 
+  /**
+   * Replaces the current route plan and starts an asynchronous build when both endpoints are available.
+   * @param startPoint origin, or {@code null} to leave it unresolved
+   * @param endPoint destination, or {@code null} to leave it unresolved
+   * @param routerType requested route profile
+   */
   public void prepare(final @Nullable MapObject startPoint, final @Nullable MapObject endPoint, Router routerType)
   {
-    cancel();
+    checkMapsReady();
+    if (!cancel())
+    {
+      Framework.nativeRemoveRoutePoints();
+      Framework.nativeDeleteSavedRoutePoints();
+    }
     setState(State.PREPARE);
 
     mLastRouterType = routerType;
@@ -449,25 +617,212 @@ public class RoutingController
     startPlanning(startPoint, endPoint);
   }
 
+  /**
+   * Starts following a successfully built planned route; otherwise does nothing.
+   * A track approach refresh keeps the plan open until the core enters following.
+   * Requires a created map engine ({@link app.organicmaps.sdk.Map#isEngineCreated()}). The host supplies location
+   * updates and any foreground-service lifecycle required for navigation.
+   */
   public void start()
   {
+    // Phone and car actions can outlive the built route they were created for.
+    if (!isPlanning() || !isBuilt())
+      return;
     Logger.d(TAG, "start");
+    final boolean followsTrack = isFollowingTrack();
+    if (followsTrack)
+    {
+      if (!startFollowedTrack())
+        return;
+      if (!isRoutingFollowing())
+      {
+        mTrackStartPending = true;
+        onCoreStartedTrackBuild();
+        if (mContainer != null)
+          mContainer.onNavigationStartPending();
+        return;
+      }
+    }
 
+    enterNavigation();
+    if (!followsTrack)
+      Framework.nativeFollowRoute();
+  }
+
+  @VisibleForTesting
+  boolean startFollowedTrack()
+  {
+    return Framework.nativeStartFollowedTrack();
+  }
+
+  @VisibleForTesting
+  boolean isRoutingFollowing()
+  {
+    return Framework.nativeIsRoutingFollowing();
+  }
+
+  private void enterNavigation()
+  {
+    mTrackStartPending = false;
+    prepareNavigation();
+    setState(State.NAVIGATION);
+
+    // A stopped host cannot change its UI; restore() presents the start instead.
+    mNavigationStartUnpresented = mContainer == null || mHasContainerSavedState;
+    if (mNavigationStartUnpresented)
+      return;
+    cancelPlanning(false);
+    startNavigation();
+  }
+
+  @VisibleForTesting
+  void prepareNavigation()
+  {
     // This saving is needed just for situation when the user starts navigation
     // and then app crashes. So, the previous route will be restored on the next app launch.
     saveRoute();
 
     // Clear stale elevation preview marker.
     Framework.nativeRouteRemoveElevationActivePoint();
-    setState(State.NAVIGATION);
-
-    cancelPlanning(false);
-    startNavigation();
-
-    Framework.nativeFollowRoute();
   }
+
+  /**
+   * Captures the selected track section and opens planning. The core reports its asynchronous
+   * preview build through the normal routing listener. Navigation begins through {@link #start}.
+   *
+   * @return anything but {@link FollowTrackResult#Ok} leaves the previous session, if any,
+   *         untouched.
+   */
+  @NonNull
+  public FollowTrackResult navigateTrack(long trackId)
+  {
+    checkMapsReady();
+    Logger.d(TAG, "navigateTrack: " + trackId);
+    // The core validates the track before tearing anything down, so it goes first: a refusal
+    // leaves the previous session fully usable.
+    final FollowTrackResult result = FollowTrackResult.valueOf(Framework.nativeNavigateTrack(trackId));
+    if (result != FollowTrackResult.Ok)
+      return result;
+    // The core has already closed the previous session as part of NavigateTrack; cancel() here
+    // would close the just-started build with it (nativeCloseRouting), so only the Java-side
+    // session state is reset.
+    resetPoiPickState();
+    if (isPlanning() || isNavigating())
+      Framework.nativeRouteRemoveElevationActivePoint();
+    if (isNavigating())
+    {
+      // Leave NAVIGATION before the teardown, like cancel(): onNavigationCancelled() re-syncs the app theme and
+      // the map style from isNavigating().
+      setState(State.PREPARE);
+      cancelNavigation(true);
+    }
+    enterTrackFollowPlanning();
+    return result;
+  }
+
+  /**
+   * Reverses a completed preview at the selected location. A closed trailhead switches chart endpoints.
+   * Requires {@link #isFollowingTrack()}.
+   * Returns {@link FollowTrackResult#Busy} while building or navigating.
+   */
+  @NonNull
+  public FollowTrackResult reverseFollowedTrack()
+  {
+    final FollowTrackResult result = FollowTrackResult.valueOf(Framework.nativeReverseFollowedTrack());
+    if (result == FollowTrackResult.Ok)
+      onCoreStartedTrackBuild();
+    return result;
+  }
+
+  public boolean isFollowingTrack()
+  {
+    return Framework.nativeIsFollowingTrack();
+  }
+
+  /**
+   * Switches the profile a followed track is navigated with; requires {@link #isFollowingTrack()}. Only
+   * {@link Router#Vehicle}, {@link Router#Bicycle} and {@link Router#Pedestrian} are supported. The core validates
+   * before teardown and keeps the choice in this preview. A preview build in flight is replaced.
+   *
+   * @return anything but {@link FollowTrackResult#Ok} leaves the current session untouched, e.g.
+   *         {@link FollowTrackResult#Busy} for a pending Start. A request for the active profile is ignored and
+   *         reports {@code Ok}.
+   */
+  @NonNull
+  public FollowTrackResult setFollowTrackProfile(@NonNull Router router)
+  {
+    Assert.debug(isFollowingTrack(), "Switching the follow profile without a followed track");
+    if (router == Router.getRender())
+      return FollowTrackResult.Ok;
+    Logger.d(TAG, "setFollowTrackProfile: " + router);
+    final FollowTrackResult result = FollowTrackResult.valueOf(Framework.nativeSetFollowTrackProfile(router.getType()));
+    if (result == FollowTrackResult.Ok)
+      onCoreStartedTrackBuild();
+    return result;
+  }
+
+  /**
+   * Rebuilds from a finite distance along the full track, preserving profile and viewport.
+   * Keeps the chosen direction unless only the opposite side of the entry has geometry.
+   * Requires {@link #isFollowingTrack()}. Refusals leave the preview and selection unchanged.
+   */
+  @NonNull
+  public FollowTrackResult updateFollowedTrackEntryAt(double distanceMeters)
+  {
+    final FollowTrackResult result =
+        FollowTrackResult.valueOf(Framework.nativeUpdateFollowedTrackEntryAt(distanceMeters));
+    if (result == FollowTrackResult.Ok)
+      onCoreStartedTrackBuild();
+    return result;
+  }
+
+  /**
+   * A snapshot of the followed track, or {@code null} when no track is being followed. Later edits of the track don't
+   * change it. Deleting the track ends the route once the bookmark change is applied, so resolving the snapshot
+   * through the bookmark manager still needs an existence check.
+   */
+  @Nullable
+  public FollowedTrackInfo getFollowedTrackInfo()
+  {
+    return Framework.nativeGetFollowedTrackInfo();
+  }
+
+  // Mirror a core-started track build; its result uses the standard routing listener.
+  private void onCoreStartedTrackBuild()
+  {
+    resetForTrackBuild();
+    updatePlan();
+  }
+
+  private void resetForTrackBuild()
+  {
+    mContainsCachedResult = false;
+    mCachedRoutingInfo = null;
+    mCachedTransitRouteInfo = null;
+    mLastBuildProgress = 0;
+    mRouteSaved = false;
+    setBuildState(BuildState.BUILDING);
+    if (mContainer != null)
+      mContainer.onStartRouteBuilding();
+  }
+
+  // A followed track has no route marks (the track defines the route), so planning starts
+  // point-less and the planning panel shows fixed rows for the followed track instead.
+  private void enterTrackFollowPlanning()
+  {
+    setState(State.PREPARE);
+    // startPlanning() publishes the initial progress once the plan is shown.
+    resetForTrackBuild();
+    startPlanning(null, null);
+  }
+
+  /**
+   * Commits a place to a previously armed point replacement, then rebuilds the route.
+   * @throws IllegalStateException if no replacement was requested
+   */
   public void replaceStop(@NonNull MapObject mapObject)
   {
+    checkMapsReady();
     final PendingPoiPick pick = requirePendingPoiPick();
     if (!pick.isReplacement())
       throw new IllegalStateException("A route point replacement was not requested");
@@ -475,8 +830,12 @@ public class RoutingController
     finalizeStopChange();
   }
 
+  /**
+   * Adds an intermediate stop and rebuilds. Reports the native point limit through the container if rejected.
+   */
   public void addStop(@NonNull MapObject mapObject)
   {
+    checkMapsReady();
     if (!addRoutePoint(RouteMarkType.Intermediate, mapObject))
     {
       if (mContainer != null)
@@ -502,9 +861,13 @@ public class RoutingController
     finalizeStopChange();
   }
 
-  // With no pick armed the mode is SET, which is the plain place page path: insert an intermediate point.
+  /**
+   * Commits a selected place according to the currently armed add, replace, or append operation.
+   * With no pick armed, the mode is SET and a plain place-page selection inserts an intermediate point.
+   */
   public void commitStopPick(@NonNull MapObject mapObject)
   {
+    checkMapsReady();
     switch (getPoiPickMode())
     {
     case REPLACE -> replaceStop(mapObject);
@@ -523,14 +886,33 @@ public class RoutingController
     resetPoiPickState();
   }
 
+  /**
+   * Removes a point carrying route-point metadata, then rebuilds the remaining route.
+   */
   public void removeStop(@NonNull MapObject mapObject)
   {
     RoutePointInfo info = mapObject.getRoutePointInfo();
     if (info == null)
       throw new AssertionError("A stop point must have the route point info!");
 
-    applyRemovingIntermediatePointsTransaction();
-    Framework.nativeRemoveRoutePoint(info.mMarkType, info.mIntermediateIndex);
+    removeStop(info.mMarkType, info.mIntermediateIndex);
+  }
+
+  /**
+   * Removes the specified point; removing the only point cancels planning.
+   * @param type native point role
+   * @param intermediateIndex zero-based intermediate index; ignored for endpoint roles
+   */
+  public void removeStop(@NonNull RouteMarkType type, int intermediateIndex)
+  {
+    checkMapsReady();
+    if (Framework.nativeGetRoutePoints().length == 1)
+    {
+      cancel();
+      return;
+    }
+
+    Framework.nativeRemoveRoutePoint(type, intermediateIndex);
     build();
     if (mContainer != null)
       mContainer.onRemovedStop();
@@ -539,11 +921,15 @@ public class RoutingController
     resetPoiPickState();
   }
 
+  /**
+   * Rebuilds the existing route points and opens planning in the attached container.
+   */
   public void launchPlanning()
   {
+    checkMapsReady();
     build();
     setState(State.PREPARE);
-    startPlanning();
+    showRoutePlan();
     if (mContainer != null)
       mContainer.updateMenu();
     if (mContainer != null)
@@ -551,17 +937,32 @@ public class RoutingController
   }
 
   /**
-   * @return False if not navigating, true otherwise
+   * Returns navigation to planning and rebuilds.
+   * @return whether navigation was active and a transition was requested
    */
   public boolean resetToPlanningStateIfNavigating()
   {
     if (isNavigating())
     {
-      build();
+      if (isFollowingTrack())
+      {
+        final FollowTrackResult result = resetFollowedTrackToPlanning();
+        Assert.debug(result == FollowTrackResult.Ok, "Unexpected track reset result: " + result);
+        onCoreStartedTrackBuild();
+      }
+      else
+        build();
       transitionToPlanning();
       return true;
     }
     return false;
+  }
+
+  @VisibleForTesting
+  @NonNull
+  FollowTrackResult resetFollowedTrackToPlanning()
+  {
+    return FollowTrackResult.valueOf(Framework.nativeResetFollowedTrackToPlanning());
   }
 
   // Each caller has already requested a route build; this only changes the navigation and planning UI.
@@ -569,7 +970,7 @@ public class RoutingController
   {
     setState(State.PREPARE);
     cancelNavigation(false);
-    startPlanning();
+    showRoutePlan();
     if (mContainer != null)
       mContainer.updateMenu();
     if (mContainer != null)
@@ -584,6 +985,9 @@ public class RoutingController
                                      point.mSubtitle == null ? "" : point.mSubtitle, point.mLat, point.mLon);
   }
 
+  /**
+   * Returns whether a further intermediate stop is allowed in the current profile and controller state.
+   */
   public boolean isStopPointAllowed()
   {
     return Framework.nativeCouldAddIntermediatePoint();
@@ -612,26 +1016,36 @@ public class RoutingController
 
   private void cancelInternal(boolean deleteSavedRoute)
   {
+    mContainsCachedResult = false;
     Logger.d(TAG, "cancelInternal");
 
     resetPoiPickState();
+    dropPendingTrackStart();
 
     setBuildState(BuildState.NONE);
     setState(State.NONE);
 
     // Clear stale elevation preview marker.
     Framework.nativeRouteRemoveElevationActivePoint();
-    applyRemovingIntermediatePointsTransaction();
     if (deleteSavedRoute)
       Framework.nativeDeleteSavedRoutePoints();
     Framework.nativeCloseRouting();
   }
 
+  /**
+   * Cancels planning or navigation and deletes persisted route points.
+   * @return whether a planning or navigation session was cancelled
+   */
   public boolean cancel()
   {
     return cancel(true);
   }
 
+  /**
+   * Cancels planning or navigation and clears the route presentation.
+   * @param deleteSavedRoute whether to delete persisted route points too
+   * @return whether a planning or navigation session was cancelled
+   */
   public boolean cancel(boolean deleteSavedRoute)
   {
     if (isPlanning())
@@ -660,39 +1074,37 @@ public class RoutingController
     return false;
   }
 
-  private void startPlanning()
-  {
-    if (mContainer != null)
-    {
-      showRoutePlan();
-    }
-  }
-
   private void startPlanning(final @Nullable MapObject startPoint, final @Nullable MapObject endPoint)
   {
+    showRoutePlan();
+    if (startPoint != null && endPoint != null)
+      build();
+    else
+      updatePlan();
     if (mContainer != null)
-    {
-      showRoutePlan(startPoint, endPoint);
       mContainer.onPlanningStarted();
-    }
   }
 
   private void cancelPlanning(boolean fireEvent)
   {
     if (mContainer != null)
     {
-      mContainer.showRoutePlan(false, null);
+      mContainer.showRoutePlan(false);
       if (fireEvent)
         mContainer.onPlanningCancelled();
     }
   }
 
-  private void startNavigation()
+  @VisibleForTesting
+  void startNavigation()
   {
-    if (mContainer != null)
+    final Container container = mContainer;
+    if (container != null)
     {
-      mContainer.showNavigation(true);
-      mContainer.onNavigationStarted();
+      container.showNavigation(true);
+      // The planning host can be destroyed before its navigation successor attaches.
+      if (mContainer == container)
+        container.onNavigationStarted();
     }
   }
 
@@ -713,17 +1125,20 @@ public class RoutingController
 
   public boolean isTransitType()
   {
-    return mLastRouterType == Router.Transit;
+    return getLastRouterType() == Router.Transit;
   }
 
+  /**
+   * Returns whether the selected profile is driving, independently of navigation state.
+   */
   public boolean isVehicleRouterType()
   {
-    return mLastRouterType == Router.Vehicle;
+    return getLastRouterType() == Router.Vehicle;
   }
 
   public boolean isRulerRouterType()
   {
-    return mLastRouterType == Router.Ruler;
+    return getLastRouterType() == Router.Ruler;
   }
 
   public boolean isNavigating()
@@ -751,6 +1166,9 @@ public class RoutingController
     return mBuildState == BuildState.BUILT;
   }
 
+  /**
+   * Arms a map pick for a start or finish point role.
+   */
   public void waitForPoiPick(@NonNull RouteMarkType pointType)
   {
     if (pointType == RouteMarkType.Intermediate)
@@ -758,14 +1176,20 @@ public class RoutingController
     armPoiPick(pointType, PoiPickMode.SET, -1);
   }
 
+  /**
+   * Arms replacement of an existing point; intermediate indexes are zero-based.
+   */
   public void waitForPoiReplacement(@NonNull RouteMarkType pointType, int index)
   {
     armPoiPick(pointType, PoiPickMode.REPLACE, index);
   }
 
+  /**
+   * Arms appending a new destination; the previous destination becomes an intermediate stop.
+   */
   public void waitForPoiPickToAppend()
   {
-    // Intermediate labels this as an Add Stop pick and prevents the existing finish from being treated
+    // Intermediate selects the "Add destination" labels and keeps the existing finish from being treated
     // as replaced when checking whether My Position can be picked. The core makes the picked point Finish.
     armPoiPick(RouteMarkType.Intermediate, PoiPickMode.APPEND, -1);
   }
@@ -776,15 +1200,21 @@ public class RoutingController
     mCanPickMyPosition = null;
   }
 
-  // A stop pick commits through the place page's Add/Replace button; a pick for an empty start or finish slot uses
-  // the regular routing buttons.
+  /**
+   * Returns whether the host is waiting for a route-point replacement or append pick.
+   * A stop pick commits through the place page's Add/Replace button; an empty endpoint slot uses the regular
+   * routing buttons.
+   */
   public boolean isWaitingStopPick()
   {
     return getPoiPickMode() != PoiPickMode.SET;
   }
 
-  // A commit applies its pick before it closes the search or the map chooser, so this only ever drops a pick that is
-  // already applied or was abandoned.
+  /**
+   * Cancels the armed point pick without changing the route points.
+   * A selection is committed before closing search or the map chooser; this drops state for an applied or abandoned
+   * pick.
+   */
   public void cancelPoiPick()
   {
     resetPoiPickState();
@@ -841,6 +1271,9 @@ public class RoutingController
     return true;
   }
 
+  /**
+   * Returns whether current location can fill the armed point pick.
+   */
   public boolean canPickMyPosition()
   {
     if (mPendingPoiPick == null)
@@ -908,9 +1341,6 @@ public class RoutingController
     final boolean hasEnd = endPoint != null;
     final boolean hasOnePointAtLeast = hasStart || hasEnd;
 
-    if (hasOnePointAtLeast)
-      applyRemovingIntermediatePointsTransaction();
-
     // The result is unread on purpose: the core drops the point standing in the slot before adding, so only adding
     // a stop can run the route out of capacity.
     if (hasStart)
@@ -923,8 +1353,12 @@ public class RoutingController
       mContainer.updateMenu();
   }
 
+  /**
+   * Builds the plan when both endpoints are available.
+   */
   public void checkAndBuildRoute()
   {
+    checkMapsReady();
     // showRoutePlan() runs while POI-pick is still pending on purpose: the plan sheet lands underneath the
     // search/PP overlay that finalizePendingPoiPick() dismisses right after (via set{Start,End}Point's outer
     // wrapper). Flipping this order would visibly pop the sheet up post-close instead of revealing it seamlessly.
@@ -948,6 +1382,7 @@ public class RoutingController
   @SuppressWarnings("Duplicates")
   public boolean setStartPoint(@Nullable MapObject point)
   {
+    checkMapsReady();
     final boolean result = setStartPointInternal(point);
     finalizePendingPoiPick();
     return result;
@@ -956,16 +1391,15 @@ public class RoutingController
   private boolean setStartPointInternal(@Nullable MapObject point)
   {
     Logger.d(TAG, "setStartPoint");
+    if (point != null && isFollowingTrack())
+    {
+      // Route marks belong to a new road plan, which closes the track session first.
+      prepare(point, null /* endPoint */);
+      return true;
+    }
     MapObject startPoint = getStartPoint();
     MapObject endPoint = getEndPoint();
     boolean isSamePoint = MapObject.same(startPoint, point);
-    if (point != null)
-    {
-      applyRemovingIntermediatePointsTransaction();
-      addRoutePoint(RouteMarkType.Start, point);
-      startPoint = getStartPoint();
-    }
-
     if (isSamePoint)
     {
       Logger.d(TAG, "setStartPoint: skip the same starting point");
@@ -994,7 +1428,6 @@ public class RoutingController
    * Sets ending point.
    * <ul>
    *   <li>If {@code point} is the same as starting point &mdash; swap points if ending point is set, skip otherwise.
-   *   <li>Set starting point to MyPosition if it was not set before.
    * </ul>
    * Route starts to build if both points were set.
    *
@@ -1003,6 +1436,7 @@ public class RoutingController
   @SuppressWarnings("Duplicates")
   public boolean setEndPoint(@Nullable MapObject point)
   {
+    checkMapsReady();
     final boolean result = setEndPointInternal(point);
     finalizePendingPoiPick();
     return result;
@@ -1011,17 +1445,15 @@ public class RoutingController
   private boolean setEndPointInternal(@Nullable MapObject point)
   {
     Logger.d(TAG, "setEndPoint");
+    if (point != null && isFollowingTrack())
+    {
+      // Route marks belong to a new road plan, starting at the current position when available.
+      prepare(mLocationHelper.getMyPosition(), point);
+      return true;
+    }
     MapObject startPoint = getStartPoint();
     MapObject endPoint = getEndPoint();
     boolean isSamePoint = MapObject.same(endPoint, point);
-    if (point != null)
-    {
-      applyRemovingIntermediatePointsTransaction();
-
-      addRoutePoint(RouteMarkType.Finish, point);
-      endPoint = getEndPoint();
-    }
-
     if (isSamePoint)
       return false;
 
@@ -1089,8 +1521,12 @@ public class RoutingController
     return new Pair<>(title, subtitle);
   }
 
+  /**
+   * Exchanges the endpoint roles and rebuilds the plan.
+   */
   public void swapPoints()
   {
+    checkMapsReady();
     Logger.d(TAG, "swapPoints");
 
     MapObject startPoint = getStartPoint();
@@ -1105,46 +1541,57 @@ public class RoutingController
       mContainer.updateMenu();
   }
 
+  /**
+   * Reverses the full route-point order, including intermediate stops, and rebuilds.
+   */
+  public void reverseRoute()
+  {
+    checkMapsReady();
+    Logger.d(TAG, "reverseRoute");
+
+    if (Framework.nativeReverseRoutePoints())
+      build();
+  }
+
+  /**
+   * Changes the routing profile and rebuilds when the profile differs.
+   */
   public void setRouterType(Router router)
   {
+    checkMapsReady();
     Logger.d(TAG, "setRouterType: " + mLastRouterType + " -> " + router);
 
     // Nothing to rebuild when the already selected router type is tapped again.
     if (router == mLastRouterType)
       return;
 
+    // A router change closes the core's track session; end it here too, so no stale planning or navigation remains.
+    if (isFollowingTrack())
+      cancel();
+
     mLastRouterType = router;
     Router.set(router);
-
-    cancelRemovingIntermediatePointsTransaction();
 
     if (getStartPoint() != null && getEndPoint() != null)
       build();
   }
 
+  /**
+   * The router type to present and gate on. While following a track it is the render router
+   * type — the follow profile the core routes with, never Transit/Ruler, so e.g. the Start
+   * button stays enabled — and the user's own selection ({@code mLastRouterType}) is left
+   * untouched to survive the track session.
+   */
   public Router getLastRouterType()
   {
+    if (isFollowingTrack())
+      return Router.getRender();
     return mLastRouterType;
   }
 
-  private void cancelRemovingIntermediatePointsTransaction()
-  {
-    if (mRemovingIntermediatePointsTransactionId == mInvalidRoutePointsTransactionId)
-      return;
-    Framework.nativeCancelRoutePointsTransaction(mRemovingIntermediatePointsTransactionId);
-    mRemovingIntermediatePointsTransactionId = mInvalidRoutePointsTransactionId;
-  }
-
-  private void applyRemovingIntermediatePointsTransaction()
-  {
-    // We have to apply removing intermediate points transaction each time
-    // we add/remove route points in the taxi mode.
-    if (mRemovingIntermediatePointsTransactionId == mInvalidRoutePointsTransactionId)
-      return;
-    Framework.nativeApplyRoutePointsTransaction(mRemovingIntermediatePointsTransactionId);
-    mRemovingIntermediatePointsTransactionId = mInvalidRoutePointsTransactionId;
-  }
-
+  /**
+   * Commits a selected place to the armed endpoint or stop-pick operation.
+   */
   public void onPoiSelected(@NonNull MapObject point)
   {
     final PendingPoiPick pick = mPendingPoiPick;
@@ -1167,6 +1614,9 @@ public class RoutingController
     resetPoiPickState();
   }
 
+  /**
+   * Returns the point role of the armed pick, or {@code null} when none is armed.
+   */
   @Nullable
   public RouteMarkType getWaitingPoiPickType()
   {

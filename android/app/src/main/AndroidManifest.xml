@@ -41,7 +41,6 @@
   <uses-permission android:name="android.permission.WAKE_LOCK"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
-<!--  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>-->
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
   <!--
     Android 13 (API level 33) and higher supports a runtime permission for sending non-exempt (including Foreground
@@ -499,6 +498,15 @@
         android:parentActivityName="app.organicmaps.MwmActivity"
         android:windowSoftInputMode="adjustResize" />
 
+    <activity
+        android:name="app.organicmaps.routing.TransitDetailsActivity"
+        android:enableOnBackInvokedCallback="true"
+        android:launchMode="singleTop"
+        android:configChanges="orientation|screenLayout|screenSize"
+        android:screenOrientation="fullUser"
+        android:label="@string/transit_details_title"
+        android:parentActivityName="app.organicmaps.MwmActivity" />
+
 <!--    <activity-->
 <!--        android:name="app.organicmaps.editor.ProfileActivity"-->
 <!--        android:parentActivityName="app.organicmaps.settings.SettingsActivity" />-->
@@ -552,6 +560,25 @@
 <!--      android:enabled="true"-->
 <!--      android:stopWithTask="false"-->
 <!--      />-->
+
+    <activity
+      android:name=".widget.TrackRecordingStartActivity"
+      android:excludeFromRecents="true"
+      android:exported="false"
+      android:noHistory="true"
+      android:taskAffinity=""
+      android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+    <receiver android:name=".widget.TrackRecordingWidget"
+      android:exported="false"
+      android:label="@string/track_recording_title">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/track_recording_widget_info" />
+    </receiver>
 
     <service
         android:name=".downloader.DownloaderService"

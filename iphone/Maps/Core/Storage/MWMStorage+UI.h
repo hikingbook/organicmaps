@@ -5,6 +5,14 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface MWMStorage (UI)
 
+- (void)downloadNode:(NSString *)countryId;
+- (void)downloadNode:(NSString *)countryId onSuccess:(nullable MWMVoidBlock)success;
+- (void)retryDownloadNodeWithAlerts:(NSString *)countryId;
+- (void)retryDownloadNodeWithAlerts:(NSString *)countryId mapSource:(MWMMapSource)mapSource;
+- (void)updateNode:(NSString *)countryId;
+- (void)updateNode:(NSString *)countryId onCancel:(nullable MWMVoidBlock)cancel;
+- (void)downloadMaps:(NSArray<NSString *> *)countryIds onSuccess:(nullable MWMVoidBlock)success;
+
 - (void)downloadNode:(NSString *)countryId mapSource:(MWMMapSource)mapSource;
 - (void)downloadNode:(NSString *)countryId mapSource:(MWMMapSource)mapSource onSuccess:(nullable MWMVoidBlock)success;
 - (void)updateNode:(NSString *)countryId mapSource:(MWMMapSource)mapSource;

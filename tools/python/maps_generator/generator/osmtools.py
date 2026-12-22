@@ -4,6 +4,7 @@ import subprocess
 from maps_generator.generator import settings
 from maps_generator.generator.exceptions import BadExitStatusError
 from maps_generator.generator.exceptions import wait_and_raise_if_fail
+from maps_generator.utils.system import generator_lease_options
 
 
 def build_osmtools(path, output=subprocess.DEVNULL, error=subprocess.DEVNULL):
@@ -25,7 +26,7 @@ def build_osmtools(path, output=subprocess.DEVNULL, error=subprocess.DEVNULL):
             os.path.join(path, src),
             *ld_flags,
         ]
-        s = subprocess.Popen(op, stdout=output, stderr=error)
+        s = subprocess.Popen(op, stdout=output, stderr=error, **generator_lease_options())
         cc.append(s)
         result[executable] = out
 
@@ -62,6 +63,7 @@ def osmconvert(
         env=env,
         stdout=output,
         stderr=error,
+        **generator_lease_options(),
     )
     if run_async:
         return p
@@ -93,6 +95,7 @@ def osmupdate(
         env=env,
         stdout=output,
         stderr=error,
+        **generator_lease_options(),
     )
     if run_async:
         return p
@@ -114,7 +117,7 @@ def osmfilter(
     args = [name_executable, in_file, f"-o={out_file}"] + [
         f"--{k.replace('_', '-')}={v}" for k, v in kwargs.items()
     ]
-    p = subprocess.Popen(args, env=env, stdout=output, stderr=error)
+    p = subprocess.Popen(args, env=env, stdout=output, stderr=error, **generator_lease_options())
     if run_async:
         return p
     else:

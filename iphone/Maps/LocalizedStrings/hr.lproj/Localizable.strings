@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kilometri";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "Milje";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Plavo siva";
 
-/* place preview title */
-"info" = "Informacije";
-
 /* Prints version number in About dialog */
 "version" = "Organic Maps verzija: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "E-mail adresa ili korisničko ime";
-"level" = "Kat";
 "downloader_delete_map_dialog" = "Sve vaše izmjene karte bit će izbrisane zajedno s kartom.";
 "downloader_update_maps" = "Ažuriraj karte";
 "downloader_search_field_hint" = "Pronađi kartu";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/h";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "mph";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "h";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "min";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "d";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "s";
 "placepage_more_button" = "Više";
 "placepage_personal_notes_hint" = "Osobne bilješke (tekst ili html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "Podaci o prometu nisu dostupni";
 "enable_logging" = "Omogući zapisivanje";
 "transliteration_title" = "Transliterirati u latinično pismo";
-"planning_route_manage_route" = "Upravljanje rutom";
-"button_plan" = "Plan";
 "placepage_remove_stop" = "Ukloni Stop";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Dodaj odredište";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Dodaj stajalište";
-"saved" = "Spremljeno";
 "error_enter_correct_name" = "Molimo unesite ispravno ime";
 "bookmark_lists" = "Popisi";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Satelit";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Podzemna željeznica";
 "layers_title" = "Stilovi karta i slojevi";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Prikaži desno";
 "show_at_the_bottom" = "Prikaži dolje";
 "enable_logging_warning_message" = "Privremeno omogućite ovu opciju kako biste snimili i ručno poslali detaljne dijagnostičke zapise o vašem problemu nama putem opcije \"Prijavi grešku\" u dijaloškom okviru Pomoć. Zapisi mogu uključivati informacije o lokaciji.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "Automobilom";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "Biciklom";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "Pješice";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Svi načini kretanja";
 "driving_options_title" = "Opcije za određivanje rute";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Izbjegni trajekte";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Izbjegni zahtjevne staze";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Izbjegni stepenice";
 "avoid_motorways" = "Izbjegni autoputeve";
 "unable_to_calc_alert_title" = "Nije moguće izračunati rutu";
 "unable_to_calc_alert_subtitle" = "Nije pronađena ruta. To može biti uzrokovano vašim opcijama za rutiranje ili nepotpunim podacima OpenStreetMapa. Molimo promijenite svoje opcije za rutiranje i pokušajte ponovno.";
-"define_to_avoid_btn" = "Definirajte ceste koje želite izbjegavati";
-"change_driving_options_btn" = "Opcije za određivanje rute su aktivirane";
 "toll_road" = "Cesta sa cestarinom";
 "unpaved_road" = "Neasfaltirana cesta";
 "ferry_crossing" = "Prijevoz trajektom";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "Planiranje rute nije uspjelo";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Dolazak na %@";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Preuzmite i ažurirajte sve karte duž predviđene rute kako biste izračunali rutu.";
 "editor_done_dialog_1" = "Promijenili ste kartu svijeta! Nemojte je zadržavati samo za sebe; recite svojim prijateljima i uređujte je zajedno.";
@@ -823,7 +844,6 @@
 "please_note" = "Molimo imajte na umu";
 "migration_download_error_dialog" = "Greška pri preuzimanju";
 "editor_add_select_category" = "Odaberite kategoriju";
-"editor_add_select_category_popular_subtitle" = "Popularno";
 "editor_add_select_category_all_subtitle" = "Sve kategorije";
 "whatsnew_editor_message_1" = "Dodajte nova mjesta na kartu i uređujte postojeća izravno u aplikaciji.";
 "dialog_incorrect_feature_position" = "Promijeni lokaciju";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "Za prikaz podataka o prometu aplikacija se mora ažurirati.";
 "log_file_size" = "Veličina zapisnika: %@";
-"planning_route_remove_title" = "Povucite ovdje za uklanjanje";
 "placepage_replace_stop" = "Zamijeni Stop";
-"start_from_my_position" = "Počni od";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Molimo prijavite se na OpenStreetMap kako biste automatski učitali sve svoje izmjene karte. Saznajte više";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "Došlo je do pogreške pri učitavanju oznaka, molimo pokušajte ponovno";
 "trip_start" = "Idemo";
 "pick_destination" = "Odredište";
-"follow_my_position" = "Ponovno centriraj";
 "search_results" = "Rezultati pretraživanja";
 "then_turn" = "Zatim";
 "redirect_route_alert" = "Želite li ponovno izgraditi rutu?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "Navigacija podzemnom željeznicom u ovom području još nije dostupna";
 "dialog_pedestrian_route_is_long_header" = "Nije pronađena ruta podzemne željeznice";
 "dialog_pedestrian_route_is_long_message" = "Molimo odaberite početnu ili završnu točku bliže stanici metroa";
-"button_layer_isolines" = "Izohipse";
-"isolines_activation_error_dialog" = "Aktiviranje izohipsa zahtijeva preuzimanje podataka karte za ovo područje";
-"isolines_location_error_dialog" = "Izohipse još nisu dostupne za ovo područje";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "3D teren";
+"isolines_location_error_dialog" = "Ažurirajte ovo područje da biste vidjeli izohipse";
 "elevation_profile_ascent" = "Uzbrdo";
 "elevation_profile_descent" = "Nizbrdo";
 "elevation_profile_min_elevation" = "Min. visina";
 "elevation_profile_max_elevation" = "Maks. visina";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Počnite se kretati za prikaz visinskog profila";
 "isolines_toast_zooms_1_10" = "Uvećaj prikaz karte za prikaz izohipsa";
 "downloader_loading_ios" = "Preuzimanje";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "Staza je prazna - nema što spremiti";
-"edit_track" = "Uredi stazu";
-"elevation_profile_diff_level" = "Razina težine";
-"elevation_profile_diff_level_easy" = "Jednostavno";
-"elevation_profile_diff_level_moderate" = "Umjereno";
-"elevation_profile_diff_level_hard" = "Teško";
 "downloader_updating_ios" = "Ažuriranje";
 
 /* Autoupdate dialog on start */
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "mi";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "ft";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Postignut je maksimalni broj stajališta";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Rutu nije bilo moguće spremiti kao stazu";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Pomaknite i zumirajte kartu kako biste postavili križić";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Obrni rutu";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Unesite valjan broj kata";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Kat (prizemlje je 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navigacija";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Odabrana točka";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Početak dionice";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Kraj dionice";
+
+/* Track start point label. */
+"navigate_track_start" = "Početak staze";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Kraj staze";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "U ovom smjeru nema više staze. Odaberite drugu točku.";

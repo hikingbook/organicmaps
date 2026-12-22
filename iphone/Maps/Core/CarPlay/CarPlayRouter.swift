@@ -167,6 +167,10 @@ final class CarPlayRouter: NSObject {
       return
     }
     let manager = RoutingManager.routingManager
+    // The service retains phone ownership for geometric track sessions.
+    if MWMRouter.hasTrackNavigationSession() {
+      return
+    }
     MWMRouter.hideNavigationMapControls()
     guard manager.isRoutingActive,
           let startPoint = manager.startPoint,
@@ -196,7 +200,10 @@ final class CarPlayRouter: NSObject {
 
   func restoredNavigationSession() -> (CPTrip, RouteInfo)? {
     let manager = RoutingManager.routingManager
-    if manager.isOnRoute,
+    // A follow-track session cannot be restored as a navigation trip: it is offered for the
+    // phone-owned presentation instead.
+    if !MWMRouter.hasTrackNavigationSession(),
+       manager.isOnRoute,
        manager.type == .vehicle,
        let startPoint = manager.startPoint,
        let endPoint = manager.endPoint,
@@ -300,10 +307,6 @@ extension CarPlayRouter {
 
     let maneuvers = createUpcomingManeuvers(routeInfo: routeInfo)
 
-    let tripEstimates = CPTravelEstimates(
-      distanceRemaining: Measurement(value: routeInfo.targetDistance, unit: routeInfo.targetUnits),
-      timeRemaining: routeInfo.timeToTarget
-    )
     // CPRouteInformation requires a current lane guidance even when the app has no lane data.
     let emptyLaneGuidance = CPLaneGuidance()
     emptyLaneGuidance.lanes = []
@@ -313,7 +316,7 @@ extension CarPlayRouter {
       laneGuidances: [],
       currentManeuvers: maneuvers,
       currentLaneGuidance: emptyLaneGuidance,
-      trip: tripEstimates,
+      trip: routeInfo.tripTravelEstimates,
       maneuverTravelEstimates: createEstimates(routeInfo)
     )
 
@@ -436,8 +439,7 @@ extension CarPlayRouter: RoutingManagerListener {
   }
 
   func processRouteBuilderEvent(with code: RouterResultCode, countries: [String]) {
-    guard isRoutingPresentationActive else { return }
-    guard let trip = previewTrip else {
+    guard isRoutingPresentationActive, let trip = previewTrip else {
       return
     }
     switch code {
@@ -479,9 +481,8 @@ extension CarPlayRouter: RoutingManagerListener {
     }
   }
 
-  func didLocationUpdate(_ notifications: [String]) {
-    guard isRoutingPresentationActive else { return }
-    guard let trip = previewTrip else { return }
+  func didLocationUpdate() {
+    guard isRoutingPresentationActive, let trip = previewTrip else { return }
 
     let manager = RoutingManager.routingManager
     if manager.isRouteFinished {
@@ -495,12 +496,6 @@ extension CarPlayRouter: RoutingManagerListener {
           manager.isRoutingActive else { return }
     listenerContainer.forEach {
       $0.didUpdateRouteInfo(routeInfo, forTrip: trip)
-    }
-
-    let tts = MWMTextToSpeech.tts()!
-    if manager.isOnRoute, tts.active {
-      tts.playTurnNotifications(notifications)
-      tts.playWarningSound()
     }
   }
 }

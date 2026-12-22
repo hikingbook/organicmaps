@@ -32,6 +32,7 @@ import app.organicmaps.downloader.DownloaderNotifier;
 import app.organicmaps.routing.NavigationService;
 import app.organicmaps.sdk.FrameworkAdapter;
 import app.organicmaps.sdk.Map;
+import app.organicmaps.sdk.MapsReadiness;
 import app.organicmaps.sdk.OrganicMaps;
 import app.organicmaps.sdk.display.DisplayManager;
 import app.organicmaps.sdk.location.LocationHelper;
@@ -47,6 +48,9 @@ import app.organicmaps.sdk.util.log.Logger;
 //import app.organicmaps.sdk.wear.WearBridge;
 import app.organicmaps.util.ThemeSwitcher;
 import app.organicmaps.util.Utils;
+import java.io.IOException;
+import java.lang.ref.WeakReference;
+
 public class MwmApplication extends Application implements Application.ActivityLifecycleCallbacks
 {
   @NonNull
@@ -98,6 +102,12 @@ public class MwmApplication extends Application implements Application.ActivityL
   }
 
   @NonNull
+  public MapsReadiness getMapsReadiness()
+  {
+    return getOrganicMaps().getMapsReadiness();
+  }
+
+  @NonNull
   public DisplayManager getDisplayManager()
   {
     return mDisplayManager;
@@ -135,6 +145,10 @@ public class MwmApplication extends Application implements Application.ActivityL
 //    PreferenceManager.setDefaultValues(this, R.xml.prefs_main, false);
     mOrganicMaps = new OrganicMaps(sInstance, BuildConfig.FLAVOR, FrameworkAdapter.INSTANCE.getApplicationID(),
                                    BuildConfig.VERSION_CODE, BuildConfig.VERSION_NAME);
+    getMapsReadiness().runWhenReady(() -> {
+      ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
+      ProcessLifecycleOwner.get().getLifecycle().addObserver(mProcessLifecycleObserver);
+    });
 
     DownloaderNotifier.createNotificationChannel(sInstance);
 //    initNavigationService();
@@ -155,15 +169,16 @@ public class MwmApplication extends Application implements Application.ActivityL
     mDisplayManager = new DisplayManager();
   }
 
-  public boolean initOrganicMaps(@Nullable Runnable onComplete) throws IOException
+  public void initOrganicMaps() throws IOException
   {
     ThemeSwitcher.INSTANCE.initialize(FrameworkAdapter.INSTANCE.getApplication());
-    return mOrganicMaps.init(() -> {
-      ThemeSwitcher.INSTANCE.synchronizeApplicationTheme();
-      ProcessLifecycleOwner.get().getLifecycle().addObserver(mProcessLifecycleObserver);
-      if (onComplete != null)
-        onComplete.run();
-    });
+    mOrganicMaps.init();
+  }
+
+  public void initOrganicMaps(@NonNull Runnable onComplete) throws IOException
+  {
+    initOrganicMaps();
+    getMapsReadiness().runWhenReady(onComplete);
   }
 
   private final LifecycleObserver mProcessLifecycleObserver = new DefaultLifecycleObserver() {
@@ -246,6 +261,15 @@ public class MwmApplication extends Application implements Application.ActivityL
     // Whatever is still running goes back to the regular refresh interval.
     if (getLocationHelper().isActive() && LocationUtils.checkLocationPermission(this))
       getLocationHelper().restartWithNewMode();
+  }
+
+  // Recording from the widget runs without the map, so nothing else needs location then.
+  public void onTrackRecordingStopped()
+  {
+    if (!Map.isEngineCreated() && mDisplayManager.isDeviceDisplayUsed() && !RoutingController.get().isNavigating())
+      getLocationHelper().stop();
+    else
+      onNavigationOrRecordingStopped();
   }
 
   /**

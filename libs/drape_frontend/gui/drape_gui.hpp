@@ -44,8 +44,16 @@ public:
   bool IsCompassHidden() const { return m_compassHidden.load(); }
   bool SetCompassHidden(bool hidden) { return m_compassHidden.exchange(hidden) != hidden; }
 
-  bool IsCopyrightActive() const { return m_isCopyrightActive; }
-  void DeactivateCopyright() { m_isCopyrightActive = false; }
+  enum class CopyrightState
+  {
+    Pending,
+    Visible,
+    Fading,
+    Hidden
+  };
+  CopyrightState GetCopyrightState() const { return m_copyrightState; }
+  void SetCopyrightState(CopyrightState state) { m_copyrightState = state; }
+  bool IsCopyrightActive() const { return m_copyrightState != CopyrightState::Hidden; }
 
   void ConnectOnCompassTappedHandler(Shape::TTapHandler const & handler);
   void CallOnCompassTappedHandler();
@@ -56,7 +64,7 @@ public:
 private:
   RulerHelper m_rulerHelper;
 
-  bool m_isCopyrightActive = true;
+  CopyrightState m_copyrightState = CopyrightState::Pending;
 
   Shape::TTapHandler m_onCompassTappedHandler;
 

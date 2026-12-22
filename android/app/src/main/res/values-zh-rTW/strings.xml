@@ -15,7 +15,7 @@
     <string name="downloading">下載中…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">公里</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">英哩</string>
     <!-- Update maps later button text -->
     <string name="later">以後再說</string>
@@ -308,38 +308,6 @@
     <string name="enable_location_services">請啟用定位服務</string>
     <string name="save">儲存</string>
     <string name="create">建立</string>
-    <!-- red color -->
-    <string name="red">紅色</string>
-    <!-- yellow color -->
-    <string name="yellow">黃色</string>
-    <!-- blue color -->
-    <string name="blue">藍色</string>
-    <!-- green color -->
-    <string name="green">綠色</string>
-    <!-- purple color -->
-    <string name="purple">紫色</string>
-    <!-- orange color -->
-    <string name="orange">橙色</string>
-    <!-- brown color -->
-    <string name="brown">棕色</string>
-    <!-- pink color -->
-    <string name="pink">粉色</string>
-    <!-- deep purple color -->
-    <string name="deep_purple">暗紫色</string>
-    <!-- light blue color -->
-    <string name="light_blue">天藍色</string>
-    <!-- cyan color -->
-    <string name="cyan">藍綠色</string>
-    <!-- teal color -->
-    <string name="teal">碧綠色</string>
-    <!-- lime color -->
-    <string name="lime">青檸</string>
-    <!-- deep orange color -->
-    <string name="deep_orange">深橙色</string>
-    <!-- gray color -->
-    <string name="gray">灰色</string>
-    <!-- blue gray color -->
-    <string name="blue_gray">藍灰色</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">外觀</string>
     <!-- Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. -->
@@ -375,6 +343,10 @@
     <!-- The message when user did not find anything in the search. -->
     <string name="search_not_found_query">下載您要搜尋的區域的地圖，或嘗試輸入附近的城鎮或村莊名稱。</string>
     <string name="search_history_title">搜尋歷史紀錄</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_title">書籤和軌跡備份</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_description">如果此裝置已啟用備份，且書籤和軌跡未超過其容量上限，它們可以包含在 Android 系統備份中。</string>
     <string name="search_history_text">查看您最近的搜尋記錄。</string>
     <string name="clear_search">清除搜尋記錄</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -418,7 +390,6 @@
     <string name="day_off">不營業</string>
     <string name="midnight">午夜</string>
     <string name="noon">中午</string>
-    <string name="today">今天</string>
     <string name="opens_in">將於 %s 後開業</string>
     <string name="closes_in">將於 %s 後歇業</string>
     <string name="closed">已停止營業</string>
@@ -450,8 +421,6 @@
     <string name="select_cuisine">選擇料理</string>
     <!-- login text field -->
     <string name="email_or_username">電子郵件或使用者名稱</string>
-    <string name="editor_add_phone">新增電話號碼</string>
-    <string name="level">樓層</string>
     <!-- Building level -->
     <string name="level_value_generic">樓層：%s</string>
     <string name="downloader_delete_map_dialog">所有對地圖的修改都將與地圖一起被刪除。</string>
@@ -461,7 +430,6 @@
     <string name="downloader_no_space_title">沒有足夠的空間</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">請刪除不必要的資料</string>
-    <string name="editor_login_error_dialog">無法登入。</string>
     <string name="editor_profile_changes">已驗證的變更</string>
     <string name="editor_focus_map_on_location">拖曳地圖以將十字放置在地點或企業的位置。</string>
     <string name="editor_edit_place_title">編輯中</string>
@@ -506,10 +474,15 @@
     <string name="current_location_unknown_error_title">目前位置未知。</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">公里每小時</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">英哩每小時</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">小時</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">分鐘</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">天</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">秒</string>
     <string name="placepage_more_button">更多</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -541,7 +514,7 @@
     <string name="editor_share_to_all_dialog_message_1">確保您沒有輸入任何個人資料。</string>
     <string name="editor_share_to_all_dialog_message_2">OpenStreetMap 編輯人員將檢查更改並在有任何問題時與您聯繫。</string>
     <string name="navigation_stop_button">停止</string>
-    <!-- Shown as toast when starting the recent track recording -->
+    <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
     <string name="track_recording">記錄軌跡</string>
     <!-- For the first routing -->
     <string name="accept">接受</string>
@@ -565,13 +538,12 @@
     <string name="prefs_languages_information_off_link">如需瞭解更多資訊，請參閱此指南。</string>
     <string name="transliteration_title">拉丁字母音譯</string>
     <string name="learn_more">瞭解更多資訊</string>
-    <string name="planning_route_manage_route">管理路線</string>
-    <string name="button_plan">計畫</string>
     <string name="placepage_remove_stop">刪除停止</string>
+    <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
+    <string name="route_add_destination">新增目的地</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">新增途經點</string>
     <string name="drag_to_reorder">重新排序</string>
-    <string name="saved">已經儲存</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">請登入 OpenStreetMap 以自動上傳您的所有地圖編輯。若要了解更多資訊請點擊<a href="https://github.com/organicmaps/organicmaps/issues/6144">這裡</a>。</string>
     <string name="dialog_error_storage_title">儲存空間存儲問題</string>
@@ -598,6 +570,7 @@
     <string name="bookmarks_error_title_list_name_already_taken">這個名稱已經被使用了</string>
     <string name="bookmarks_error_message_list_name_already_taken">請選擇其他名稱</string>
     <string name="please_wait">請稍候…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">電話號碼</string>
     <string name="profile">OpenStreetMap 資料</string>
     <plurals name="bookmarks_detect_message">
@@ -606,6 +579,10 @@
         <item quantity="other">找到 %d 個文件，轉換後您可以看到它們。</item>
     </plurals>
     <string name="restore">恢復</string>
+    <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
+    <plurals name="areas">
+        <item quantity="other">%d 個區域</item>
+    </plurals>
     <plurals name="tracks">
         <item quantity="zero">沒有軌跡</item>
         <item quantity="other">%d 軌跡</item>
@@ -621,6 +598,7 @@
     <string name="button_layer_cycling">單車</string>
     <!-- Map layers menu: toggle button for the satellite imagery layer -->
     <string name="button_layer_satellite">衛星</string>
+    <!-- Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. -->
     <string name="button_layer_subway">捷運</string>
     <string name="layers_title">地圖樣式和圖層</string>
     <string name="bookmarks_empty_list_title">該列表為空</string>
@@ -658,6 +636,14 @@
     <string name="show_to_the_right">顯示在右側</string>
     <string name="show_at_the_bottom">顯示在底部</string>
     <string name="enable_logging_warning_message">暫時啟用此選項，以便使用“報告問題”功能在幫助對話框中記錄並手動發送詳細的診斷日誌給我們。日誌可能包含位置資訊。</string>
+    <!-- Driving profile in routing options settings. -->
+    <string name="routing_options_driving">開車</string>
+    <!-- Cycling profile in routing options settings. -->
+    <string name="routing_options_cycling">騎單車</string>
+    <!-- Walking profile in routing options settings; also the label of a walking leg in transit route details. -->
+    <string name="routing_options_walking">步行</string>
+    <!-- Section heading for routing settings shared by every routing mode. -->
+    <string name="routing_options_all_modes">所有交通方式</string>
     <string name="driving_options_title">繞行設定</string>
     <!-- Routing setting that automatically reorders intermediate stops -->
     <string name="route_optimization">路線最佳化</string>
@@ -669,11 +655,13 @@
     <string name="avoid_unpaved">避開無鋪面道路</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">避開渡輪</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">避開難走的步道</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">避開階梯</string>
     <string name="avoid_motorways">避開高速公路</string>
     <string name="unable_to_calc_alert_title">無法規劃路線</string>
     <string name="unable_to_calc_alert_subtitle">很遺憾，我們無法使用所選的繞行設定規劃路線。請更改設定，然後重試。</string>
-    <string name="define_to_avoid_btn">選擇要避開的道路</string>
-    <string name="change_driving_options_btn">繞行設定已開啟</string>
     <string name="toll_road">收費公路</string>
     <string name="unpaved_road">未鋪面道路</string>
     <string name="ferry_crossing">渡輪</string>
@@ -717,6 +705,8 @@
     <string name="moreyear_ago_sorttype">一年多以前</string>
     <string name="near_me_sorttype">在我附近</string>
     <string name="others_sorttype">其他</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">路線規劃失敗</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">現已關門</string>
     <string name="opens_tomorrow_at">明天 %s 營業</string>
@@ -750,16 +740,14 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">取消全選</string>
     <string name="select_list">選擇列表</string>
-    <string name="button_layer_isolines">等高線</string>
-    <string name="isolines_activation_error_dialog">如需使用等高線，請更新或下載所需區域的地圖</string>
-    <string name="isolines_location_error_dialog">暫時無法獲取該地區的等高線</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">3D 地形</string>
+    <string name="isolines_location_error_dialog">更新該地區以查看等高線</string>
     <string name="elevation_profile_ascent">上坡</string>
     <string name="elevation_profile_descent">下坡</string>
     <string name="elevation_profile_min_elevation">最低高度</string>
     <string name="elevation_profile_max_elevation">最高高度</string>
     <string name="elevation_profile_difficulty">難度</string>
-    <string name="elevation_profile_distance">距離：</string>
-    <string name="elevation_profile_time">時間：</string>
     <string name="isolines_toast_zooms_1_10">放大地圖以查看等高線</string>
     <string name="downloader_loading_ios">正在下載</string>
     <string name="download_map_title">下載世界總覽地圖</string>
@@ -783,7 +771,7 @@
     <!-- OpenStreetMap text on splash screen -->
     <string name="splash_subtitle">地圖數據來自 OpenStreetMap</string>
     <!-- Telegram group url for the "?" About page -->
-    <string name="telegram_url">https://t.me/OrganicMapsApp</string>
+    <string name="telegram_url">https://t.me/OrganicMapsZH</string>
     <!-- Instagram account url for the "?" About page -->
     <string name="instagram_url">https://www.instagram.com/organicmaps.app</string>
     <!-- A link to the TTS FAQ -->
@@ -858,18 +846,16 @@
     <string name="outdoor_seating">戶外座位</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">為了獲得最準確的導航，我們建議在手機電池設定中停用省電模式。</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">軌跡記錄可能會中斷</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">為避免螢幕關閉時軌跡記錄中斷，請將 Organic Maps 排除在電池最佳化之外。在 Samsung 裝置上，請將其加入「永不自動進入休眠的應用程式」清單中。</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">錄製軌跡</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">停止軌跡記錄</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
+    <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">軌跡記錄</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="stop_without_saving">停止而不儲存</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="continue_recording">繼續錄製</string>
-    <!-- Title for the alert when saving a track recording. -->
-    <string name="track_recording_alert_title">儲存到書籤和軌跡？</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">軌跡為空 - 沒有可保存的內容</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -877,8 +863,6 @@
     <string name="choose_color">選擇顏色</string>
     <string name="edit_track">編輯軌跡</string>
     <string name="uri_open_location_failed">沒有安裝可以打開該位置的應用程式</string>
-    <!-- preference string for using auto theme only in navigation mode -->
-    <string name="nav_auto">自動導航</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">跟隨系統</string>
     <!-- Title of the bottom sheet when sharing the track -->
@@ -909,10 +893,6 @@
     <string name="you">我的位置</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">使用密碼登入</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">使用瀏覽器登入</string>
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">最近使用</string>
     <!-- Toast message shown when bookmark colors are changed in category settings -->
@@ -949,8 +929,46 @@
     <string name="change_stop_along_route">變更途經點</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">已達到最大途經點數量</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">無法將路線儲存為軌跡</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">移動並縮放地圖以定位十字</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
     <string name="track_recording_stop_and_save">停止並儲存</string>
+    <!-- Track recording home screen widget button: opens the app to save or delete the recorded track. -->
+    <string name="track_recording_finish">結束</string>
+    <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
+    <string name="reverse_route">反轉路線</string>
+    <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
+    <string name="transit_details_title">行程詳情</string>
+    <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->
+    <string name="transit_waypoint_label">中途點 %1$d</string>
+    <!-- Number of stops ridden on a single transit line. -->
+    <plurals name="transit_stops_count">
+        <item quantity="other">%d 站</item>
+    </plurals>
+    <!-- Spoken name of the bus transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_bus">公車</string>
+    <!-- Spoken name of the train transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_train">火車</string>
+    <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_tram">路面電車</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">請輸入有效的樓層號碼</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">樓層（一樓為0）</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">導航</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">所選位置</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">路段起點</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">路段終點</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">軌跡起點</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">軌跡終點</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">此方向上已無剩餘軌跡。請選擇其他點。</string>
 </resources>

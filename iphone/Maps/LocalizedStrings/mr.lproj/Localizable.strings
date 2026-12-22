@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "किलोमीटर";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "मैल";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "निळा राखाडी";
 
-/* place preview title */
-"info" = "माहिती";
-
 /* Prints version number in About dialog */
 "version" = "Organic Maps आवृत्ती: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "ईमेल किंवा वापरकर्तानाव";
-"level" = "मजला";
 "downloader_delete_map_dialog" = "तुमचे सर्व नकाशा संपादने नकाशासह पुसले जातील.";
 "downloader_update_maps" = "नकाशे अद्ययावत करा";
 "downloader_search_field_hint" = "नकाशा शोधा";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/h";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "mph";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "तास";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "मिनिट";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "दि";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "सेकंद";
 "placepage_more_button" = "अधिक";
 "placepage_personal_notes_hint" = "वैयक्तिक चिठ्ठ्या (मजकूर किंवा html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "वाहतूक माहिती उपलब्ध नाही";
 "enable_logging" = "लॉग चालू करा";
 "transliteration_title" = "रोमन लिपीत लिप्यंतरण";
-"planning_route_manage_route" = "मार्ग व्यवस्थापन";
-"button_plan" = "नियोजन";
 "placepage_remove_stop" = "थांबा काढा";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "गंतव्य जोडा";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "थांबा जोडा";
-"saved" = "जतन केले";
 "error_enter_correct_name" = "कृपया योग्य नाव प्रविष्ट करा";
 "bookmark_lists" = "याद्या";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "उपग्रह";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "मेट्रो/भुयारी मार्ग";
 "layers_title" = "नकाशा शैली आणि स्तर";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "उजवीकडे दाखवा";
 "show_at_the_bottom" = "तळाशी दाखवा";
 "enable_logging_warning_message" = "निदान करण्याकरिता हा पर्याय लॉगिंग चालू करतो. ह्याने ऍपच्या समस्यांचे निवारण करणे आम्हाला उपयुक्त ठरू शकते. तुमच्या समस्येबद्दल तपशीलवार नोंदी रेकॉर्ड करण्यासाठी आणि आम्हाला पाठवण्यासाठी हा पर्याय तात्पुरता चालू करा.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "गाडीने";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "सायकलने";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "चालत";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "प्रवासाच्या सर्व पद्धती";
 "driving_options_title" = "मार्गशोधी पर्याय";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "जल मार्ग टाळा";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "अवघड पायवाटा टाळा";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "पायऱ्या टाळा";
 "avoid_motorways" = "मोटरवे टाळा";
 "unable_to_calc_alert_title" = "मार्गाची गणना करण्यात अक्षम";
 "unable_to_calc_alert_subtitle" = "दुर्दैवाने, आम्ही मार्ग शोधू शकलो नाही. ह्याचे कारण कदाचित तुम्ही निवडलेले पर्याय असावे. कृपया सेटिंग बदला आणि पुन्हा प्रयत्न करा.";
-"define_to_avoid_btn" = "टाळण्याचे मार्ग निवडा";
-"change_driving_options_btn" = "मार्गशोधी पर्याय चालू केले";
 "toll_road" = "टोल मार्ग";
 "unpaved_road" = "कच्चे मार्ग";
 "ferry_crossing" = "जल मार्ग";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "मार्ग नियोजन अयशस्वी";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "%@ वाजता आगमन";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "मार्गाची गणना करण्यासाठी प्रक्षेपित वाटेवरील सर्व नकाशा डाउनलोड आणि अद्ययावत करा.";
 "editor_done_dialog_1" = "तुम्ही जगाचा नकाशा बदलला आहे. हे स्वतःपुरते ठेऊ नका! मित्रांना पण सांगा आणि एकत्र संपादित करा.";
@@ -823,7 +844,6 @@
 "please_note" = "कृपया नोंद घ्या";
 "migration_download_error_dialog" = "डाउनलोड त्रुटी";
 "editor_add_select_category" = "प्रवर्ग निवडा";
-"editor_add_select_category_popular_subtitle" = "लोकप्रिय";
 "editor_add_select_category_all_subtitle" = "सर्व प्रवर्ग";
 "whatsnew_editor_message_1" = "नकाशावर नवीन ठिकाणे जोडा आणि विद्यमान ठिकाणे थेट ऍप मधून संपादित करा.";
 "dialog_incorrect_feature_position" = "स्थान बदला";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "वाहतूक माहिती दाखवण्यासाठी ऍप अद्ययावत करणे आवश्यक आहे.";
 "log_file_size" = "लॉग फाइल आकारमान: %@";
-"planning_route_remove_title" = "काढण्यासाठी इथे सरकवा";
 "placepage_replace_stop" = "स्टॉप बदला";
-"start_from_my_position" = "पासून प्रारंभ";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "तुमची सर्व नकाशा संपादने स्वयंचलितपणे अपलोड करण्यासाठी कृपया OpenStreetMap वर लॉग इन करा. अधिक जाणून घ्या";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "टॅग लोड करताना त्रुटी आढळली, कृपया पुन्हा प्रयत्न करा";
 "trip_start" = "चल जाऊया";
 "pick_destination" = "गंतव्यस्थाना";
-"follow_my_position" = "पुनरकेंद्रित करा";
 "search_results" = "शोध परिणाम";
 "then_turn" = "मग";
 "redirect_route_alert" = "तुम्हाला मार्ग पुन्हा तयार करायचा आहे का?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "या प्रदेशात मेट्रोचे मार्गनिर्देशन अद्याप उपलब्ध नाही";
 "dialog_pedestrian_route_is_long_header" = "मेट्रो मार्ग सापडला नाही";
 "dialog_pedestrian_route_is_long_message" = "कृपया मेट्रो स्थानकाजवळचा प्रारंभ किंवा शेवटचा बिंदू निवडा";
-"button_layer_isolines" = "भूप्रदेश";
-"isolines_activation_error_dialog" = "भूस्वरूप स्तर वापरण्यासाठी कृपया नकाशा डाउनलोड किंवा अद्ययावत करा";
-"isolines_location_error_dialog" = "या भागात भूस्वरूप स्तर अद्याप उपलब्ध नाही";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "3D भूप्रदेश";
+"isolines_location_error_dialog" = "समोच्च रेषा पाहण्यासाठी हा भाग अपडेट करा";
 "elevation_profile_ascent" = "चढण";
 "elevation_profile_descent" = "उतरण";
 "elevation_profile_min_elevation" = "किमान उंची";
 "elevation_profile_max_elevation" = "कमाल उंची";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "उंची प्रोफाइल पाहण्यासाठी हालचाल सुरू करा";
 "isolines_toast_zooms_1_10" = "समोच्च रेषा पाहायला नकाशा विशाल (झूम) करा";
 "downloader_loading_ios" = "डाउनलोड करत आहे";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "मार्ग रिकामा आहे - साठवण्यासाठी काहीही नाही";
-"edit_track" = "मार्ग संपादित करा";
-"elevation_profile_diff_level" = "काठिण्य पातळी";
-"elevation_profile_diff_level_easy" = "सोपे";
-"elevation_profile_diff_level_moderate" = "मध्यम";
-"elevation_profile_diff_level_hard" = "कठिण";
 "downloader_updating_ios" = "अद्ययावत करत आहे";
 
 /* Autoupdate dialog on start */
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "किमी";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "mi";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "फूट";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "थांब्यांची कमाल संख्या गाठली आहे";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "मार्ग ट्रॅक म्हणून जतन करता आला नाही";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "क्रॉस ठेवण्यासाठी नकाशा हलवा आणि झूम करा";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "मार्ग उलटा करा";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "वैध मजला क्रमांक प्रविष्ट करा";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "मजला (तळमजला 0 आहे)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "नेव्हिगेट करा";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "निवडलेला बिंदू";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "टप्प्याची सुरुवात";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "टप्प्याचा शेवट";
+
+/* Track start point label. */
+"navigate_track_start" = "ट्रॅकची सुरुवात";
+
+/* Track finish point label. */
+"navigate_track_finish" = "ट्रॅकचा शेवट";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "या दिशेने कोणताही ट्रॅक उरलेला नाही. दुसरा बिंदू निवडा.";

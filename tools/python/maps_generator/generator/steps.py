@@ -5,6 +5,7 @@ import functools
 import json
 import logging
 import os
+from pathlib import Path
 import shutil
 import struct
 import subprocess
@@ -28,6 +29,7 @@ from maps_generator.utils.file import is_verified
 from maps_generator.utils.file import make_symlink
 from maps_generator.utils.md5 import md5_ext
 from maps_generator.utils.md5 import write_md5sum
+from maps_generator.utils.system import generator_lease_options
 
 logger = logging.getLogger("maps_generator")
 
@@ -57,31 +59,31 @@ def step_download_and_convert_planet(env: Env, force_download: bool, **kwargs):
     # Do not copy, convert, check a local .o5m planet dump, just symlink it instead.
     src = settings.PLANET_URL
     if src.startswith("file://") and src.endswith(".o5m"):
-        os.symlink(src[7:], env.paths.planet_o5m)
+        make_symlink(src[7:], env.paths.planet_o5m)
         return
 
-    if force_download or not is_verified(env.paths.planet_osm_pbf):
-        download_files(
-            {
-                settings.PLANET_URL: env.paths.planet_osm_pbf,
-                settings.PLANET_MD5_URL: md5_ext(env.paths.planet_osm_pbf),
-            },
-            env.force_download_files,
+    if force_download or not is_verified(env.paths.planet_o5m):
+        if force_download or not is_verified(env.paths.planet_osm_pbf):
+            download_files(
+                {
+                    settings.PLANET_URL: env.paths.planet_osm_pbf,
+                    settings.PLANET_MD5_URL: md5_ext(env.paths.planet_osm_pbf),
+                },
+                download_if_exists=True,
+            )
+            if not is_verified(env.paths.planet_osm_pbf):
+                raise ValidationError(f"Wrong md5 sum for {env.paths.planet_osm_pbf}.")
+
+        convert_planet(
+            env[settings.OSM_TOOL_CONVERT],
+            env.paths.planet_osm_pbf,
+            env.paths.planet_o5m,
+            output=env.get_subprocess_out(),
+            error=env.get_subprocess_out(),
         )
 
-        if not is_verified(env.paths.planet_osm_pbf):
-            raise ValidationError(f"Wrong md5 sum for {env.paths.planet_osm_pbf}.")
-
-    convert_planet(
-        env[settings.OSM_TOOL_CONVERT],
-        env.paths.planet_osm_pbf,
-        env.paths.planet_o5m,
-        output=env.get_subprocess_out(),
-        error=env.get_subprocess_out(),
-    )
-
-    os.remove(env.paths.planet_osm_pbf)
-    os.remove(md5_ext(env.paths.planet_osm_pbf))
+    Path(env.paths.planet_osm_pbf).unlink(missing_ok=True)
+    Path(md5_ext(env.paths.planet_osm_pbf)).unlink(missing_ok=True)
 
 
 def step_update_planet(env: Env, **kwargs):
@@ -274,7 +276,7 @@ def make_world_road_graph(
     ]
     logger.info(f"Starting {' '.join(world_roads_builder_tool_cmd)}")
     world_roads_builder_tool = subprocess.Popen(
-        world_roads_builder_tool_cmd, stdout=output, stderr=error, env=os.environ
+        world_roads_builder_tool_cmd, stdout=output, stderr=error, env=os.environ, **generator_lease_options()
     )
 
     wait_and_raise_if_fail(world_roads_builder_tool)

@@ -5,21 +5,52 @@
 
 #include "base/assert.hpp"
 
+#include <algorithm>
+#include <utility>
+
 namespace storage
 {
-std::map<MapSource, downloader::MetaConfig> MapFilesDownloaderWithPing::GetMetaConfig()
+void SortServersByPing(downloader::MetaConfig & metaConfig, downloader::MetaConfig::ServersList const & responsive)
 {
-  std::map<MapSource, downloader::MetaConfig> metaConfigMap = LoadMetaConfigMap();
-  for (auto & [_, metaConfig] : metaConfigMap) {
-    CHECK(!metaConfig.servers.empty(), ());
+  auto const sortServers = [&responsive](auto & servers, bool keepUnavailable)
+  {
+    downloader::MetaConfig::ServersList available;
+    for (auto const & server : responsive)
+      if (std::find(servers.begin(), servers.end(), server) != servers.end())
+        available.push_back(server);
+    // Keep the original list if all its servers are unavailable.
+    if (available.empty())
+      return;
+    if (keepUnavailable)
+      for (auto const & server : servers)
+        if (std::find(available.begin(), available.end(), server) == available.end())
+          available.push_back(server);
+    servers = std::move(available);
+  };
+  sortServers(metaConfig.servers, false /* keepUnavailable */);
+  sortServers(metaConfig.terrainServers, true /* keepUnavailable */);
+}
 
-    // Sort the list of servers by latency.
-    auto const sorted = Pinger::ExcludeUnavailableAndSortEndpoints(metaConfig.servers);
-    // Keep the original list if all servers are unavailable.
-    if (!sorted.empty())
-      metaConfig.servers = sorted;
-  }
-  
-  return metaConfigMap;
+namespace
+{
+downloader::MetaConfig PingServers(downloader::MetaConfig metaConfig)
+{
+  auto endpoints = metaConfig.servers;
+  for (auto const & server : metaConfig.terrainServers)
+    if (std::find(endpoints.begin(), endpoints.end(), server) == endpoints.end())
+      endpoints.push_back(server);
+  SortServersByPing(metaConfig, Pinger::ExcludeUnavailableAndSortEndpoints(endpoints));
+  return metaConfig;
+}
+}  // namespace
+
+downloader::MetaConfig MapFilesDownloaderWithPing::GetMetaConfig()
+{
+  return PingServers(LoadMetaConfig(MapSource::Organicmaps));
+}
+
+downloader::MetaConfig MapFilesDownloaderWithPing::GetProMetaConfig()
+{
+  return PingServers(LoadMetaConfig(MapSource::HikingbookProMaps));
 }
 }  // namespace storage

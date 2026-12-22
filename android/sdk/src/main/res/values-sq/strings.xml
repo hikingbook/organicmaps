@@ -36,9 +36,9 @@
     <string name="m">m</string>
     <!-- abbreviation for kilometers -->
     <string name="km">km</string>
-    <!-- abbreviation for mile(s) -->
+    <!-- Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number -->
     <string name="mi">mi</string>
-    <!-- A unit of measure -->
+    <!-- Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed -->
     <string name="ft">ft</string>
     <!-- Toast text when the maps version should be updated to display the OSM hiking and cycling routes -->
     <string name="routes_update_maps_text">Për të shfaqur rrugët, hartat duhet të jenë të përditësuara.</string>
@@ -48,10 +48,4 @@
     <string name="subway_data_unavailable">Harta e metrosë nuk është e disponueshme</string>
     <!-- Settings/Highlight downloaded regions on the map -->
     <string name="show_downloaded_regions">Rajonet e shkarkuara me ngjyrë vjollcë</string>
-
-    <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">Hy me fjalëkalim</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">Hyni me anë të shfletuesit</string>
 </resources>

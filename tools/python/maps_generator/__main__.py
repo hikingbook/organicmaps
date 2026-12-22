@@ -245,7 +245,6 @@ def main():
         generate_coasts(env, from_stage)
     else:
         generate_maps(env, from_stage)
-    env.finish()
 
 
 main()

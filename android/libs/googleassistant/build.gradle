@@ -15,4 +15,8 @@ dependencies {
   implementation project(':sdk')
 
   implementation libs.androidx.annotation
+
+  testImplementation libs.androidx.junit
+  testImplementation libs.mockito.core
+  testImplementation libs.mockito.inline
 }

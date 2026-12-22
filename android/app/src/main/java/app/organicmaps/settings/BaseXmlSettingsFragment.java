@@ -4,7 +4,6 @@
  */
 package app.organicmaps.settings;
 
-import android.content.Context;
 import android.os.Bundle;
 import android.view.View;
 import androidx.annotation.NonNull;
@@ -16,7 +15,6 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.recyclerview.widget.RecyclerView;
 import app.organicmaps.R;
-import app.organicmaps.util.Utils;
 import app.organicmaps.util.WindowInsetUtils.ScrollableContentInsetsListener;
 
 abstract class BaseXmlSettingsFragment extends PreferenceFragmentCompat
@@ -35,13 +33,6 @@ abstract class BaseXmlSettingsFragment extends PreferenceFragmentCompat
   public void onCreatePreferences(Bundle bundle, String root)
   {
     setPreferencesFromResource(getXmlResources(), root);
-  }
-
-  @Override
-  public void onAttach(@NonNull Context context)
-  {
-    super.onAttach(context);
-    Utils.detachFragmentIfCoreNotInitialized(context, this);
   }
 
   @Override

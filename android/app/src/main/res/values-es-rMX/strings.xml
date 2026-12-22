@@ -152,16 +152,6 @@
     <string name="routing_not_enough_space">Espacio insuficiente</string>
     <!-- location service disabled -->
     <string name="enable_location_services">Activa los servicios de localización</string>
-    <!-- deep purple color -->
-    <string name="deep_purple">Púrpura profundo</string>
-    <!-- light blue color -->
-    <string name="light_blue">Celeste</string>
-    <!-- lime color -->
-    <string name="lime">Cal</string>
-    <!-- deep orange color -->
-    <string name="deep_orange">Naranja intenso</string>
-    <!-- blue gray color -->
-    <string name="blue_gray">Azul Gris</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">Apariencia</string>
     <!-- Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. -->
@@ -183,6 +173,10 @@
     <!-- The message when user did not find anything in the search. -->
     <string name="search_not_found_query">Descargue la región en la que está buscando o pruebe a añadir el nombre de una ciudad o pueblo cercano.</string>
     <string name="search_history_title">Historial de búsqueda</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_title">Respaldo de marcadores y pistas</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_description">Los marcadores y pistas pueden incluirse en los respaldos del sistema Android si el respaldo está activado en este dispositivo y no superan su límite de tamaño.</string>
     <string name="search_history_text">Ver tus búsquedas recientes.</string>
     <string name="clear_search">Eliminar el historial de búsqueda</string>
     <string name="p2p_your_location">Tu ubicación</string>
@@ -213,7 +207,6 @@
     <string name="choose_language">Elija una lengua</string>
     <!-- login text field -->
     <string name="email_or_username">Correo electrónico o nombre de usuario</string>
-    <string name="level">Suelo</string>
     <string name="downloader_delete_map_dialog">Todas las ediciones del mapa se eliminarán con él.</string>
     <string name="common_check_internet_connection_dialog">Asegúrate de que tu dispositivo está conectado a Internet.</string>
     <string name="downloader_no_space_title">Espacio insuficiente</string>
@@ -268,7 +261,7 @@
     <!-- Dialog before publishing the modifications to the public map. -->
     <string name="editor_share_to_all_dialog_message_1">Asegúrate de que no has introducido ningún dato personal.</string>
     <string name="editor_share_to_all_dialog_message_2">Los editores de OpenStreetMap comprobarán los cambios y se pondrán en contacto contigo si tienen alguna duda.</string>
-    <!-- Shown as toast when starting the recent track recording -->
+    <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
     <string name="track_recording">Grabación de la pista</string>
     <!-- For the first routing -->
     <string name="accept">Acepte</string>
@@ -290,8 +283,9 @@
     <string name="prefs_languages_information_off_link">Para más información, consulte esta guía.</string>
     <string name="transliteration_title">Transliterar al alfabeto latino</string>
     <string name="learn_more">Más información</string>
-    <string name="planning_route_manage_route">Administrar ruta</string>
     <string name="placepage_remove_stop">Quitar Stop</string>
+    <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
+    <string name="route_add_destination">Agregar destino</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">Agregar parada</string>
     <string name="drag_to_reorder">Reordenar</string>
@@ -356,10 +350,11 @@
     <string name="avoid_unpaved">Evitar vías sin pavimentar</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">Evite los transbordadores</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">Evite las escaleras</string>
     <string name="avoid_motorways">Evite las autopistas</string>
     <string name="unable_to_calc_alert_title">No se puede construir una ruta</string>
     <string name="unable_to_calc_alert_subtitle">No se ha podido encontrar una ruta. Esto puede deberse a sus opciones de ruta o a datos incompletos de OpenStreetMap. Cambia tus opciones de ruta y vuelve a intentarlo.</string>
-    <string name="define_to_avoid_btn">Definir las carreteras que deben evitarse</string>
     <string name="toll_road">Autopista de peaje</string>
     <string name="unpaved_road">Carretera sin asfaltar</string>
     <string name="ferry_crossing">Travesía en transbordador</string>
@@ -370,6 +365,8 @@
     <!-- Android, title, max 20-22 symbols -->
     <string name="sort_bookmarks">Ordenar favoritos</string>
     <string name="near_me_sorttype">Cerca a mí</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">Planificación de ruta fallida</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">Cerrado</string>
     <string name="opens_tomorrow_at">Abre mañana en %s</string>
@@ -385,13 +382,10 @@
     <string name="parkings">Aparcamientos</string>
     <string name="fuel_places">Gasolinería</string>
     <string name="religious_places">Sitios religiosos</string>
-    <string name="button_layer_isolines">Líneas de contorno</string>
-    <string name="isolines_activation_error_dialog">Para usar la altitud de relieve, actualice o descargue el mapa del área deseada</string>
-    <string name="isolines_location_error_dialog">La altitud de relieve no está aún disponible en esta región</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">Relieve 3D</string>
     <string name="elevation_profile_min_elevation">Elevación mínima</string>
     <string name="elevation_profile_max_elevation">Elevación máxima</string>
-    <string name="elevation_profile_distance">Distancia:</string>
-    <string name="elevation_profile_time">Lapso:</string>
     <string name="isolines_toast_zooms_1_10">Zoom para explorar isolíneas</string>
     <string name="downloader_loading_ios">Cargando</string>
     <string name="download_map_title">Descargar el mapamundi</string>
@@ -459,14 +453,12 @@
     <string name="select_option">Seleccionar opción</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">Para una navegación más precisa, recomendamos desactivar el modo de ahorro de energía en los ajustes de la batería del teléfono.</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">Para evitar que la grabación del trayecto se detenga cuando la pantalla esté apagada, excluye Organic Maps de la optimización de la batería. En los dispositivos Samsung, agrega la aplicación a la lista “Aplicaciones sin autosuspensión”.</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">Detener grabación de pista</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
+    <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">Grabación de pistas</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="continue_recording">Seguir grabando</string>
-    <!-- Title for the alert when saving a track recording. -->
-    <string name="track_recording_alert_title">¿Guardar en marcadores y pistas?</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">La pista está vacía - no hay nada que guardar</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -476,10 +468,18 @@
     <string name="share_track">Compartir pista</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">Iniciar sesión con contraseña</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">Iniciar sesión utilizando el navegador</string>
     <!-- Label for the hex color input field in the color picker -->
     <string name="color_picker_hex_label">Color hexadecimal sRGB #</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">No se pudo guardar la ruta como pista</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">Ingrese un número de piso válido</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">Piso (la planta baja es 0)</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">Inicio de la pista</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">Fin de la pista</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">No queda pista en esta dirección. Seleccione otro punto.</string>
 </resources>

@@ -22,6 +22,7 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentFactory;
 import androidx.fragment.app.FragmentManager;
 
+import app.organicmaps.MwmApplication;
 import app.organicmaps.R;
 import app.organicmaps.sdk.FrameworkAdapter;
 import app.organicmaps.sdk.util.log.Logger;
@@ -43,7 +44,8 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
   protected final void onCreate(@Nullable Bundle savedInstanceState)
   {
     EdgeToEdge.enable(this, getStatusBarStyle());
-    if (!FrameworkAdapter.INSTANCE.arePlatformAndCoreInitialized())
+    if (!FrameworkAdapter.INSTANCE.arePlatformAndCoreInitialized()
+        || (requiresMapsReady() && !MwmApplication.from(this).getMapsReadiness().isReady()))
     {
       // Restored map fragments also require the core, so skip their saved state on a cold launch.
       super.onCreate(null);
@@ -61,13 +63,19 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
     onSafeCreate(savedInstanceState);
   }
 
+  /** Setup-only screens can run while maps load; feature screens require loaded maps. */
+  protected boolean requiresMapsReady()
+  {
+    return true;
+  }
+
   /**
-   * Preserves activity-specific state when a restored activity must restart the core through
-   * {@link SplashActivity}. The new activity created after initialization does not receive this
-   * instance's saved state.
+   * Preserves activity-specific state when an activity is redirected through the host application launcher
+   * because the SDK is not ready yet. The new activity created after initialization does not receive
+   * this instance's saved state.
    * <p>
-   * Staying silent means "the state of this intent is unknown", which lets {@link SplashActivity}
-   * guess. Override whenever this screen's intent can carry a payload that MwmActivity acts on.
+   * Staying silent means "the state of this intent is unknown", which lets the launcher
+   * infer whether to process it. Override whenever this screen's intent can carry a payload that MwmActivity acts on.
    */
   protected void prepareIntentForCoreRestart(@NonNull Intent intent, @Nullable Bundle savedInstanceState) {}
 
@@ -85,7 +93,7 @@ public abstract class BaseMwmFragmentActivity extends AppCompatActivity
 
   /**
    * Use this safe method instead of {@link #onCreate(Bundle savedInstanceState)}.
-   * When this method is called, the core is already initialized.
+   * When this method is called, the SDK is ready for this screen, see {@link #requiresMapsReady()}.
    */
   @CallSuper
   protected void onSafeCreate(@Nullable Bundle savedInstanceState)

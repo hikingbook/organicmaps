@@ -21,12 +21,15 @@ import app.organicmaps.R;
 import app.organicmaps.maplayer.MapButtonsController;
 import app.organicmaps.sdk.Framework;
 import app.organicmaps.sdk.Router;
+import app.organicmaps.sdk.routing.FollowTrackResult;
+import app.organicmaps.sdk.routing.FollowedTrackInfo;
 import app.organicmaps.sdk.routing.RoutingController;
 import app.organicmaps.sdk.routing.RoutingInfo;
 import app.organicmaps.sdk.routing.RoutingOptions;
 import app.organicmaps.sdk.routing.TransitRouteInfo;
 import app.organicmaps.settings.DrivingOptionsActivity;
 import app.organicmaps.util.UiUtils;
+import app.organicmaps.util.Utils;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -41,6 +44,10 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   private View mTransitStepsView;
   private ChartHeaderAdapter mChartHeaderAdapter;
   private View mDrivingOptionsBtn;
+  private View mDrivingOptionsContainer;
+  private View mReverseRouteBtn;
+  private View mTransitButton;
+  private View mRulerButton;
   private View mFrame;
   private View mRoutingRoot;
   private View mRoutingBottomContainer;
@@ -56,10 +63,15 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
   private BottomSheetBehavior<View> mSheetBehavior;
   private int mBottomButtonsMaxHeight;
   private int mPeekHeightMargins;
+  private int mSheetInsetBottom;
   private View mButtonsLayout;
   private int mTopInset;
+  private boolean mRoutingContentActive = true;
+  // The followed track whose built preview the panel shows: it stays on screen while that track rebuilds.
+  @Nullable
+  private Long mShownTrackPreviewId;
 
-  // Single source of truth for the sheet's visibility: planning wants it AND no place page is covering it.
+  // Show the requested planner sheet only when no place page, search, or point chooser covers it.
   private final MediatorLiveData<Boolean> mSheetVisible = new MediatorLiveData<>();
   private final Observer<Integer> mMenuUpdateObserver = trigger -> updateMenuInternal();
   private final Observer<int[]> mBuildProgressObserver = progress ->
@@ -116,7 +128,13 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mTransitStepsView = mChartPanel.findViewById(R.id.transit_recycler_view);
     mDrivingOptionsBadge = mChartPanel.findViewById(R.id.driving_options_badge);
     mDrivingOptionsBtn = mChartPanel.findViewById(R.id.driving_options_btn_img);
+    mDrivingOptionsContainer = mChartPanel.findViewById(R.id.driving_options_btn_container);
     mDrivingOptionsBtn.setOnClickListener(v -> DrivingOptionsActivity.start(requireActivity()));
+    mReverseRouteBtn = mChartPanel.findViewById(R.id.reverse_route_btn);
+    mReverseRouteBtn.setOnClickListener(v -> onReverseClicked());
+
+    mTransitButton = mRouterTypes.findViewById(R.id.transit);
+    mRulerButton = mRouterTypes.findViewById(R.id.ruler);
 
     mSearchBtn = mRoutingRoot.findViewById(R.id.routing_btn_search);
     mBookmarkBtn = mButtonsLayout.findViewById(R.id.routing_btn_bookmarks);
@@ -124,6 +142,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
         v -> mMapButtonClickListener.onMapButtonClick(MapButtonsController.MapButtons.search));
     mBookmarkBtn.setOnClickListener(
         v -> mMapButtonClickListener.onMapButtonClick(MapButtonsController.MapButtons.bookmarks));
+    updateTrackFollowMode();
 
     final View closeButton = mRoutingTypesContainer.findViewById(R.id.back);
     closeButton.setOnClickListener(v -> mRoutingPlanController.handleBackPress());
@@ -144,7 +163,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     if (savedInstanceState != null)
       restoreRoutingPanelState(savedInstanceState);
 
-    updateBadgeCount(RoutingOptions.getActiveRoadTypes().size());
+    updateRoutingOptions(RoutingController.get().getLastRouterType());
     mRoutingContainer.addOnLayoutChangeListener(this);
   }
 
@@ -213,13 +232,17 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
     if (controller.isPlanning())
     {
-      setRoutingContentActive(false);
+      setRoutingContentActive(controller.isBuilt() || isTrackRebuilding(controller));
+      updateTrackFollowMode();
       mRoutingBottomMenuController.refreshManageRoute();
       mViewModel.setShowRoutingBottomSheet(true);
     }
-
-    if (controller.isBuilt())
-      setRoutingContentActive(true);
+    else
+    {
+      mShownTrackPreviewId = null;
+      if (controller.isBuilt())
+        setRoutingContentActive(true);
+    }
   }
 
   private void updateSheetVisible()
@@ -242,9 +265,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
         if (getView() == null || !Boolean.TRUE.equals(mSheetVisible.getValue()))
           return;
         mSheetBehavior.setHideable(false);
-        final int state = mViewModel.getBottomSheetState();
-        mSheetBehavior.setState(state == BottomSheetBehavior.STATE_HIDDEN ? BottomSheetBehavior.STATE_COLLAPSED
-                                                                          : state);
+        mSheetBehavior.setState(mViewModel.getBottomSheetState());
+        mRoutingBottomMenuController.restoreElevationActivePoint();
       });
     }
     else
@@ -260,16 +282,17 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   private void setRoutingContentActive(boolean active)
   {
-    if (active)
-    {
-      mDrivingOptionsBtn.setEnabled(true);
-      mChartPanel.setAlpha(1.0f);
-    }
-    else
-    {
-      mDrivingOptionsBtn.setEnabled(false);
-      mChartPanel.setAlpha(0.2f);
-    }
+    mRoutingContentActive = active;
+    final RoutingController controller = RoutingController.get();
+    updateRoutingOptions(controller.getLastRouterType());
+    final FollowedTrackInfo track = controller.getFollowedTrackInfo();
+    final boolean canReverse =
+        active && (track == null || (controller.isPlanning() && controller.isBuilt() && track.canReverse()));
+    mReverseRouteBtn.setEnabled(canReverse);
+    mReverseRouteBtn.setAlpha(active && !canReverse ? 0.38f : 1.0f);
+    ViewCompat.setStateDescription(mReverseRouteBtn,
+                                   track == null ? null : getString(RoutePointLabels.trackDestination(track)));
+    mChartPanel.setAlpha(active ? 1.0f : 0.2f);
   }
 
   public void updateSheetLayout()
@@ -277,6 +300,7 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     if (mFrame.getTop() == 0)
       return;
     updateSheetHeights();
+    resettleOnInsetChange();
     final int newDistanceTop = mFrame.getTop();
     mViewModel.setRoutingBottomDistanceToTop(newDistanceTop);
   }
@@ -290,10 +314,32 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     // Peek excludes the scrollable steps/list: it ends at the steps' top (or the full header when there are
     // none), while setMaxHeight caps a long list to scroll inside the sheet instead of covering the map.
     final boolean stepsVisible = mTransitStepsView.getVisibility() == View.VISIBLE;
-    final int chartHeader = stepsVisible ? mTransitStepsView.getTop() : mChartPanel.getHeight();
+    final int chartHeader = stepsVisible ? getTransitStepsTop() : mChartPanel.getHeight();
     final int peekHeight =
         mRoutingTypesContainer.getHeight() + chartHeader + mBottomButtonsMaxHeight + mPeekHeightMargins;
     mSheetBehavior.setPeekHeight(peekHeight);
+  }
+
+  // The behavior starts listening for insets on the sheet's first layout, so the first slide-in starts before the
+  // bottom inset pads the sheet and raises its target. A settle keeps its old target: redirect it to the new one.
+  private void resettleOnInsetChange()
+  {
+    final int insetBottom = mFrame.getPaddingBottom();
+    if (insetBottom == mSheetInsetBottom)
+      return;
+    mSheetInsetBottom = insetBottom;
+    if (mSheetBehavior.getState() == BottomSheetBehavior.STATE_SETTLING
+        && Boolean.TRUE.equals(mSheetVisible.getValue()))
+      mSheetBehavior.setState(mViewModel.getBottomSheetState());
+  }
+
+  // The steps are nested in the transit summary tile, so their top is relative to it, not to the chart panel.
+  private int getTransitStepsTop()
+  {
+    int top = mTransitStepsView.getTop();
+    for (View v = (View) mTransitStepsView.getParent(); v != mChartPanel; v = (View) v.getParent())
+      top += v.getTop();
+    return top;
   }
 
   private void setupRouterButtons()
@@ -305,9 +351,52 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     setRouterClick(R.id.ruler, Router.Ruler);
   }
 
+  private void updateTrackFollowMode()
+  {
+    final RoutingController controller = RoutingController.get();
+    final boolean followsTrack = controller.isFollowingTrack();
+    UiUtils.showIf(!followsTrack, mTransitButton, mRulerButton, mDrivingOptionsContainer, mSearchBtn, mBookmarkBtn);
+    // Check the follow profile: the user's own Transit or Ruler pick may still be checked, and its radio is hidden now.
+    if (followsTrack)
+      mRouterTypes.check(routerToButtonId(controller.getLastRouterType()));
+    mRoutingBottomMenuController.updateSaveButton();
+  }
+
   private void setRouterClick(@IdRes int buttonId, @NonNull Router router)
   {
-    mRouterTypes.findViewById(buttonId).setOnClickListener(v -> RoutingController.get().setRouterType(router));
+    mRouterTypes.findViewById(buttonId).setOnClickListener(v -> onRouterButtonClicked(router));
+  }
+
+  private void onRouterButtonClicked(@NonNull Router router)
+  {
+    final RoutingController controller = RoutingController.get();
+    if (!controller.isFollowingTrack())
+    {
+      controller.setRouterType(router);
+      // A partial plan has no calculation callback to refresh its settings controls.
+      updateRoutingOptions(router);
+      return;
+    }
+    // While following a track the picker switches the follow profile instead.
+    final FollowTrackResult result = controller.setFollowTrackProfile(router);
+    if (result != FollowTrackResult.Ok)
+      Utils.showFollowTrackError(requireContext(), result);
+    // The tap has already checked the radio: re-sync with the profile actually in effect, so a
+    // refused switch snaps the picker back (a successful one is a no-op here).
+    updateTrackFollowMode();
+  }
+
+  private void onReverseClicked()
+  {
+    final RoutingController controller = RoutingController.get();
+    if (!controller.isFollowingTrack())
+    {
+      controller.reverseRoute();
+      return;
+    }
+    final FollowTrackResult result = controller.reverseFollowedTrack();
+    if (result != FollowTrackResult.Ok)
+      Utils.showFollowTrackError(requireContext(), result);
   }
 
   @IdRes
@@ -325,7 +414,9 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
 
   private void updateProgressLabels()
   {
+    mRoutingBottomMenuController.updateSaveButton();
     final RoutingController controller = RoutingController.get();
+    rememberShownTrackPreview(controller);
     if (controller.getBuildState() != RoutingController.BuildState.BUILT)
     {
       mRoutingBottomMenuController.hideAltitudeChartAndRoutingDetails();
@@ -365,14 +456,25 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     }
   }
 
+  private void updateRoutingOptions(@NonNull Router router)
+  {
+    final boolean hasSettings = RoutingOptions.hasSettings(router);
+    mDrivingOptionsBtn.setEnabled(mRoutingContentActive && hasSettings);
+    mDrivingOptionsContainer.setAlpha(hasSettings ? 1.0f : 0.5f);
+    mViewModel.setDrivingOptionsCount(RoutingOptions.getActiveRoadTypes(router).size());
+  }
+
   private void updateBuildProgress(int progress, @NonNull Router router)
   {
     if (getView() == null)
       return;
 
     mRouterTypes.check(routerToButtonId(router));
-    updateProgressLabels();
+    updateRoutingOptions(router);
     final RoutingController controller = RoutingController.get();
+    // A track rebuild keeps the previous preview, but Start still waits for the new route.
+    if (!isTrackRebuilding(controller))
+      updateProgressLabels();
     if (controller.isBuilding())
     {
       mRoutingBottomMenuController.setStartState(RoutingBottomMenuController.StartState.BUILDING);
@@ -381,6 +483,22 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     else if (!controller.isBuilt())
       // ERROR / NONE / cancelled: clear the progress fill that BUILDING left behind.
       mRoutingBottomMenuController.setStartState(RoutingBottomMenuController.StartState.DISABLED);
+  }
+
+  // A followed track builds without a road graph almost instantly: hiding or dimming the previously
+  // built route meanwhile would only make the panel flash.
+  private boolean isTrackRebuilding(@NonNull RoutingController controller)
+  {
+    if (mShownTrackPreviewId == null || !controller.isBuilding())
+      return false;
+    final FollowedTrackInfo track = controller.getFollowedTrackInfo();
+    return track != null && track.getTrackId() == mShownTrackPreviewId;
+  }
+
+  private void rememberShownTrackPreview(@NonNull RoutingController controller)
+  {
+    final FollowedTrackInfo track = controller.isBuilt() ? controller.getFollowedTrackInfo() : null;
+    mShownTrackPreviewId = track == null ? null : track.getTrackId();
   }
 
   public void onBuildStarted()
@@ -403,7 +521,8 @@ public class RoutingPlanFragment extends Fragment implements View.OnLayoutChange
     mViewModel.setBottomSheetState(state.getInt(TAG + "_bottom_sheet_state", BottomSheetBehavior.STATE_COLLAPSED));
     if (mRoutingBottomMenuController != null)
       mRoutingBottomMenuController.restoreRoutingPanelState(state);
-    updateBadgeCount(RoutingOptions.getActiveRoadTypes().size());
+    rememberShownTrackPreview(RoutingController.get());
+    updateRoutingOptions(RoutingController.get().getLastRouterType());
   }
 
   @Override

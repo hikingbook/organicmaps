@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Quilómetros";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "Milles";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Blue Gray";
 
-/* place preview title */
-"info" = "Información";
-
 /* Prints version number in About dialog */
 "version" = "Organic Maps version: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "Señes o nome d’usuariu";
-"level" = "Floor";
 "downloader_delete_map_dialog" = "All of your map edits will be deleted with the map.";
 "downloader_update_maps" = "Anovar mapes";
 "downloader_search_field_hint" = "Find map";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/h";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "mph";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "h";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "min";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "d";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "s";
 "placepage_more_button" = "Más";
 "placepage_personal_notes_hint" = "Notes personales (testu o HTML)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "Traffic data is not available";
 "enable_logging" = "Enable logging";
 "transliteration_title" = "Transliterate into Latin alphabet";
-"planning_route_manage_route" = "Manage Route";
-"button_plan" = "Plan";
 "placepage_remove_stop" = "Desaniciar parada";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Amestar destín";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Amestar parada";
-"saved" = "Guardáu";
 "error_enter_correct_name" = "Please enter a correct name";
 "bookmark_lists" = "Llistes";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Satellite";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Metro";
 "layers_title" = "Estilos y capes del mapa";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Show to the right";
 "show_at_the_bottom" = "Show at the bottom";
 "enable_logging_warning_message" = "Enable this option temporarily to record and manually send detailed diagnostic logs about your issue to us using \"Report a bug\" in the Help dialog. Logs may include location info.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "En coche";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "En bicicleta";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "A pie";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Tolos moos de desplazamientu";
 "driving_options_title" = "Opciones d’encaminamientu";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Avoid ferries";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Evitar les siendes difíciles";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Avoid stairs";
 "avoid_motorways" = "Avoid freeways";
 "unable_to_calc_alert_title" = "Unable to calculate route";
 "unable_to_calc_alert_subtitle" = "Nun pudo alcontrase una ruta. Quiciabes se deba a les opciones d’encaminamientu o a datos faltantes n’OpenStreetMap. Revisa les tos opciones d’encaminamientu y vuelvi intentalo.";
-"define_to_avoid_btn" = "Define roads to avoid";
-"change_driving_options_btn" = "Routing options enabled";
 "toll_road" = "Toll road";
 "unpaved_road" = "Unpaved road";
 "ferry_crossing" = "Ferry crossing";
@@ -794,10 +818,7 @@
 "others_sorttype" = "Others";
 
 /* Failed planning route message in navigation view */
-"routing_planning_error" = "Route Planning Failed";
-
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Arrival at %@";
+"routing_planning_error" = "Nun pudo planificase la ruta";
 
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Download and update all map along the projected path to calculate route.";
@@ -823,7 +844,6 @@
 "please_note" = "Please note";
 "migration_download_error_dialog" = "Download error";
 "editor_add_select_category" = "Select category";
-"editor_add_select_category_popular_subtitle" = "Popular";
 "editor_add_select_category_all_subtitle" = "Toles categoríes";
 "whatsnew_editor_message_1" = "Add new places to the map, and edit existing ones directly from the app.";
 "dialog_incorrect_feature_position" = "Change location";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "To display traffic data, the application must be updated.";
 "log_file_size" = "Log file size: %@";
-"planning_route_remove_title" = "Drag here to remove";
 "placepage_replace_stop" = "Replace Stop";
-"start_from_my_position" = "Start from";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Please login to OpenStreetMap to automatically upload all your map edits. Learn more";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "An error occurred while loading tags, please try again";
 "trip_start" = "¡Vamos!";
 "pick_destination" = "Destination";
-"follow_my_position" = "Re-center";
 "search_results" = "Resultaos de la gueta";
 "then_turn" = "Then";
 "redirect_route_alert" = "Do you want to rebuild the route?";
@@ -943,16 +960,14 @@
 "transit_not_found" = "La navegación per metro nesta rexón tovía nun ta disponible";
 "dialog_pedestrian_route_is_long_header" = "No subway route found";
 "dialog_pedestrian_route_is_long_message" = "Please choose a start or end point closer to a subway station";
-"button_layer_isolines" = "Curves de nivel";
-"isolines_activation_error_dialog" = "Activating contour lines requires downloading map data for this area";
-"isolines_location_error_dialog" = "Les curves de nivel entá nun tán disponibles nesta rexón";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "Relieve 3D";
+"isolines_location_error_dialog" = "Anueva esta rexón pa ver les curves de nivel";
 "elevation_profile_ascent" = "Ascensu";
 "elevation_profile_descent" = "Descensu";
 "elevation_profile_min_elevation" = "Elevación mín.";
 "elevation_profile_max_elevation" = "Elevación máx.";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Empieza a movete pa ver el perfil d'elevación";
 "isolines_toast_zooms_1_10" = "Zoom in to explore isolines";
 "downloader_loading_ios" = "Baxando";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "El trayeutu ta baleru; nun hai nada pa guardar";
-"edit_track" = "Editar trayeutu";
-"elevation_profile_diff_level" = "Nivel de dificultá";
-"elevation_profile_diff_level_easy" = "Fácil";
-"elevation_profile_diff_level_moderate" = "Moderáu";
-"elevation_profile_diff_level_hard" = "Difícil";
 "downloader_updating_ios" = "Anovando";
 
 /* Autoupdate dialog on start */
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "mi";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "ft";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Maximum number of stops reached";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "Nun se pudo guardar la ruta como trayeutu";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Move and zoom the map to place the cross";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Invertir la ruta";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Introduz un númberu de planta válidu";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Planta (la planta baxa ye 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navegar";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Puntu esbilláu";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Entamu del tramu";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Final del tramu";
+
+/* Track start point label. */
+"navigate_track_start" = "Entamu del trayeutu";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Final del trayeutu";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "Nun queda trayeutu nesta direición. Esbilla otru puntu.";

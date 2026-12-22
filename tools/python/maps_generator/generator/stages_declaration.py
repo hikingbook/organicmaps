@@ -26,14 +26,16 @@ from maps_generator.generator.exceptions import BadExitStatusError
 from maps_generator.generator.stages import InternalDependency as D
 from maps_generator.generator.stages import Stage
 from maps_generator.generator.stages import country_stage
+from maps_generator.generator.stages import get_stage_name
 from maps_generator.generator.stages import depends_from_internal
 from maps_generator.generator.stages import helper_stage_for
 from maps_generator.generator.stages import mwm_stage
 from maps_generator.generator.stages import outer_stage
 from maps_generator.generator.stages import production_only
 from maps_generator.generator.statistics import get_stages_info
+from maps_generator.generator.status import Status
+from maps_generator.generator.status import with_stat_ext
 from maps_generator.utils.file import download_files
-from maps_generator.utils.file import is_verified
 from post_generation.hierarchy_to_countries import hierarchy_to_countries
 
 logger = logging.getLogger("maps_generator")
@@ -45,11 +47,10 @@ def is_accepted(env: Env, stage: Type[Stage]) -> bool:
 
 @outer_stage
 class StageDownloadAndConvertPlanet(Stage):
-    def apply(self, env: Env, force_download: bool = True, **kwargs):
-        if force_download or not is_verified(env.paths.planet_o5m):
-            steps.step_download_and_convert_planet(
-                env, force_download=force_download, **kwargs
-            )
+    def apply(self, env: Env, force_download: bool = False, **kwargs):
+        steps.step_download_and_convert_planet(
+            env, force_download=force_download or env.force_download_files, **kwargs
+        )
 
 
 @outer_stage
@@ -155,8 +156,7 @@ class StageMwm(Stage):
             logger.warning('Countries requested for generation are not in the supplied planet file?')
 
     @staticmethod
-    def make_mwm(country: AnyStr, env: Env):
-        logger.info(f'Starting mwm generation for {country}')
+    def country_stages(country: AnyStr):
         world_stages = {
             WORLD_NAME: [
                 StageIndex,
@@ -182,7 +182,16 @@ class StageMwm(Stage):
             StageMwmStatistics,
         ]
 
-        for stage in world_stages.get(country, mwm_stages):
+        return world_stages.get(country, mwm_stages)
+
+    @staticmethod
+    def make_mwm(country: AnyStr, env: Env):
+        logger.info(f'Starting mwm generation for {country}')
+        country_stages = StageMwm.country_stages(country)
+        checkpoint = Status(os.path.join(env.paths.status_path, with_stat_ext(country)))
+        checkpoint.validate(get_stage_name(stage) for stage in country_stages if env.is_accepted_stage(stage))
+        env.countries_meta[country]["status"] = checkpoint
+        for stage in country_stages:
             logger.info(f'{country} mwm stage {stage.__name__}: start...')
             stage(country=country)(env)
 

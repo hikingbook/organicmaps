@@ -7,16 +7,18 @@ plugins {
 apply from: "${rootProject.rootDir}/organicmaps/android/groovy/common-config.gradle"
 
 android {
-  namespace 'app.organicmaps.sdk.car'
+  namespace = 'app.organicmaps.sdk.car'
   // enableKotlin = true  // see app/build.gradle
 }
 
 dependencies {
   api project(':sdk')
+  implementation project(':sdk:widgets:lanes')
+  implementation project(':sdk:widgets:speedlimit')
   api libs.androidx.car.app
 
-  implementation project(':sdk:widgets:speedlimit')
-  implementation project(':sdk:widgets:lanes')
+  testImplementation libs.androidx.junit
+  testImplementation libs.mockito.core
 }
 
 //Publish(project, [

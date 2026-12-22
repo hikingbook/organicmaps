@@ -17,6 +17,11 @@ JNIEXPORT void Java_app_organicmaps_sdk_OrganicMaps_nativeConfigureMapServers(
                                      jni::ToNativeString(env, proMapsDefaultUrlsJSON));
 }
 
+JNIEXPORT void Java_app_organicmaps_sdk_OrganicMaps_setInitialProTerrainAccess(JNIEnv *, jclass, jboolean enabled)
+{
+  android::Platform::Instance().SetInitialHikingbookProTerrainAccess(enabled);
+}
+
 // static void nativeSetSettingsDir(String settingsPath);
 JNIEXPORT void Java_app_organicmaps_sdk_OrganicMaps_nativeSetSettingsDir(JNIEnv * env, jclass clazz,
                                                                          jstring settingsPath)

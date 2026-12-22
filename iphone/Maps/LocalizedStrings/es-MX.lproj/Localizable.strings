@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "Kilómetros";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "Millas";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "Azul Gris";
 
-/* place preview title */
-"info" = "Información";
-
 /* Prints version number in About dialog */
 "version" = "Versión de Organic Maps: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "Correo electrónico o nombre de usuario";
-"level" = "Suelo";
 "downloader_delete_map_dialog" = "Todas las ediciones del mapa se eliminarán con él.";
 "downloader_update_maps" = "Actualizar mapas";
 "downloader_search_field_hint" = "Buscar en el mapa";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "km/h";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "mph";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "h";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "min";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "d";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "s";
 "placepage_more_button" = "Más";
 "placepage_personal_notes_hint" = "Notas personales (texto o html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "No se dispone de datos de tráfico";
 "enable_logging" = "Activar el registro";
 "transliteration_title" = "Transliterar al alfabeto latino";
-"planning_route_manage_route" = "Administrar ruta";
-"button_plan" = "Planificar";
 "placepage_remove_stop" = "Quitar Stop";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "Agregar destino";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "Agregar parada";
-"saved" = "Guardado";
 "error_enter_correct_name" = "Introduzca un nombre correcto";
 "bookmark_lists" = "Listas";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "Satélite";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "Metro";
 "layers_title" = "Estilos de mapa y capas";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "Mostrar a la derecha";
 "show_at_the_bottom" = "Mostrar abajo";
 "enable_logging_warning_message" = "Activa esta opción temporalmente para grabar y enviarnos manualmente registros de diagnóstico detallados sobre tu problema mediante \"Informar de un error\" en el cuadro de diálogo Ayuda. Los registros pueden incluir información de ubicación.";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "En coche";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "En bicicleta";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "A pie";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "Todos los medios de transporte";
 "driving_options_title" = "Opciones de enrutamiento";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "Evite los transbordadores";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "Evitar senderos difíciles";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "Evite las escaleras";
 "avoid_motorways" = "Evite las autopistas";
 "unable_to_calc_alert_title" = "No se puede construir una ruta";
 "unable_to_calc_alert_subtitle" = "No se ha podido encontrar una ruta. Esto puede deberse a sus opciones de ruta o a datos incompletos de OpenStreetMap. Cambia tus opciones de ruta y vuelve a intentarlo.";
-"define_to_avoid_btn" = "Definir las carreteras que deben evitarse";
-"change_driving_options_btn" = "Opciones de enrutamiento activadas";
 "toll_road" = "Autopista de peaje";
 "unpaved_road" = "Carretera sin asfaltar";
 "ferry_crossing" = "Travesía en transbordador";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "Planificación de ruta fallida";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "Llegada al %@";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "Descarga y actualiza todos los mapas a lo largo de la ruta proyectada para calcular la ruta.";
 "editor_done_dialog_1" = "¡Has cambiado el mapa del mundo! No te lo guardes para ti; díselo a tus amigos y editalo juntos.";
@@ -823,7 +844,6 @@
 "please_note" = "Atención";
 "migration_download_error_dialog" = "Error de descarga";
 "editor_add_select_category" = "Seleccionar categoría";
-"editor_add_select_category_popular_subtitle" = "Popular";
 "editor_add_select_category_all_subtitle" = "Todas las categorías";
 "whatsnew_editor_message_1" = "Añade nuevos lugares al mapa y edita los existentes directamente desde la aplicación.";
 "dialog_incorrect_feature_position" = "Cambiar ubicación";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "Para visualizar los datos de tráfico, es necesario actualizar la aplicación.";
 "log_file_size" = "Tamaño del archivo de registro: %@";
-"planning_route_remove_title" = "Arrastre aquí para eliminar";
 "placepage_replace_stop" = "Sustituir Stop";
-"start_from_my_position" = "Empezar por";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "Inicie sesión en OpenStreetMap para cargar automáticamente todas las ediciones de su mapa. Obtenga más información";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "Ocurrió un error al cargar las etiquetas, por favor intente de nuevo";
 "trip_start" = "Vámonos.";
 "pick_destination" = "Objetivo";
-"follow_my_position" = "Vuelva a centrar";
 "search_results" = "Resultados de la búsqueda";
 "then_turn" = "Entonces";
 "redirect_route_alert" = "¿Quieres reconstruir la ruta?";
@@ -943,21 +960,19 @@
 "transit_not_found" = "Navegación por metro aún no disponible en esta región";
 "dialog_pedestrian_route_is_long_header" = "No se ha encontrado ninguna ruta de metro";
 "dialog_pedestrian_route_is_long_message" = "Por favor, elija un punto de inicio o final más cercano a una estación de metro";
-"button_layer_isolines" = "Líneas de contorno";
-"isolines_activation_error_dialog" = "Para usar la altitud de relieve, actualice o descargue el mapa del área deseada";
-"isolines_location_error_dialog" = "La altitud de relieve no está aún disponible en esta región";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "Relieve 3D";
+"isolines_location_error_dialog" = "Actualice esta región para ver las curvas de nivel";
 "elevation_profile_ascent" = "Ascenso";
 "elevation_profile_descent" = "Descenso";
 "elevation_profile_min_elevation" = "Elevación mínima";
 "elevation_profile_max_elevation" = "Elevación máxima";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "Empieza a moverte para ver el perfil de elevación";
 "isolines_toast_zooms_1_10" = "Zoom para explorar isolíneas";
 "downloader_loading_ios" = "Cargando";
 
 /* Telegram group url for the "?" About page */
-"telegram_url" = "https://t.me/OrganicMapsApp";
+"telegram_url" = "https://t.me/OrganicMapsES";
 
 /* Instagram account url for the "?" About page */
 "instagram_url" = "https://www.instagram.com/organicmaps.app";
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "La pista está vacía - no hay nada que guardar";
-"edit_track" = "Editar pista";
-"elevation_profile_diff_level" = "Nivel de dificultad";
-"elevation_profile_diff_level_easy" = "Fácil";
-"elevation_profile_diff_level_moderate" = "Moderado";
-"elevation_profile_diff_level_hard" = "Duro";
 "downloader_updating_ios" = "Actualización";
 
 /* Autoupdate dialog on start */
@@ -1163,11 +1173,11 @@
 /* abbreviation for kilometers */
 "km" = "km";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "mi";
 
-/* A unit of measure */
-"ft" = "pie";
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
+"ft" = "ft";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
 "routes_update_maps_text" = "Para mostrar las rutas, los mapas deben estar actualizados.";
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "Se ha alcanzado el número máximo de paradas";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "No se pudo guardar la ruta como pista";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "Mueva y amplíe o reduzca el mapa para situar la cruz";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "Invertir ruta";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "Ingrese un número de piso válido";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "Piso (la planta baja es 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "Navegar";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "Punto seleccionado";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "Inicio del tramo";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "Fin del tramo";
+
+/* Track start point label. */
+"navigate_track_start" = "Inicio de la pista";
+
+/* Track finish point label. */
+"navigate_track_finish" = "Fin de la pista";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "No queda pista en esta dirección. Seleccione otro punto.";

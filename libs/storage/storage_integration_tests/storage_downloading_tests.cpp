@@ -60,9 +60,9 @@ void InitStorage(Storage & storage, Storage::ProgressFunction const & onProgress
 
 UNIT_CLASS_TEST(StorageTest, SmallMwms_ReDownloadExistedMWMIgnored_Test)
 {
-  Storage storage;
+  Storage storage(ReadCountriesJson(), GetDownloader());
 
-  InitStorage(storage, [](CountryId const &, downloader::Progress const &) {});
+  InitStorage(storage, [](CountryId const &, storage::Progress const &) {});
   TEST(!storage.IsDownloadInProgress(), ());
 
   storage.DownloadNode(kCountryId);
@@ -78,10 +78,12 @@ UNIT_CLASS_TEST(StorageTest, SmallMwms_InterruptDownloadResumeDownload_Test)
 {
   // Start download but interrupt it
   {
-    Storage storage;
+    Storage storage(ReadCountriesJson(), GetDownloader());
 
-    auto const onProgressFn = [](CountryId const & countryId, downloader::Progress const & /* progress */)
+    auto const onProgressFn = [&storage](CountryId const & countryId, storage::Progress const & /* progress */)
     {
+      if (countryId == storage.GetRootId())
+        return;
       TEST_EQUAL(countryId, kCountryId, ());
       // Interrupt download
       testing::StopEventLoop();
@@ -103,12 +105,14 @@ UNIT_CLASS_TEST(StorageTest, SmallMwms_InterruptDownloadResumeDownload_Test)
 
   // Continue download
   {
-    Storage storage;
+    Storage storage(ReadCountriesJson(), GetDownloader());
 
     bool onProgressIsCalled = false;
     NodeAttrs onProgressAttrs;
-    auto const onProgressFn = [&](CountryId const & countryId, downloader::Progress const & /* progress */)
+    auto const onProgressFn = [&](CountryId const & countryId, storage::Progress const & /* progress */)
     {
+      if (countryId == storage.GetRootId())
+        return;
       TEST_EQUAL(countryId, kCountryId, ());
 
       if (onProgressIsCalled)
@@ -151,11 +155,9 @@ UNIT_CLASS_TEST(StorageTest, DownloadIntegrity_Test)
   string mapPath;
   coding::Blake3::Hash mapHash;
 
-  // Wipes the registered map and any stranded .ready file. A round whose interruption came too
-  // late completes the transfer, and .ready is renamed to .mwm only by the Gui continuation of
-  // the integrity check, which cannot run once the event loop has exited. Leaving it behind
-  // would make the next DownloadNode complete synchronously in Storage::DownloadCountry, and
-  // the RunEventLoop() below would then wait forever.
+  // Remove completed map and ready files so subsequent rounds perform a transfer.
+  // A ready file goes straight to validation, while an up-to-date map makes
+  // DownloadNode return without a completion notification.
   auto const deleteMapFiles = [&mapPath]
   {
     FileWriter::DeleteFileX(mapPath);
@@ -165,9 +167,9 @@ UNIT_CLASS_TEST(StorageTest, DownloadIntegrity_Test)
   {
     SCOPE_GUARD(deleteTestFileGuard, deleteMapFiles);
 
-    Storage storage(COUNTRIES_FILE);
+    Storage storage(ReadCountriesJson(), GetDownloader());
 
-    InitStorage(storage, [](CountryId const &, downloader::Progress const &) {});
+    InitStorage(storage, [](CountryId const &, storage::Progress const &) {});
     TEST(!storage.IsDownloadInProgress(), ());
 
     storage.DownloadNode(kCountryId);
@@ -189,12 +191,14 @@ UNIT_CLASS_TEST(StorageTest, DownloadIntegrity_Test)
     {
       SCOPE_GUARD(deleteTestFileGuard, deleteMapFiles);
 
-      Storage storage(COUNTRIES_FILE);
+      Storage storage(ReadCountriesJson(), GetDownloader());
 
-      auto onProgressFn = [i, j](CountryId const & countryId, downloader::Progress const & progress)
+      auto onProgressFn = [i, j, &storage](CountryId const & countryId, storage::Progress const & progress)
       {
+        if (countryId == storage.GetRootId())
+          return;
         TEST_EQUAL(countryId, kCountryId, ());
-        auto const fraction = static_cast<double>(progress.m_bytesDownloaded) / progress.m_bytesTotal;
+        auto const fraction = static_cast<double>(progress.m_mwmDownloaded) / progress.m_mwmTotal;
         auto const interruptionFraction =
             0.1 + 0.75 * static_cast<double>((i + j) % kInterruptionsCount) / kInterruptionsCount;
         if (fraction > interruptionFraction)
@@ -204,10 +208,9 @@ UNIT_CLASS_TEST(StorageTest, DownloadIntegrity_Test)
       InitStorage(storage, onProgressFn);
       storage.DownloadNode(kCountryId);
       testing::RunEventLoop();
-      // StopEventLoop only unwinds the loop, it does not cancel the transfer, so the progress
-      // callback that trips the threshold can be the one that also completes the file. The
-      // scope guard wipes whatever landed on disk and the next round starts over, which on the
-      // last round leaves this iteration hashing a fresh download instead of a resumed one.
+      // Stopping the event loop leaves the transfer active, so it can finish before
+      // Storage is destroyed. Cleanup removes completed files; partial chunks remain
+      // available to the next round.
       if (!storage.IsDownloadInProgress())
         LOG(LINFO, ("Interruption came too late, the map was downloaded fully."));
     }
@@ -219,9 +222,9 @@ UNIT_CLASS_TEST(StorageTest, DownloadIntegrity_Test)
       // and DownloadNode silently no-ops on the up-to-date map, hanging the event loop wait.
       SCOPE_GUARD(deleteTestFileGuard, deleteMapFiles);
 
-      Storage storage(COUNTRIES_FILE);
+      Storage storage(ReadCountriesJson(), GetDownloader());
 
-      InitStorage(storage, [](CountryId const &, downloader::Progress const &) {});
+      InitStorage(storage, [](CountryId const &, storage::Progress const &) {});
       // Resumes from the partial download left by the interruption rounds (the downloader picks up
       // the .resume file by path), or starts from scratch if the last round completed the map.
       storage.DownloadNode(kCountryId);

@@ -16,6 +16,135 @@
     NSAssert(NO, @"Unknown error code");
 }
 
+- (void)downloadNode:(NSString *)countryId
+{
+  [self downloadNode:countryId onSuccess:nil];
+}
+
+- (void)downloadNode:(NSString *)countryId onSuccess:(MWMVoidBlock)success
+{
+  NSError * error;
+  [self downloadNode:countryId error:&error];
+  if (error)
+  {
+    if (error.code == kStorageCellularForbidden)
+    {
+      __weak __typeof(self) ws = self;
+      [[MWMAlertViewController activeAlertController]
+          presentNoWiFiAlertWithOkBlock:^{
+            [self enableCellularDownload:YES];
+            [ws downloadNode:countryId];
+          }
+                         andCancelBlock:nil];
+    }
+    else
+    {
+      [self handleError:error];
+    }
+    return;
+  }
+  if (success)
+    success();
+}
+
+- (void)retryDownloadNodeWithAlerts:(NSString *)countryId
+{
+  NSError * error;
+  if ([self retryDownloadNode:countryId error:&error])
+    return;
+
+  if (error.code != kStorageCellularForbidden)
+  {
+    [self handleError:error];
+    return;
+  }
+
+  __weak __typeof(self) ws = self;
+  [[MWMAlertViewController activeAlertController]
+      presentNoWiFiAlertWithOkBlock:^{
+        [ws enableCellularDownload:YES];
+        [ws retryDownloadNodeWithAlerts:countryId];
+      }
+                     andCancelBlock:nil];
+}
+
+- (void)updateNode:(NSString *)countryId
+{
+  [self updateNode:countryId onCancel:nil];
+}
+
+- (void)updateNode:(NSString *)countryId onCancel:(MWMVoidBlock)cancel
+{
+  NSError * error;
+  [self updateNode:countryId error:&error];
+  if (error)
+  {
+    if (error.code == kStorageCellularForbidden)
+    {
+      __weak __typeof(self) ws = self;
+      [[MWMAlertViewController activeAlertController]
+          presentNoWiFiAlertWithOkBlock:^{
+            [self enableCellularDownload:YES];
+            [ws updateNode:countryId onCancel:cancel];
+          }
+                         andCancelBlock:cancel];
+    }
+    else
+    {
+      [self handleError:error];
+      if (cancel)
+        cancel();
+    }
+  }
+}
+
+- (void)retryDownloadNodeWithAlerts:(NSString *)countryId mapSource:(MWMMapSource)mapSource
+{
+  NSError * error;
+  if ([self retryDownloadNode:countryId mapSource:mapSource error:&error])
+    return;
+
+  if (error.code != kStorageCellularForbidden)
+  {
+    [self handleError:error];
+    return;
+  }
+
+  __weak __typeof(self) ws = self;
+  [[MWMAlertViewController activeAlertController]
+      presentNoWiFiAlertWithOkBlock:^{
+        [ws enableCellularDownload:YES];
+        [ws retryDownloadNodeWithAlerts:countryId mapSource:mapSource];
+      }
+                     andCancelBlock:nil];
+}
+
+- (void)downloadMaps:(NSArray<NSString *> *)countryIds onSuccess:(nullable MWMVoidBlock)success
+{
+  NSError * error;
+  [self downloadMaps:countryIds error:&error];
+  if (error)
+  {
+    if (error.code == kStorageCellularForbidden)
+    {
+      __weak __typeof(self) ws = self;
+      [[MWMAlertViewController activeAlertController]
+          presentNoWiFiAlertWithOkBlock:^{
+            [self enableCellularDownload:YES];
+            [ws downloadMaps:countryIds onSuccess:success];
+          }
+                         andCancelBlock:nil];
+    }
+    else
+    {
+      [self handleError:error];
+    }
+    return;
+  }
+  if (success)
+    success();
+}
+
 - (void)downloadNode:(NSString *)countryId  mapSource:(MWMMapSource)mapSource
 {
   [self downloadNode:countryId mapSource:mapSource onSuccess:nil];

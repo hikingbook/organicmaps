@@ -64,7 +64,7 @@ You need a Linux or a macOS machine to build a desktop version of Organic Maps. 
 
 Ensure that you have at least 20GB of free space.
 
-Install CMake (**3.22.1** minimum), Qt 6, and the other dependencies.
+Install CMake (**3.22.1** minimum), Python **3.11+**, Qt 6, and the other dependencies.
 
 Installing *ccache* can speed up active development.
 
@@ -81,7 +81,10 @@ sudo apt update && sudo apt install -y \
     ninja-build \
     python3 \
     qt6-base-dev \
+    qt6-l10n-tools \
     qt6-positioning-dev \
+    qt6-tools-dev \
+    qt6-translations-l10n \
     libc++-dev \
     libfreetype-dev \
     libglvnd-dev \
@@ -90,10 +93,6 @@ sudo apt update && sudo apt install -y \
     libicu-dev \
     libqt6svg6-dev \
     libsqlite3-dev \
-    libxrandr-dev \
-    libxinerama-dev \
-    libxcursor-dev \
-    libxi-dev \
     zlib1g-dev
 ```
 
@@ -102,14 +101,10 @@ sudo apt update && sudo apt install -y \
 | Software  | Minimum version | Impacted Ubuntu release | Workaround                                                  |
 | --------- | --------------- | ----------------------- | ----------------------------------------------------------- |
 | CMake     | `3.22.1`        | `20.04` and older       | Install newer `cmake` from [PPA](https://apt.kitware.com/) or from `snap`<br> with `sudo snap install --classic cmake` |
+| Python    | `3.11`          | `22.04` and older       | Install Python 3.11+ and activate a virtual environment created with it |
 | FreeType  | `2.13.1`        | `22.04` and older       | Install newer `libfreetype6` and `libfreetype-dev` from [PPA](https://launchpad.net/~reviczky/+archive/ubuntu/freetype) |
 | GeoClue   | `2.5.7`         | `20.04` and older       | Install newer `geoclue-2.0` from [PPA](https://launchpad.net/~savoury1/+archive/ubuntu/backports) |
 | Qt 6      | `6.4.0`         | `22.04` and older       | Build and install Qt 6.4 manually |
-
-
-```bash
-sudo add-apt-repository -y ppa:savoury1/qt-6-2
-```
 
 #### Linux Mint
 
@@ -133,6 +128,8 @@ sudo dnf install -y \
     qt6-qtpositioning \
     qt6-qtpositioning-devel \
     qt6-qtsvg-devel \
+    qt6-qttools-devel \
+    qt6-qttranslations \
     sqlite-devel
 ```
 
@@ -149,6 +146,8 @@ sudo apk add \
     qt6-qtbase-dev \
     qt6-qtpositioning-dev \
     qt6-qtsvg-dev \
+    qt6-qttools-dev \
+    qt6-qttranslations \
     samurai \
     sqlite-dev
 ```
@@ -158,6 +157,24 @@ sudo apk add \
 ```bash
 brew install cmake ninja qt@6
 ```
+
+#### Optional developer sandbox
+
+The developer graphics sandbox is enabled by default. Qt-only and command-line
+builds can omit it and its GLFW/ImGui dependencies with `-DBUILD_DEV_SANDBOX=OFF`.
+Selecting `--target desktop` alone does not skip CMake's dependency discovery.
+
+On Linux the sandbox currently uses X11. Install these additional development
+packages only when building it:
+
+| Distribution | Packages |
+| --- | --- |
+| Ubuntu | `libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev` |
+| Fedora | `libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel` |
+| Alpine | `libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev` |
+
+To enable the sandbox again in an existing build directory, configure with
+`-DBUILD_DEV_SANDBOX=ON` and build the `dev_sandbox` target.
 
 #### Note: Homebrew (Linuxbrew) Qt6 on Linux with NVIDIA
 
@@ -180,7 +197,7 @@ LD_PRELOAD=/usr/lib64/libGL.so.1 ./OrganicMaps                  # Fedora/RHEL
 
 Native Windows builds are compiled and unit-tested by CI with MSVC (see the `windows-2025-vs2026` in `.github/workflows/build-cmake.yaml` and `ci-windows` presets in `CMakePresets.json`). Contributions are welcome.
 
-You'll need to have python3, cmake, ninja, and Qt 6 in the PATH, and Visual Studio 2022 or newer (or its Build Tools) installed. Use [Visual Studio Developer Command Prompt](https://learn.microsoft.com/en-us/visualstudio/ide/reference/command-prompt-powershell?view=vs-2022) or generate Visual Studio project files with CMake to build the project.
+You'll need to have Python 3.11+ (`python3`), cmake, ninja, and Qt 6 in the PATH, and Visual Studio 2022 or newer (or its Build Tools) installed. Use [Visual Studio Developer Command Prompt](https://learn.microsoft.com/en-us/visualstudio/ide/reference/command-prompt-powershell?view=vs-2022) or generate Visual Studio project files with CMake to build the project.
 
 Alternatively, WSL (Windows Subsystem for Linux) can be used to run GUI applications.
 
@@ -221,7 +238,7 @@ run from the repository root. List configure/build/test presets with
 To configure and build the desktop app in Debug (binaries go into `build/debug`):
 
 ```bash
-cmake --preset debug
+cmake --preset debug -DBUILD_DEV_SANDBOX=OFF
 cmake --build --preset debug --target desktop
 ```
 
@@ -282,7 +299,7 @@ failed moves leave the old data intact for manual recovery.
 Configure and compile all unit tests in Debug mode:
 
 ```bash
-cmake --preset debug
+cmake --preset debug -DBUILD_DEV_SANDBOX=OFF
 cmake --build --preset debug
 ```
 
@@ -297,6 +314,17 @@ Rendering tests need offscreen GL, so they are run via a separate preset:
 
 ```bash
 ctest --preset drape-debug
+```
+
+OpenGL tests are enabled by default and fail if a working context is unavailable.
+Configure with `-DBUILD_OPENGL_TESTS=OFF` to exclude them while keeping CPU tests and offline shader compilation tests.
+Windows CI disables GL tests until a suitable rendering backend is configured; see [#14007](https://github.com/organicmaps/organicmaps/issues/14007).
+On macOS, use the native Cocoa platform (`QT_QPA_PLATFORM=cocoa`). On headless Linux, install `xvfb`,
+`xauth`, and Mesa's software drivers, then run:
+
+```bash
+QT_QPA_PLATFORM=xcb LIBGL_ALWAYS_SOFTWARE=true \
+  xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' ctest --preset drape-debug
 ```
 
 To run a limited set of tests, use `-R <regex>` flag. To exclude some tests, use `-E <regex>` flag:
@@ -386,7 +414,7 @@ The `build_omim.sh` script basically runs these commands:
 
 Linux, macOS, or Windows should work to build Organic Maps for Android.
 
-Ensure that you have at least 30GB of free space and Python 3 installed.
+Ensure that you have at least 30GB of free space and Python 3.11+ installed.
 
 Install [Android Studio](https://developer.android.com/studio).
 
@@ -448,7 +476,7 @@ There is a matrix of different build variants:
   - ...and other flavors like `Huawei`.
 
 You can choose a build variant in Android Studio's "Build > Select Build Variant..." menu. There you can also choose a target architecture (Active ABI) like _x86_64_ (for e.g. emulator) or _arm64-v8a_ (many modern devices).
-In order to build the Google variant, you need a special key which only the core developers have. For community members who want to contribute, the best selection is "fdroidBeta" or "fdroidDebug" depending on the use case.
+In order to build the "googleBeta" variant, you need a special key which only the core developers have. For community members who want to contribute, the best selection is "googleDebug", "fdroidDebug" or "fdroidBeta" depending on the use case.
 The Active ABI can be set to "arm64-v8a".
 
 To build and run the app in the emulator or on a hardware device use a "Run > Run (android)" menu item or press the Play / Debug button on the top right of the IDE.
@@ -513,7 +541,7 @@ Check if you have a system-wide Java Runtime Environment (JRE) installed:
 java -version
 ```
 
-If your system doesn't have a JRE installed or Java version is less than 17 (OpenJDK)
+If your system doesn't have a JRE installed or Java version is less than 21 (OpenJDK)
 or you want command line builds to use a JRE version bundled with the Studio
 then set the `JAVA_HOME` environment variable:
 
@@ -594,22 +622,26 @@ For Xcode, run `cmake --preset xcode` to generate the project (`build/xcode/omim
 
 #### Enable Vulkan Validation
 
-1. Download Vulkan Validation Layers
-```bash
-./tools/android/download_vulkan_validation_layers.py
-```
+Set `app.organicmaps.enableVulkanDiagnostics=ON` in `gradle.properties`. Validation layers are
+downloaded automatically and packed into the app.
 
-2. Set `enableVulkanDiagnostics=ON` in `gradle.properties`.
+Gradle supplies the validation libraries. Remove any `libVkLayer_khronos_validation.so` files from
+`android/app/src/main/jniLibs/` so source-set copies do not override the selected dependency.
+Keep all other JNI libraries in place.
+
+```bash
+find android/app/src/main/jniLibs -name libVkLayer_khronos_validation.so -delete 2>/dev/null
+```
 
 If you build the app from command line, the parameter can be passed via command line.
 
 E.g.
 ```
-./gradlew -Parm64 -PenableVulkanDiagnostics=ON runGoogleDebug
+./gradlew -Parm64 -Papp.organicmaps.enableVulkanDiagnostics=ON runGoogleDebug
 ```
 
 #### Enable tracing
-1. Set `enableTrace=ON` in `gradle.properties`.
+1. Set `app.organicmaps.enableTrace=ON` in `gradle.properties`.
 2. Follow the guide https://perfetto.dev/docs/quickstart/android-tracing to set-up Perfetto
 Example of command line for running system tracing:
 ```

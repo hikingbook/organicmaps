@@ -1,4 +1,3 @@
-// This file is updated for Hikingbook Pro Maps by Zheng-Xiang Ke on 2022.
 #include "Framework.hpp"
 
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
@@ -10,6 +9,7 @@
 #include "storage/storage.hpp"
 #include "storage/storage_helpers.hpp"
 
+#include "base/stl_helpers.hpp"
 #include "base/thread_checker.hpp"
 
 #include "platform/downloader_defines.hpp"
@@ -17,16 +17,21 @@
 #include "platform/local_country_file_utils.hpp"
 #include "platform/mwm_version.hpp"
 
+#include <array>
 #include <functional>
 #include <memory>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
 namespace
 {
-// The last 5% are left for applying diffs.
-float const kMaxProgress = 95.0f;
-float const kMaxProgressWithoutDiffs = 100.0f;
+std::optional<MapSource> GetMapSource(jint value)
+{
+  if (value == -1)
+    return {};
+  return static_cast<MapSource>(value);
+}
 
 enum ItemCategory : uint32_t
 {
@@ -35,31 +40,25 @@ enum ItemCategory : uint32_t
   AVAILABLE,
 };
 
-struct TBatchedData
-{
-  storage::CountryId const m_countryId;
-  storage::NodeStatus const m_newOrganicMapStatus;
-  storage::NodeStatus const m_newHikingbookProMapStatus;
-  storage::NodeErrorCode const m_errorCode;
-  bool const m_isLeaf;
-
-  TBatchedData(storage::CountryId const & countryId, storage::NodeStatus const newOrganicMapStatus, storage::NodeStatus const newHikingbookProMapStatus,
-               storage::NodeErrorCode const errorCode, bool isLeaf)
-    : m_countryId(countryId)
-    , m_newOrganicMapStatus(newOrganicMapStatus)
-    , m_newHikingbookProMapStatus(newHikingbookProMapStatus)
-    , m_errorCode(errorCode)
-    , m_isLeaf(isLeaf)
-  {}
-};
-
 DECLARE_THREAD_CHECKER(g_batchingThreadChecker);
-std::unordered_map<jobject, std::pair<std::weak_ptr<jobject>, std::vector<TBatchedData>>> g_batchedCallbackData;
+// Each changed country once (e.g. the shared terrain owners notify per block), with the status at the batch end.
+std::unordered_map<jobject, std::pair<std::weak_ptr<jobject>, std::vector<storage::CountryId>>> g_batchedCallbackData;
 bool g_isBatched;
 
 storage::Storage & GetStorage()
 {
   return g_framework->GetStorage();
+}
+
+storage::CountriesVec ToCountriesVec(JNIEnv * env, jobjectArray jcountries)
+{
+  storage::CountriesVec countries(env->GetArrayLength(jcountries));
+  for (size_t i = 0; i < countries.size(); ++i)
+  {
+    jni::TScopedLocalRef const item(env, env->GetObjectArrayElement(jcountries, static_cast<jsize>(i)));
+    countries[i] = jni::ToNativeString(env, static_cast<jstring>(item.get()));
+  }
+  return countries;
 }
 
 storage::Storage & GetThreadedStorage()
@@ -70,15 +69,16 @@ storage::Storage & GetThreadedStorage()
 struct CountryItemBuilder
 {
   jclass m_class;
-  jmethodID m_ctor;
+  jmethodID m_ctor, m_updateProgress;
   jfieldID m_Id, m_Name, m_DirectParentId, m_TopmostParentId, m_DirectParentName, m_TopmostParentName, m_Description,
-      m_Size, m_EnqueuedSize, m_TotalSize, m_ChildCount, m_TotalChildCount, m_downloadedChildCount, m_Present, m_Progress, m_DownloadedBytes,
-      m_BytesToDownload, m_Category, m_Status, m_ErrorCode, m_HikingbookProMapStatus, m_HikingbookProMapSize;
+      m_Size, m_DownloadSize, m_ChildCount, m_TotalChildCount, m_Present, m_Category, m_Status, m_ErrorCode,
+      m_EnqueuedSize, m_TotalSize, m_DownloadedChildCount, m_HikingbookProMapSize, m_HikingbookProMapStatus;
 
   CountryItemBuilder(JNIEnv * env)
   {
     m_class = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/downloader/CountryItem");
     m_ctor = jni::GetConstructorID(env, m_class, "(Ljava/lang/String;)V");
+    m_updateProgress = env->GetMethodID(m_class, "updateProgress", "(JJ)V");
 
     m_Id = env->GetFieldID(m_class, "id", "Ljava/lang/String;");
     m_Name = env->GetFieldID(m_class, "name", "Ljava/lang/String;");
@@ -88,20 +88,18 @@ struct CountryItemBuilder
     m_TopmostParentName = env->GetFieldID(m_class, "topmostParentName", "Ljava/lang/String;");
     m_Description = env->GetFieldID(m_class, "description", "Ljava/lang/String;");
     m_Size = env->GetFieldID(m_class, "size", "J");
-    m_EnqueuedSize = env->GetFieldID(m_class, "enqueuedSize", "J");
-    m_TotalSize = env->GetFieldID(m_class, "totalSize", "J");
+    m_DownloadSize = env->GetFieldID(m_class, "downloadSize", "J");
     m_ChildCount = env->GetFieldID(m_class, "childCount", "I");
     m_TotalChildCount = env->GetFieldID(m_class, "totalChildCount", "I");
-    m_downloadedChildCount = env->GetFieldID(m_class, "downloadedChildCount", "I");
     m_Present = env->GetFieldID(m_class, "present", "Z");
-    m_Progress = env->GetFieldID(m_class, "progress", "F");
-    m_DownloadedBytes = env->GetFieldID(m_class, "downloadedBytes", "J");
-    m_BytesToDownload = env->GetFieldID(m_class, "bytesToDownload", "J");
     m_Category = env->GetFieldID(m_class, "category", "I");
     m_Status = env->GetFieldID(m_class, "status", "I");
-    m_ErrorCode = env->GetFieldID(m_class, "errorCode", "I");
-    m_HikingbookProMapStatus = env->GetFieldID(m_class, "hikingbookProMapStatus", "I");
+    m_EnqueuedSize = env->GetFieldID(m_class, "enqueuedSize", "J");
+    m_TotalSize = env->GetFieldID(m_class, "totalSize", "J");
+    m_DownloadedChildCount = env->GetFieldID(m_class, "downloadedChildCount", "I");
     m_HikingbookProMapSize = env->GetFieldID(m_class, "hikingbookProMapSize", "J");
+    m_HikingbookProMapStatus = env->GetFieldID(m_class, "hikingbookProMapStatus", "I");
+    m_ErrorCode = env->GetFieldID(m_class, "errorCode", "I");
   }
 
   DECLARE_BUILDER_INSTANCE(CountryItemBuilder);
@@ -145,6 +143,22 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeHasSpace
   return storage::IsEnoughSpaceForDownload(jni::ToNativeString(env, root), GetStorage());
 }
 
+// static long nativeGetDownloadSize(String[] countries, boolean withTerrain);
+JNIEXPORT jlong Java_app_organicmaps_sdk_downloader_MapManager_nativeGetDownloadSize(JNIEnv * env, jclass,
+                                                                                     jobjectArray jcountries,
+                                                                                     jboolean withTerrain)
+{
+  return static_cast<jlong>(GetStorage().GetDownloadSize(ToCountriesVec(env, jcountries), withTerrain));
+}
+
+// static long nativeGetRemainingDownloadSize(String[] countries, boolean withTerrain);
+JNIEXPORT jlong Java_app_organicmaps_sdk_downloader_MapManager_nativeGetRemainingDownloadSize(JNIEnv * env, jclass,
+                                                                                              jobjectArray jcountries,
+                                                                                              jboolean withTerrain)
+{
+  return static_cast<jlong>(GetStorage().GetRemainingDownloadSize(ToCountriesVec(env, jcountries), withTerrain));
+}
+
 // static boolean nativeHasSpaceToUpdate(String root);
 JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeHasSpaceToUpdate(JNIEnv * env, jclass clazz,
                                                                                          jstring root)
@@ -171,18 +185,16 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_downloader_MapManager_nativeGetUpdate
   static jmethodID const ctor = jni::GetConstructorID(env, infoClass, "(IJ)V");
   ASSERT(ctor, (jni::DescribeException()));
 
-    return env->NewObject(infoClass, ctor, info.m_numberOfMwmFilesToUpdate,
-                          info.m_totalDownloadSizeInBytes);
+  return env->NewObject(infoClass, ctor, info.m_numberOfMwmFilesToUpdate, info.m_totalDownloadSizeInBytes);
 }
 
 static void UpdateItemShort(JNIEnv * env, jobject item, storage::NodeStatus const status,
-                            storage::NodeErrorCode const error, storage::NodeStatus const hikingbookProMapStatus)
+                            storage::NodeErrorCode const error)
 {
   auto const & ciBuilder = CountryItemBuilder::Instance(env);
 
   env->SetIntField(item, ciBuilder.m_Status, static_cast<jint>(status));
   env->SetIntField(item, ciBuilder.m_ErrorCode, static_cast<jint>(error));
-  env->SetIntField(item, ciBuilder.m_HikingbookProMapStatus, static_cast<jint>(hikingbookProMapStatus));
 }
 
 static void UpdateItem(JNIEnv * env, jobject item, storage::NodeAttrs const & attrs)
@@ -225,31 +237,29 @@ static void UpdateItem(JNIEnv * env, jobject item, storage::NodeAttrs const & at
 
   // Sizes
   env->SetLongField(item, ciBuilder.m_Size, attrs.m_localMwmSize);
-  env->SetLongField(item, ciBuilder.m_EnqueuedSize, attrs.m_downloadingMwmSize);
+  env->SetLongField(item, ciBuilder.m_DownloadSize, attrs.m_downloadSize);
+
+  env->SetLongField(item, ciBuilder.m_EnqueuedSize, attrs.m_downloadingProgress.m_bytesTotal);
   env->SetLongField(item, ciBuilder.m_TotalSize, attrs.m_mwmSize);
   env->SetLongField(item, ciBuilder.m_HikingbookProMapSize, attrs.m_hikingbookProMapSize);
 
   // Child counts
+  env->SetIntField(item, ciBuilder.m_DownloadedChildCount, attrs.m_localMwmCounter);
   env->SetIntField(item, ciBuilder.m_ChildCount, attrs.m_downloadingMwmCounter);
   env->SetIntField(item, ciBuilder.m_TotalChildCount, attrs.m_mwmCounter);
-  env->SetIntField(item, ciBuilder.m_downloadedChildCount, attrs.m_localMwmCounter);
 
-    // Status and error code
-    UpdateItemShort(env, item, attrs.m_status, attrs.m_error, attrs.m_hikingbookProMapStatus);
+  // Status and error code
+  UpdateItemShort(env, item, attrs.m_status, attrs.m_error);
+
+  env->SetIntField(item, ciBuilder.m_HikingbookProMapStatus, static_cast<jint>(attrs.m_hikingbookProMapStatus));
 
   // Presence flag
   env->SetBooleanField(item, ciBuilder.m_Present, attrs.m_present);
 
-    // Progress
-    float percentage = 0;
-    if (attrs.m_downloadingProgress.m_bytesTotal != 0) {
-        auto const &progress = attrs.m_downloadingProgress;
-        percentage = progress.m_bytesDownloaded * kMaxProgress / progress.m_bytesTotal;
-    }
-
-  env->SetFloatField(item, ciBuilder.m_Progress, percentage);
-  env->SetLongField(item, ciBuilder.m_DownloadedBytes, attrs.m_downloadingProgress.m_bytesDownloaded);
-  env->SetLongField(item, ciBuilder.m_BytesToDownload, attrs.m_downloadingProgress.m_bytesTotal);
+  // Progress
+  auto const & progress = attrs.m_downloadingProgress;
+  env->CallVoidMethod(item, ciBuilder.m_updateProgress, static_cast<jlong>(progress.m_bytesDownloaded),
+                      static_cast<jlong>(progress.m_bytesTotal));
 }
 
 static void PutItemsToList(
@@ -264,14 +274,14 @@ static void PutItemsToList(
   {
     GetStorage().GetNodeAttrs(child, attrs);
 
-        if (predicate && !predicate(child, attrs))
-            continue;
+    if (predicate && !predicate(child, attrs))
+      continue;
 
     using SLR = jni::TScopedLocalRef;
     SLR const item(env, ciBuilder.Create(env, SLR(env, jni::ToJavaString(env, child))));
     env->SetIntField(item.get(), ciBuilder.m_Category, category);
 
-        UpdateItem(env, item.get(), attrs);
+    UpdateItem(env, item.get(), attrs);
 
     // Put to resulting list
     env->CallBooleanMethod(list, listAddMethod, item.get());
@@ -297,37 +307,49 @@ JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeListItems(JN
   storage::CountriesVec downloaded, available;
   GetStorage().GetChildrenInGroups(GetRootId(env, parent), downloaded, available, true);
 
-    if (myMapsMode)
-        PutItemsToList(env, result, downloaded, ItemCategory::DOWNLOADED, nullptr);
-    else
-        PutItemsToList(env, result, available, ItemCategory::AVAILABLE, nullptr);
+  if (myMapsMode)
+    PutItemsToList(env, result, downloaded, ItemCategory::DOWNLOADED, nullptr);
+  else
+    PutItemsToList(env, result, available, ItemCategory::AVAILABLE, nullptr);
 }
 
 // static void nativeUpdateItem(CountryItem item);
 JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeGetAttributes(JNIEnv * env, jclass, jobject item)
 {
   auto const & ciBuilder = CountryItemBuilder::Instance(env);
-  jstring id = static_cast<jstring>(env->GetObjectField(item, ciBuilder.m_Id));
+  jni::TScopedLocalRef const id(env, env->GetObjectField(item, ciBuilder.m_Id));
+  auto const countryId = jni::ToNativeString(env, static_cast<jstring>(id.get()));
 
   storage::NodeAttrs attrs;
-  GetStorage().GetNodeAttrs(jni::ToNativeString(env, id), attrs);
+  GetStorage().GetNodeAttrs(countryId, attrs);
 
-    UpdateItem(env, item, attrs);
+  UpdateItem(env, item, attrs);
 }
 
-// static void nativeGetStatus(String root);
-JNIEXPORT jint Java_app_organicmaps_sdk_downloader_MapManager_nativeGetStatus(JNIEnv * env, jclass clazz, jstring root, jint mapSourceValue)
+static storage::NodeStatuses GetStatuses(storage::CountryId const & id, jint mapSourceValue)
 {
-  storage::NodeStatuses ns;
-  GetStorage().GetNodeStatuses(jni::ToNativeString(env, root), static_cast<MapSource>(mapSourceValue), ns);
-  return static_cast<jint>(ns.m_status);
+  storage::NodeStatuses statuses;
+  if (auto const source = GetMapSource(mapSourceValue))
+    GetStorage().GetNodeStatuses(id, *source, statuses);
+  else
+    GetStorage().GetNodeStatuses(id, statuses);
+  return statuses;
 }
 
-// static void nativeGetError(String root);
-JNIEXPORT jint Java_app_organicmaps_sdk_downloader_MapManager_nativeGetError(JNIEnv * env, jclass clazz, jstring root, jint mapSourceValue)
+JNIEXPORT jint Java_app_organicmaps_sdk_downloader_MapManager_nativeGetStatus(JNIEnv * env, jclass, jstring root, jint mapSourceValue)
 {
-  storage::NodeStatuses ns;
-  GetStorage().GetNodeStatuses(jni::ToNativeString(env, root), static_cast<MapSource>(mapSourceValue), ns);
+  return static_cast<jint>(GetStatuses(jni::ToNativeString(env, root), mapSourceValue).m_status);
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeHasLatestVersion(JNIEnv * env, jclass,
+                                                                                         jstring countryId)
+{
+  return GetStorage().HasLatestVersion(jni::ToNativeString(env, countryId));
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_downloader_MapManager_nativeGetError(JNIEnv * env, jclass, jstring root, jint mapSourceValue)
+{
+  auto const ns = GetStatuses(jni::ToNativeString(env, root), mapSourceValue);
   return static_cast<jint>(ns.m_error);
 }
 
@@ -351,82 +373,93 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeIsDownlo
   return static_cast<jboolean>(GetStorage().IsDownloadInProgress());
 }
 
-static void StartBatchingCallbacks() {
-    CHECK_THREAD_CHECKER(g_batchingThreadChecker, ("StartBatchingCallbacks"));
-    ASSERT(!g_isBatched, ());
-    ASSERT(g_batchedCallbackData.empty(), ());
+static void StartBatchingCallbacks()
+{
+  CHECK_THREAD_CHECKER(g_batchingThreadChecker, ("StartBatchingCallbacks"));
+  ASSERT(!g_isBatched, ());
+  ASSERT(g_batchedCallbackData.empty(), ());
 
-    g_isBatched = true;
+  g_isBatched = true;
 }
 
-static void EndBatchingCallbacks(JNIEnv *env) {
-    CHECK_THREAD_CHECKER(g_batchingThreadChecker, ("EndBatchingCallbacks"));
+static void EndBatchingCallbacks(JNIEnv * env)
+{
+  CHECK_THREAD_CHECKER(g_batchingThreadChecker, ("EndBatchingCallbacks"));
 
-    auto const & listBuilder = jni::ListBuilder::Instance(env);
-    static jclass batchDataClass =
+  auto const & listBuilder = jni::ListBuilder::Instance(env);
+  static jclass batchDataClass =
       jni::GetGlobalClassRef(env, "app/organicmaps/sdk/downloader/MapManager$StorageCallbackData");
-    static jmethodID batchDataCtor = jni::GetConstructorID(env, batchDataClass, "(Ljava/lang/String;IIIZ)V");
+  static jmethodID batchDataCtor = jni::GetConstructorID(env, batchDataClass, "(Ljava/lang/String;IIIIZ)V");
 
-    for (auto const & [_, key] : g_batchedCallbackData)
+  for (auto const & [_, key] : g_batchedCallbackData)
+  {
+    auto ptr = key.first.lock();
+    if (!ptr)
+      continue;
+
+    // Allocate resulting ArrayList
+    using SLR = jni::TScopedLocalRef;
+    SLR const list(env, listBuilder.CreateArray(env, key.second.size()));
+
+    for (storage::CountryId const & countryId : key.second)
     {
-        auto ptr = key.first.lock();
-    	if (!ptr)
-      		continue;
-        // Allocate resulting ArrayList
-        using SLR = jni::TScopedLocalRef;
-        SLR const list(env, listBuilder.CreateArray(env, key.second.size()));
+      storage::NodeStatuses ns;
+      GetStorage().GetNodeStatuses(countryId, ns);
 
-        for (TBatchedData const & dataItem : key.second)
-        {
-            SLR const id(env, jni::ToJavaString(env, dataItem.m_countryId));
-            SLR const item(env, env->NewObject(batchDataClass, batchDataCtor, id.get(),
-                                                                static_cast<jint>(dataItem.m_newOrganicMapStatus),
-                                                                static_cast<jint>(dataItem.m_newHikingbookProMapStatus),
-                                                                static_cast<jint>(dataItem.m_errorCode),
-                                                                dataItem.m_isLeaf));
+      storage::NodeStatuses organicStatus, proStatus;
+      GetStorage().GetNodeStatuses(countryId, MapSource::Organicmaps, organicStatus);
+      GetStorage().GetNodeStatuses(countryId, MapSource::HikingbookProMaps, proStatus);
+      auto const error = ns.m_error != storage::NodeErrorCode::NoError ? ns.m_error : proStatus.m_error;
 
-            // …and put it into the resulting list
-            env->CallBooleanMethod(list.get(), listBuilder.m_add, item.get());
-        }
-
-        // Invoke Java callback
-        jmethodID const method = jni::GetMethodID(env, *ptr, "onStatusChanged", "(Ljava/util/List;)V");
-        env->CallVoidMethod(*ptr, method, list.get());
+      // Create StorageCallbackData instance…
+      SLR const id(env, jni::ToJavaString(env, countryId));
+      SLR const item(env, env->NewObject(batchDataClass, batchDataCtor, id.get(), static_cast<jint>(ns.m_status),
+                                         static_cast<jint>(organicStatus.m_status), static_cast<jint>(proStatus.m_status),
+                                         static_cast<jint>(error), !ns.m_groupNode));
+      // …and put it into the resulting list
+      env->CallBooleanMethod(list.get(), listBuilder.m_add, item.get());
     }
 
-    g_batchedCallbackData.clear();
-    g_isBatched = false;
+    // Invoke Java callback
+    jmethodID const method = jni::GetMethodID(env, *ptr, "onStatusChanged", "(Ljava/util/List;)V");
+    env->CallVoidMethod(*ptr, method, list.get());
+  }
+
+  g_batchedCallbackData.clear();
+  g_isBatched = false;
 }
 
-// static void nativeDownload(String root);
-JNIEXPORT void JNICALL Java_app_organicmaps_sdk_downloader_MapManager_nativeDownload(JNIEnv * env, jclass clazz, jstring root, jint mapSourceValue)
+// static void nativeDownload(String root, int mapSourceValue, boolean withTerrain);
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeDownload(JNIEnv * env, jclass clazz, jstring root,
+                                                                             jint mapSourceValue, jboolean withTerrain)
 {
   StartBatchingCallbacks();
-  GetStorage().DownloadNode(jni::ToNativeString(env, root), static_cast<MapSource>(mapSourceValue));
+  GetStorage().DownloadNode(jni::ToNativeString(env, root), static_cast<MapSource>(mapSourceValue), false /* isUpdate */, withTerrain);
   EndBatchingCallbacks(env);
 }
 
-// static boolean nativeRetry(String root);
-JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeRetry(JNIEnv * env, jclass clazz, jstring root, jint mapSourceValue)
+// static void nativeRetry(String root, int mapSourceValue);
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeRetry(JNIEnv * env, jclass, jstring root, jint mapSourceValue)
 {
   StartBatchingCallbacks();
-  GetStorage().RetryDownloadNode(jni::ToNativeString(env, root), static_cast<MapSource>(mapSourceValue));
+  GetStorage().RetryDownloadNode(jni::ToNativeString(env, root), GetMapSource(mapSourceValue));
   EndBatchingCallbacks(env);
 }
 
-// static void nativeUpdate(String root);
-JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeUpdate(JNIEnv * env, jclass clazz, jstring root, jint mapSourceValue)
+// static void nativeUpdate(String root, int mapSourceValue);
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeUpdate(JNIEnv * env, jclass, jstring root, jint mapSourceValue)
 {
   StartBatchingCallbacks();
-  GetStorage().UpdateNode(GetRootId(env, root), static_cast<MapSource>(mapSourceValue));
+  GetStorage().UpdateNode(GetRootId(env, root), GetMapSource(mapSourceValue));
   EndBatchingCallbacks(env);
 }
 
-// static void nativeCancel(String root);
-JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeCancel(JNIEnv * env, jclass clazz, jstring root)
+// static void nativeCancel(String root, boolean withTerrain);
+JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeCancel(JNIEnv * env, jclass clazz, jstring root,
+                                                                           jboolean withTerrain)
 {
   StartBatchingCallbacks();
-  GetStorage().CancelDownloadNode(GetRootId(env, root));
+  GetStorage().CancelDownloadNode(GetRootId(env, root), withTerrain);
   EndBatchingCallbacks(env);
 }
 
@@ -439,35 +472,40 @@ JNIEXPORT void Java_app_organicmaps_sdk_downloader_MapManager_nativeDelete(JNIEn
   EndBatchingCallbacks(env);
 }
 
+static jobject ToJavaProgress(JNIEnv * env, storage::Progress const & progress)
+{
+  static jclass const progressClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/downloader/MapManager$Progress");
+  static jmethodID const ctor = jni::GetConstructorID(env, progressClass, "(JJJJ)V");
+  return env->NewObject(progressClass, ctor, static_cast<jlong>(progress.m_mwmDownloaded),
+                        static_cast<jlong>(progress.m_mwmTotal), static_cast<jlong>(progress.m_twmDownloaded),
+                        static_cast<jlong>(progress.m_twmTotal));
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeIsLeaf(JNIEnv * env, jclass, jstring countryId)
+{
+  return GetStorage().IsLeaf(jni::ToNativeString(env, countryId));
+}
+
 static void StatusChangedCallback(std::shared_ptr<jobject> const & listenerRef, storage::CountryId const & countryId)
 {
-  storage::NodeStatuses organicMapNodeStatuses;
-  GetStorage().GetNodeStatuses(countryId, MapSource::Organicmaps, organicMapNodeStatuses);
-
-  storage::NodeStatuses hikingbookProMapNodeStatuses;
-  GetStorage().GetNodeStatuses(countryId, MapSource::HikingbookProMaps,
-                                 hikingbookProMapNodeStatuses);
-
   auto & e = g_batchedCallbackData[*listenerRef];
   e.first = listenerRef;
-
-  TBatchedData const data(countryId, organicMapNodeStatuses.m_status,
-                            hikingbookProMapNodeStatuses.m_status, organicMapNodeStatuses.m_error,
-                            !organicMapNodeStatuses.m_groupNode);
-  e.second.emplace_back(data);
+  if (!base::IsExist(e.second, countryId))
+    e.second.push_back(countryId);
 
   if (!g_isBatched)
-      EndBatchingCallbacks(jni::GetEnv());
+    EndBatchingCallbacks(jni::GetEnv());
 }
 
 static void ProgressChangedCallback(std::shared_ptr<jobject> const & listenerRef, storage::CountryId const & countryId,
-                                    downloader::Progress const & progress)
+                                    storage::Progress const & progress)
 {
   JNIEnv * env = jni::GetEnv();
-
-  jmethodID const methodID = jni::GetMethodID(env, *listenerRef, "onProgress", "(Ljava/lang/String;JJ)V");
+  jmethodID const methodID = jni::GetMethodID(
+      env, *listenerRef, "onProgress", "(Ljava/lang/String;Lapp/organicmaps/sdk/downloader/MapManager$Progress;)V");
+  jni::TScopedLocalRef const javaProgress(env, ToJavaProgress(env, progress));
   env->CallVoidMethod(*listenerRef, methodID, jni::TScopedLocalRef(env, jni::ToJavaString(env, countryId)).get(),
-                      progress.m_bytesDownloaded, progress.m_bytesTotal);
+                      javaProgress.get());
 }
 
 // static int nativeSubscribe(StorageCallback listener);
@@ -523,27 +561,14 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_downloader_MapManager_nativeHasUnsav
   return frm()->HasUnsavedEdits(jni::ToNativeString(env, root));
 }
 
-// static int nativeGetOverallProgress(String[] countries);
-JNIEXPORT jint Java_app_organicmaps_sdk_downloader_MapManager_nativeGetOverallProgress(JNIEnv * env, jclass clazz,
-                                                                                       jobjectArray jcountries)
+// static long[] nativeGetOverallProgressBytes(String[] countries);
+JNIEXPORT jlongArray Java_app_organicmaps_sdk_downloader_MapManager_nativeGetOverallProgressBytes(
+    JNIEnv * env, jclass clazz, jobjectArray jcountries)
 {
-  int const size = env->GetArrayLength(jcountries);
-  storage::CountriesVec countries;
-  countries.reserve(size);
+  downloader::Progress const progress = GetStorage().GetOverallProgress(ToCountriesVec(env, jcountries));
 
-    for (int i = 0; i < size; i++) {
-        jni::TScopedLocalRef const item(env, env->GetObjectArrayElement(jcountries, i));
-        countries.push_back(jni::ToNativeString(env, static_cast<jstring>(item.get())));
-    }
-
-    downloader::Progress const progress = GetStorage().GetOverallProgress(countries);
-
-    jint res = 0;
-    if (progress.m_bytesTotal)
-        res = static_cast<jint>(progress.m_bytesDownloaded * kMaxProgressWithoutDiffs /
-                                progress.m_bytesTotal);
-
-    return res;
+  return jni::ToJavaLongArray(env, std::array<jlong, 2>{static_cast<jlong>(progress.m_bytesDownloaded),
+                                                        static_cast<jlong>(progress.m_bytesTotal)});
 }
 
 // static boolean nativeIsAutoretryFailed();
@@ -571,10 +596,9 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_downloader_MapManager_nativeGetSelect
   if (!frm()->HasPlacePageInfo())
     return nullptr;
 
-    storage::CountryId const &res = g_framework->GetPlacePageInfo().GetCountryId();
-    return (res == storage::kInvalidCountryId ? nullptr : jni::ToJavaString(env, res));
+  storage::CountryId const & res = g_framework->GetPlacePageInfo().GetCountryId();
+  return (res == storage::kInvalidCountryId ? nullptr : jni::ToJavaString(env, res));
 }
-
 // static @Nullable void nativeUpdateLocalMapRegistration(boolean isActivatedUser, boolean isBeforeProMapGracePeriod, int numDownloadedMapsLimit);
 JNIEXPORT void JNICALL
 Java_app_organicmaps_sdk_downloader_MapManager_nativeUpdateAllMapsRegistration(JNIEnv *env,
@@ -611,6 +635,7 @@ Java_app_organicmaps_sdk_downloader_MapManager_nativeUpdateAllMapsRegistration(J
                 }
             }
         }
+        f->RegisterAllTerrain();
     }
 
     m2::RectD rect = mercator::Bounds::FullRect();

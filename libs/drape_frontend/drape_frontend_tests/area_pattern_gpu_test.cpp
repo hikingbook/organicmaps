@@ -45,14 +45,12 @@ void RenderAndCheck(char const * title, std::string_view hatching)
   uint32_t constexpr kW = 256, kH = 256;
   fixture.Render(title, kW, kH, [hatching](df::test_support::ShapeTestFixture & f)
   {
-    // Quad covering most of the viewport (two triangles), in world == pixel-from-center coords.
-    std::vector<m2::PointD> triangles = {{-110, -110}, {110, -110}, {110, 110}, {-110, -110}, {110, 110}, {-110, 110}};
+    // Clockwise quad covering most of the viewport (two triangles), one world unit per pixel from the center.
+    std::vector<m2::PointD> triangles = {{-110, -110}, {110, 110}, {110, -110}, {-110, -110}, {-110, 110}, {110, 110}};
     f.AddShape(make_unique_dp<df::AreaShape>(std::move(triangles), df::BuildingOutline{}, MakeParams(hatching)));
   });
 
   QImage const & img = fixture.GetLastImage();
-  if (img.isNull())
-    return;  // Headless env without a usable GL context - nothing to assert.
 
   // Blending is straight alpha, so the teal fill over the white clear must land on the white->teal
   // segment: r = 255*(1 - a) and g = b = 255 - 95*a, i.e. g = 255 - 95*(255 - r)/255 whatever the
@@ -89,15 +87,13 @@ void RenderSolidPatternAndCheck(char const * title, std::string_view patternKey)
     {
       df::AreaViewParams p = MakeParams(patternKey);
       p.m_color = color;
-      std::vector<m2::PointD> triangles = {{x, -110}, {x + 112, -110}, {x + 112, 110},
-                                           {x, -110}, {x + 112, 110},  {x, 110}};
+      std::vector<m2::PointD> triangles = {{x, -110}, {x + 112, 110}, {x + 112, -110},
+                                           {x, -110}, {x, 110},       {x + 112, 110}};
       f.AddShape(make_unique_dp<df::AreaShape>(std::move(triangles), df::BuildingOutline{}, p));
     }
   });
 
   QImage const & img = fixture.GetLastImage();
-  if (img.isNull())
-    return;  // Headless env without a usable GL context - nothing to assert.
 
   uint32_t fill[2] = {}, dots[2] = {}, opaqueBlack = 0;
   for (int y = 0; y < img.height(); ++y)

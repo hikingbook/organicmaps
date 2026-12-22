@@ -16,7 +16,7 @@
 /* Choose measurement on first launch alert - choose metric system button */
 "kilometres" = "กิโลเมตร";
 
-/* Choose measurement on first launch alert - choose imperial system button */
+/* Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km */
 "miles" = "ไมล์";
 
 /* Update maps later button text */
@@ -392,9 +392,6 @@
 /* blue gray color */
 "blue_gray" = "สีฟ้าอมเทา";
 
-/* place preview title */
-"info" = "ข้อมูล";
-
 /* Prints version number in About dialog */
 "version" = "เวอร์ชัน Organic Maps: %@";
 
@@ -550,7 +547,6 @@
 
 /* login text field */
 "email_or_username" = "อีเมลหรือชื่อผู้ใช้";
-"level" = "ชั้น";
 "downloader_delete_map_dialog" = "การเปลี่ยนแปลงแผนที่ทั้งหมดจะถูกลบไปพร้อมกับแผนที่";
 "downloader_update_maps" = "อัปเดตแผนที่";
 "downloader_search_field_hint" = "ค้นหาแผนที่";
@@ -601,10 +597,20 @@
 
 /* abbreviation for kilometers per hour */
 "kilometers_per_hour" = "กม./ชม.";
+
+/* Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h */
 "miles_per_hour" = "ไมล์/ชม.";
+
+/* Short label for hours (time unit), placed after a number */
 "hour" = "ชม.";
+
+/* Short label for minutes (time unit), placed after a number */
 "minute" = "น.";
+
+/* Short label for days (time unit), placed after a number */
 "day" = "วัน";
+
+/* Short label for seconds (time unit), placed after a number */
 "second" = "วิ";
 "placepage_more_button" = "เพิ่มเติม";
 "placepage_personal_notes_hint" = "ข้อความส่วนตัว (ข้อความหรือ html)";
@@ -651,13 +657,13 @@
 "traffic_data_unavailable" = "ไม่มีข้อมูลการจราจร";
 "enable_logging" = "เปิดใช้งานการเก็บล็อก";
 "transliteration_title" = "การทับศัพท์เป็นภาษาละติน";
-"planning_route_manage_route" = "จัดการเส้นทาง";
-"button_plan" = "วางแผน";
 "placepage_remove_stop" = "ลบจุดแวะพัก";
+
+/* Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. */
+"route_add_destination" = "เพิ่มจุดหมาย";
 
 /* Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. */
 "placepage_add_stop" = "เพิ่มจุดหยุด";
-"saved" = "บันทึกแล้ว";
 "error_enter_correct_name" = "กรุณาใส่ชื่อที่ถูกต้อง";
 "bookmark_lists" = "รายการ";
 
@@ -689,6 +695,8 @@
 
 /* Map layers menu: toggle button for the satellite imagery layer */
 "button_layer_satellite" = "ดาวเทียม";
+
+/* Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. */
 "button_layer_subway" = "รถไฟใต้ดิน";
 "layers_title" = "รูปแบบและเลเยอร์ของแผนที่";
 
@@ -730,6 +738,18 @@
 "show_to_the_right" = "แสดงทางขวา";
 "show_at_the_bottom" = "แสดงที่ด้านล่าง";
 "enable_logging_warning_message" = "ออปชันเพื่อเปิดการบันทึกประวัติการทำงานเพื่อการวินิจฉัย ประวัติดังกล่าวอาจเป็นประโยชน์กับทีมงานช่วยเหลือของเราที่คอยจัดการกับปัญหาที่เจอระหว่างแอปทำงาน โปรดเปิดออปชันดังกล่าวจากการร้องข้อการสนับสนุนจาก Organic Maps เท่านั้น";
+
+/* Driving profile in routing options settings. */
+"routing_options_driving" = "ขับรถ";
+
+/* Cycling profile in routing options settings. */
+"routing_options_cycling" = "ปั่นจักรยาน";
+
+/* Walking profile in routing options settings; also the label of a walking leg in transit route details. */
+"routing_options_walking" = "เดิน";
+
+/* Section heading for routing settings shared by every routing mode. */
+"routing_options_all_modes" = "ทุกรูปแบบการเดินทาง";
 "driving_options_title" = "ทางเลือกเส้นทางขับขี่";
 
 /* Routing setting that automatically reorders intermediate stops */
@@ -746,11 +766,15 @@
 
 /* Recommended length for CarPlay and Android Auto is around 25-27 characters */
 "avoid_ferry" = "เลี่ยงการข้ามฟากด้วยเรือ";
+
+/* Walking routing option to avoid paths mapped as difficult, expert, or hard to see. */
+"avoid_difficult_trails" = "หลีกเลี่ยงเส้นทางเดินป่าที่ยาก";
+
+/* Routing option to avoid stairs on walking and cycling routes */
+"avoid_steps" = "เลี่ยงบันได";
 "avoid_motorways" = "หลีกเลี่ยงมอเตอร์เวย์";
 "unable_to_calc_alert_title" = "ไม่สามารถคำนวณเส้นทาง";
 "unable_to_calc_alert_subtitle" = "ขออภัย เราไม่สามารถค้นหาเส้นทาง โดยสาเหตุอาจมาจากทางเลือกที่คุณกำหนดไว้ โปรดเปลี่ยนการตั้งค่าทางเลือกและลองใหม่อีกครั้ง";
-"define_to_avoid_btn" = "กำหนดถนนที่ต้องการเลี่ยง";
-"change_driving_options_btn" = "เปิดใช้การค้นหาเส้นทางขับขี่แล้ว";
 "toll_road" = "ถนนแบบเสียค่าผ่านทาง";
 "unpaved_road" = "ถนนดิน";
 "ferry_crossing" = "เรือข้ามฟาก";
@@ -796,9 +820,6 @@
 /* Failed planning route message in navigation view */
 "routing_planning_error" = "การวางแผนเส้นทางล้มเหลว";
 
-/* Arrive routing message in navigation view */
-"routing_arrive" = "มาถึง: %@";
-
 /* Text for routing::RouterResultCode::FileTooOld dialog. */
 "dialog_routing_download_and_update_maps" = "เพื่อสร้างเส้นทาง โปรดดาวน์โหลดและอัปเดตแผนที่ทั้งหมดตลอดเส้นทาง";
 "editor_done_dialog_1" = "คุณได้เปลี่ยนแผนที่โลก อย่าซ่อนมันไว้! บอกเพื่อนคุณ แล้วมาแก้ไขมันไปด้วยกัน";
@@ -823,7 +844,6 @@
 "please_note" = "โปรดทราบ";
 "migration_download_error_dialog" = "ข้อผิดพลาดในการดาวน์โหลด";
 "editor_add_select_category" = "เลือกหมวดหมู่";
-"editor_add_select_category_popular_subtitle" = "ยอดนิยม";
 "editor_add_select_category_all_subtitle" = "หมวดหมูทั้งหมด";
 "whatsnew_editor_message_1" = "เพิ่มสถานที่ใหม่ ๆ ไปยังแผนที่ และแก้ไขสถานที่ที่มีอยู่เดิมจากแอปโดยตรง";
 "dialog_incorrect_feature_position" = "เปลี่ยนสถานที่ตั้ง";
@@ -861,9 +881,7 @@
 /* "traffic" as in road congestion */
 "traffic_update_app_message" = "ในการแสดงข้อมูลการจราจร แอปพลิเคชั่นจะต้องอัปเดตก่อน";
 "log_file_size" = "ขนาดไฟล์บันทึก: %@";
-"planning_route_remove_title" = "ลากมาที่นี่เพื่อเอาออก";
 "placepage_replace_stop" = "แทนที่หยุด";
-"start_from_my_position" = "เริ่มจาก";
 
 /* For iOS message 'alert_reauth_message' should be splitted in two parts: message + link. Here's first part */
 "alert_reauth_message_ios" = "กรุณาเข้าสู่ระบบ OpenStreetMap เพื่ออัปโหลดการแก้ไขแผนที่ทั้งหมดของคุณโดยอัตโนมัติ เรียนรู้เพิ่มเติม";
@@ -885,7 +903,6 @@
 "tags_loading_error_subtitle" = "เกิดข้อผิดพลาดขณะโหลดแท็ก โปรดลองใหม่อีกครั้ง";
 "trip_start" = "ไปกันเลย";
 "pick_destination" = "จุดหมาย";
-"follow_my_position" = "รีเซ็นเตอร์";
 "search_results" = "ผลการค้นหา";
 "then_turn" = "จากนั้น";
 "redirect_route_alert" = "ต้องการสร้างเส้นทางใหม่หรือไม่";
@@ -943,16 +960,14 @@
 "transit_not_found" = "ยังไม่สามารถใช้การนำทางรถไฟใต้ดินในภูมิภาคนี้ได้";
 "dialog_pedestrian_route_is_long_header" = "ไม่พบเส้นทางของทางรถไฟใต้ดิน";
 "dialog_pedestrian_route_is_long_message" = "โปรดเลือกจุดเริ่มต้นและสิ้นสุดที่อยู่ใกล้สถานีรถไฟใต้ดิน";
-"button_layer_isolines" = "ความสูง";
-"isolines_activation_error_dialog" = "ในการเปิดใช้งานเลเยอร์แผนที่ภูมิประเทศโปรดอัปเดตหรือดาวน์โหลดแผนที่ของบริเวณนั้น";
-"isolines_location_error_dialog" = "เลเยอร์แผนที่ภูมิประเทศยังใช้งานไม่ได้ในพื้นที่นี้";
+
+/* Layers menu: label of the 3D terrain layer button */
+"button_layer_terrain" = "ภูมิประเทศ 3D";
+"isolines_location_error_dialog" = "อัปเดตพื้นที่นี้เพื่อดูเส้นชั้นความสูง";
 "elevation_profile_ascent" = "การขึ้น";
 "elevation_profile_descent" = "การลง";
 "elevation_profile_min_elevation" = "ต่ำสุด";
 "elevation_profile_max_elevation" = "สูงสุด";
-
-/* Displayed in the elevation profile chart while track recording has fewer than two points. */
-"elevation_profile_placeholder" = "เริ่มเคลื่อนที่เพื่อดูโปรไฟล์ระดับความสูง";
 "isolines_toast_zooms_1_10" = "ขยายเข้าเพื่อสำรวจเส้นชั้นความสูง";
 "downloader_loading_ios" = "การดาวน์โหลด";
 
@@ -1040,11 +1055,6 @@
 
 /* Message for the toast when saving the track recording is finished but nothing to save. */
 "track_recording_toast_nothing_to_save" = "เส้นทางว่างเปล่า - ไม่มีอะไรจะบันทึก";
-"edit_track" = "แก้ไขเส้นทาง";
-"elevation_profile_diff_level" = "ระดับความยาก";
-"elevation_profile_diff_level_easy" = "ง่าย";
-"elevation_profile_diff_level_moderate" = "ปานกลาง";
-"elevation_profile_diff_level_hard" = "ยาก";
 "downloader_updating_ios" = "การอัปเดต";
 
 /* Autoupdate dialog on start */
@@ -1163,10 +1173,10 @@
 /* abbreviation for kilometers */
 "km" = "กม.";
 
-/* abbreviation for mile(s) */
+/* Short label for miles (length unit, 1 mi = 1609.344 m), placed after a number */
 "mi" = "ไมล์";
 
-/* A unit of measure */
+/* Short label for feet (1 ft = 0.3048 m), after numbers; local abbreviations and uninflected unit names are allowed */
 "ft" = "ฟุต";
 
 /* Toast text when the maps version should be updated to display the OSM hiking and cycling routes */
@@ -1220,5 +1230,38 @@
 /* Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number */
 "routing_max_stops_reached" = "ถึงจำนวนจุดหยุดสูงสุดแล้ว";
 
+/* Toast shown when saving a planned route as a bookmark track fails */
+"routing_save_route_error" = "ไม่สามารถบันทึกเส้นทางเป็นแทร็กได้";
+
 /* Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it */
 "choose_point_on_map_hint" = "เลื่อนและซูมแผนที่เพื่อวางกากบาท";
+
+/* Accessibility label for the button that reverses the complete planned route, including intermediate stops. */
+"reverse_route" = "กลับทิศทางเส้นทาง";
+
+/* Error message in Editor when a user enters an invalid floor (level) of a place */
+"error_enter_correct_level" = "กรุณาป้อนหมายเลขชั้นที่ถูกต้อง";
+
+/* Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative */
+"editor_level" = "ชั้น (ชั้นล่างคือ 0)";
+
+/* Start navigation along the selected track. */
+"navigate_track" = "นำทาง";
+
+/* Route planner label for the selected entry point on an unnamed track. */
+"navigate_track_entry" = "จุดที่เลือก";
+
+/* Destination when following a track backwards to the start of a section after a gap. */
+"navigate_track_section_start" = "จุดเริ่มต้นของช่วงเส้นทาง";
+
+/* Destination when following a track forwards to the end of a section before a gap. */
+"navigate_track_section_finish" = "จุดสิ้นสุดของช่วงเส้นทาง";
+
+/* Track start point label. */
+"navigate_track_start" = "จุดเริ่มต้นเส้นทาง";
+
+/* Track finish point label. */
+"navigate_track_finish" = "จุดสิ้นสุดเส้นทาง";
+
+/* Error when the selected connected track section has no geometry left in the requested direction. */
+"track_no_remaining_geometry" = "ไม่มีเส้นทางเหลือในทิศทางนี้ เลือกจุดอื่น";

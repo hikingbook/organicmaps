@@ -3,6 +3,8 @@ from pathlib import Path
 import subprocess
 import warnings
 
+from maps_generator.utils.system import generator_lease_options
+
 class Status:
     NO_NEW_VERSION = "Failed: new version doesn't exist: {new}"
     INTERNAL_ERROR = "Failed: internal error (C++ module) while calculating"
@@ -30,7 +32,7 @@ def calculate_diff(params):
     if out.exists():
         status = Status.NOTHING_TO_DO
     else:
-        res = subprocess.run([diff_tool.as_posix(), "make", old, new, out])
+        res = subprocess.run([diff_tool.as_posix(), "make", old, new, out], **generator_lease_options())
         if res.returncode != 0:
             return Status.INTERNAL_ERROR, params
 

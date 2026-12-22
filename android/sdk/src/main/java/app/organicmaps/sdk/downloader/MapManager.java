@@ -5,87 +5,185 @@ import androidx.annotation.Keep;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
+import app.organicmaps.sdk.MapSource;
 import java.util.List;
 
-import app.organicmaps.sdk.MapSource;
-
+/**
+ * Main-thread access to the native offline-map catalogue and download queue.
+ * Wait for map-loading completion before querying it. Country IDs are catalogue identifiers, not localized names.
+ * Downloads may outlive an activity; remove its status subscription when it stops and read current state on return.
+ * Bundled World maps provide an overview; detailed search and routing require downloaded region maps.
+ */
 @UiThread
 public final class MapManager
 {
-  // Used by JNI.
+  /**
+   * Snapshot of a catalogue node status change. Sizes and current attributes can be queried separately.
+   */
   @Keep
   public static class StorageCallbackData
   {
     public final String countryId;
+    public final int newStatus;
     public final int newOrganicMapStatus;
     public final int newHikingbookProMapStatus;
     public final int errorCode;
     public final boolean isLeafNode;
 
-    public StorageCallbackData(String countryId, int newOrganicMapStatus, int newHikingbookProMapStatus, int errorCode, boolean isLeafNode)
+    /**
+     * Creates a status snapshot.
+     * @param countryId catalogue node identifier
+     * @param newStatus a {@link CountryItem} {@code STATUS_*} value
+     * @param errorCode a {@link CountryItem} {@code ERROR_*} value
+     * @param isLeafNode whether this is one downloadable map rather than a group
+     */
+    public StorageCallbackData(String countryId, int newStatus, int errorCode, boolean isLeafNode)
+    {
+      this(countryId, newStatus, newStatus, CountryItem.STATUS_UNKNOWN, errorCode, isLeafNode);
+    }
+
+    public StorageCallbackData(String countryId, int newStatus, int newOrganicMapStatus,
+                               int newHikingbookProMapStatus, int errorCode, boolean isLeafNode)
     {
       this.countryId = countryId;
       this.newOrganicMapStatus = newOrganicMapStatus;
       this.newHikingbookProMapStatus = newHikingbookProMapStatus;
+      this.newStatus = newStatus;
       this.errorCode = errorCode;
       this.isLeafNode = isLeafNode;
     }
   }
 
+  // Used by JNI. Completed parts remain in the snapshot until the country/group batch finishes.
+  @Keep
+  public static final class Progress
+  {
+    public final long mwmDownloaded;
+    public final long mwmTotal;
+    public final long twmDownloaded;
+    public final long twmTotal;
+
+    public Progress(long mwmDownloaded, long mwmTotal, long twmDownloaded, long twmTotal)
+    {
+      this.mwmDownloaded = mwmDownloaded;
+      this.mwmTotal = mwmTotal;
+      this.twmDownloaded = twmDownloaded;
+      this.twmTotal = twmTotal;
+    }
+
+    public long getDownloadedBytes()
+    {
+      return mwmDownloaded + twmDownloaded;
+    }
+
+    public long getTotalBytes()
+    {
+      return mwmTotal + twmTotal;
+    }
+  }
+
+  /**
+   * Main-thread download callbacks registered with {@link #nativeSubscribe}.
+   */
   public interface StorageCallback
   {
-    // Called from JNI.
+    /**
+     * Reports changed node statuses. Refresh affected nodes rather than assuming a single leaf changed.
+     */
     @Keep
     void onStatusChanged(List<StorageCallbackData> data);
 
-    // Called from JNI.
+    /**
+     * Reports independent map and terrain byte counts for a catalogue node; guard a zero total in progress UI.
+     */
     @Keep
-    void onProgress(String countryId, long localSize, long remoteSize);
+    default void onProgress(String countryId, Progress progress)
+    {
+      onProgress(countryId, progress.getDownloadedBytes(), progress.getTotalBytes());
+    }
+
+    default void onProgress(String countryId, long localSize, long remoteSize) {}
   }
 
+  /**
+   * Listener for the region selected by the native map position; only one is installed at a time.
+   */
   public interface CurrentCountryChangedListener
   {
-    // Called from JNI.
+    /**
+     * Reports the current catalogue region identifier.
+     */
     @Keep
     @SuppressWarnings("unused")
     void onCurrentCountryChanged(String countryId);
   }
 
+  private static final int ALL_MAP_SOURCES = -1;
+
   private MapManager() {}
 
-  /**
-   * Enqueues failed items under given {@code root} node in downloader.
-   */
   public static void retryDownload(@NonNull String countryId, MapSource mapSource)
   {
     nativeRetry(countryId, mapSource.getValue());
   }
 
-  /**
-   * Enqueues given {@code root} node with its children in downloader.
-   */
   public static void startUpdate(@NonNull String root, MapSource mapSource)
   {
     nativeUpdate(root, mapSource.getValue());
   }
 
-  /**
-   * Enqueues the given list of nodes and its children in downloader.
-   */
   public static void startDownload(MapSource mapSource, String... countries)
+  {
+    startDownload(countries, mapSource, true);
+  }
+
+  public static void startDownload(@NonNull String countryId, MapSource mapSource)
+  {
+    nativeDownload(countryId, mapSource.getValue(), true);
+  }
+
+  /**
+   * Requeues failed downloads under a catalogue node.
+   * @param countryId node or group identifier
+   */
+  public static void retryDownload(@NonNull String countryId)
+  {
+    nativeRetry(countryId, ALL_MAP_SOURCES);
+  }
+
+  /**
+   * Queues available updates for a catalogue node and its children.
+   * @param root node or group identifier
+   */
+  public static void startUpdate(@NonNull String root)
+  {
+    nativeUpdate(root, ALL_MAP_SOURCES);
+  }
+
+  /**
+   * Queues the supplied catalogue nodes and their children.
+   * @param countries node identifiers obtained from the catalogue or region-name search
+   */
+  public static void startDownload(@NonNull String[] countries, boolean withTerrain)
+  {
+    startDownload(countries, MapSource.ORGANIC_MAPS, withTerrain);
+  }
+
+  public static void startDownload(@NonNull String[] countries, MapSource mapSource, boolean withTerrain)
   {
     for (var countryId : countries)
     {
-      nativeDownload(countryId, mapSource.getValue());
+      nativeDownload(countryId, mapSource.getValue(), withTerrain);
     }
   }
 
   /**
-   * Enqueues given {@code root} node and its children in downloader.
+   * Queues a catalogue node and its children. Observe progress and completion through {@link StorageCallback}.
+   * @param countryId node or group identifier
    */
-  public static void startDownload(@NonNull String countryId, MapSource mapSource)
+  public static void startDownload(@NonNull String countryId)
   {
-    nativeDownload(countryId, mapSource.getValue());
+    startDownload(countryId, MapSource.ORGANIC_MAPS);
   }
 
   /**
@@ -109,6 +207,12 @@ public final class MapManager
    * false} otherwise.
    */
   public static native boolean nativeHasSpaceToDownloadCountry(String root);
+
+  /** Bytes of the maps not queued or downloading yet, plus their unqueued missing terrain unless disabled. */
+  public static native long nativeGetDownloadSize(@NonNull String[] countries, boolean withTerrain);
+
+  /** The bytes left until the maps are ready: {@link #nativeGetDownloadSize} plus the work in flight. */
+  public static native long nativeGetRemainingDownloadSize(@NonNull String[] countries, boolean withTerrain);
 
   /**
    * Returns {@code true} if there is enough storage space to update maps with specified {@code root}. Or {@code false}
@@ -144,8 +248,7 @@ public final class MapManager
    *   <li>topmostParentName;</li>
    *   <li>description;</li>
    *   <li>size;</li>
-   *   <li>enqueuedSize;</li>
-   *   <li>totalSize;</li>
+   *   <li>downloadSize;</li>
    *   <li>childCount;</li>
    *   <li>totalChildCount;</li>
    *   <li>status;</li>
@@ -160,11 +263,24 @@ public final class MapManager
   /**
    * Returns status for given {@code root} node.
    */
+  public static int nativeGetStatus(String root)
+  {
+    return nativeGetStatus(root, ALL_MAP_SOURCES);
+  }
+
   public static native int nativeGetStatus(String root, int mapSourceValue);
+
+  /** Whether the MWM is current, regardless of terrain availability. */
+  public static native boolean nativeHasLatestVersion(@NonNull String countryId);
 
   /**
    * Returns downloading error for given {@code root} node.
    */
+  public static int nativeGetError(String root)
+  {
+    return nativeGetError(root, ALL_MAP_SOURCES);
+  }
+
   public static native int nativeGetError(String root, int mapSourceValue);
 
   /**
@@ -180,32 +296,61 @@ public final class MapManager
   /**
    * Determines whether something is downloading now.
    */
+  public static boolean isDownloading()
+  {
+    return nativeIsDownloading();
+  }
+
   public static native boolean nativeIsDownloading();
 
   /**
    * Enqueues given {@code root} node and its children in downloader.
    */
-  public static native void nativeDownload(String root, int mapSourceValue);
+  private static native void nativeDownload(String root, int mapSourceValue, boolean withTerrain);
 
   /**
    * Enqueues failed items under given {@code root} node in downloader.
    */
-  public static native void nativeRetry(String root, int mapSourceValue);
+  private static native void nativeRetry(String root, int mapSourceValue);
 
   /**
    * Enqueues given {@code root} node with its children in downloader.
    */
-  public static native void nativeUpdate(String root, int mapSourceValue);
+  private static native void nativeUpdate(String root, int mapSourceValue);
 
   /**
    * Removes given currently downloading {@code root} node and its children from downloader.
    */
-  public static native void nativeCancel(String root);
+  public static void cancel(String root)
+  {
+    cancel(root, true);
+  }
+
+  /** Same as {@link #cancel(String)}; withTerrain=false preserves terrain requests only for installed maps. */
+  public static void cancel(String root, boolean withTerrain)
+  {
+    nativeCancel(root, withTerrain);
+  }
+
+  public static void nativeCancel(String root)
+  {
+    cancel(root);
+  }
+
+  private static native void nativeCancel(String root, boolean withTerrain);
 
   /**
    * Deletes given installed {@code root} node with its children.
    */
   public static native void nativeDelete(String root);
+
+  /** Whether this country is a leaf of the map hierarchy. */
+  public static boolean isLeaf(@NonNull String countryId)
+  {
+    return nativeIsLeaf(countryId);
+  }
+
+  private static native boolean nativeIsLeaf(@NonNull String countryId);
 
   /**
    * Registers {@code callback} of storage status changed. Returns slot ID which should be used to unsubscribe in {@link
@@ -238,12 +383,29 @@ public final class MapManager
    * Calculates joint progress of downloading countries specified by {@code countries} array.
    * @return 0 to 100 percent.
    */
-  public static native int nativeGetOverallProgress(String[] countries);
+  public static int getOverallProgress(String[] countries)
+  {
+    long[] progress = getOverallProgressBytes(countries);
+    return progress[1] == 0 ? 0 : (int) (100.0 * progress[0] / progress[1]);
+  }
 
-  /**
-   * Returns {@code true} if the core will NOT do attempts to download failed maps anymore.
-   */
-  public static native boolean nativeIsAutoretryFailed();
+  /** Returns downloaded and total map bytes. */
+  @NonNull
+  public static long[] getOverallProgressBytes(String[] countries)
+  {
+    return nativeGetOverallProgressBytes(countries);
+  }
+
+  @NonNull
+  private static native long[] nativeGetOverallProgressBytes(String[] countries);
+
+  /** Whether the failed downloads will no longer be retried automatically. */
+  public static boolean isAutoRetryFailed()
+  {
+    return nativeIsAutoretryFailed();
+  }
+
+  private static native boolean nativeIsAutoretryFailed();
 
   /**
    * Returns {@code true} if the core is allowed to download maps while on 3g network. {@code false} otherwise.

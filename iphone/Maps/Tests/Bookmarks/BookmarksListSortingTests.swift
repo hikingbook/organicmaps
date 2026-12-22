@@ -131,6 +131,50 @@ final class BookmarksListSortingTests: XCTestCase {
 
     XCTAssertEqual(view.sections.flatMap(\.editableItems).map(\.itemId), [.bookmark(1)])
   }
+
+  func testReloadRefreshesCategoryMetadata() {
+    XCTAssertEqual(view.info?.title, "Test")
+    XCTAssertEqual(view.info?.description, "")
+    XCTAssertEqual(view.info?.hasDescription, false)
+    XCTAssertEqual(view.info?.imageUrl, nil)
+
+    let imageUrl = URL(string: "https://example.com/category.png")
+    interactor.updateCategoryMetadata(title: "Updated title",
+                                      description: "<b>Updated description</b>",
+                                      isHtmlDescription: true,
+                                      imageUrl: imageUrl)
+    interactor.reloadCategory()
+
+    XCTAssertEqual(view.info?.title, "Updated title")
+    XCTAssertEqual(view.info?.description, "<b>Updated description</b>")
+    XCTAssertEqual(view.info?.hasDescription, true)
+    XCTAssertEqual(view.info?.isHtmlDescription, true)
+    XCTAssertEqual(view.info?.imageUrl, imageUrl)
+  }
+
+  func testAreaCategoryOffersKmzAndGeoJsonExport() throws {
+    interactor.setAreaCount(1)
+    presenter.more()
+
+    XCTAssertFalse(view.menu.contains { $0.title == L("export_file_gpx") })
+    for title in ["export_file", "export_file_geojson"] {
+      try XCTUnwrap(view.menu.first { $0.title == L(title) }).action()
+    }
+    XCTAssertEqual(interactor.exportedTypes, [.kml, .geoJson])
+  }
+
+  func testReloadRestoresExportFormatsWhenCategoryHasNoAreas() throws {
+    interactor.setAreaCount(1)
+    presenter.more()
+    interactor.setAreaCount(0)
+    interactor.reloadCategory()
+    presenter.more()
+
+    for title in ["export_file", "export_file_gpx", "export_file_geojson"] {
+      try XCTUnwrap(view.menu.first { $0.title == L(title) }).action()
+    }
+    XCTAssertEqual(interactor.exportedTypes, [.kml, .gpx, .geoJson])
+  }
 }
 
 private final class MockSortingBookmark: Bookmark {
@@ -160,20 +204,27 @@ private final class MockSortingTrack: Track {
 
 private final class MockSortingBookmarkGroup: BookmarkGroup {
   private let items: [Bookmark]
+  var categoryTitle = "Test"
+  var categoryDescription = ""
+  var categoryDescriptionIsHtml = false
+  var categoryImageUrl: URL?
+  var categoryAreaCount = 0
+
   init(bookmarks: [Bookmark]) {
     items = bookmarks
     super.init(categoryId: 1, bookmarksManager: BookmarksManager.shared())
   }
 
-  override var title: String { "Test" }
-  override var detailedAnnotation: String { "" }
-  override var hasDescription: Bool { false }
-  override var isHtmlDescription: Bool { false }
-  override var imageUrl: URL? { nil }
+  override var title: String { categoryTitle }
+  override var detailedAnnotation: String { categoryDescription }
+  override var hasDescription: Bool { !categoryDescription.isEmpty }
+  override var isHtmlDescription: Bool { categoryDescriptionIsHtml }
+  override var imageUrl: URL? { categoryImageUrl }
   override var bookmarks: [Bookmark] { items }
   override var tracks: [Track] { [MockSortingTrack()] }
   override var bookmarksCount: Int { items.count }
   override var trackCount: Int { 1 }
+  override var areaCount: Int { categoryAreaCount }
 }
 
 private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
@@ -181,11 +232,20 @@ private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
   var searchCompletions: [([Bookmark]) -> Void] = []
   var sortCompletions: [([BookmarksSection]) -> Void] = []
   var sortingType: BookmarksListSortingType?
-  private let group: BookmarkGroup
+  var exportedTypes: [FileType] = []
+  private let group: MockSortingBookmarkGroup
   init(bookmarks: [Bookmark]) { group = MockSortingBookmarkGroup(bookmarks: bookmarks) }
   func getBookmarkGroup() -> BookmarkGroup { group }
   func reloadCategory() { onCategoryReload?(.success) }
+  func updateCategoryMetadata(title: String, description: String, isHtmlDescription: Bool, imageUrl: URL?) {
+    group.categoryTitle = title
+    group.categoryDescription = description
+    group.categoryDescriptionIsHtml = isHtmlDescription
+    group.categoryImageUrl = imageUrl
+  }
+
   func prepareForSearch() {}
+  func setAreaCount(_ count: Int) { group.categoryAreaCount = count }
   func search(_: String, completion: @escaping ([Bookmark]) -> Void) { searchCompletions.append(completion) }
   func availableSortingTypes(hasMyPosition _: Bool) -> [BookmarksListSortingType] { [.name, .date, .type] }
   func sort(_ type: BookmarksListSortingType, location _: CLLocation?, completion: @escaping ([BookmarksSection]) -> Void) {
@@ -204,17 +264,21 @@ private final class MockBookmarksSortingInteractor: IBookmarksListInteractor {
   func setColor(_: UIColor, for _: Set<BookmarksListItemId>) {}
   func deleteBookmarksGroup() {}
   func canDeleteGroup() -> Bool { true }
-  func exportFile(fileType _: FileType, completion _: @escaping SharingResultCompletionHandler) {}
+  func exportFile(fileType: FileType, completion _: @escaping SharingResultCompletionHandler) {
+    exportedTypes.append(fileType)
+  }
+
   func finishExportFile() {}
 }
 
 private final class MockBookmarksSortingView: IBookmarksListView {
   var sections: [IBookmarksListSectionViewModel] = []
   var menu: [IBookmarksListMenuItem] = []
+  var info: IBookmarksListInfoViewModel?
   func setSections(_ sections: [IBookmarksListSectionViewModel]) { self.sections = sections }
   func showMenu(_ items: [IBookmarksListMenuItem], from _: BookmarkToolbarButtonSource) { menu = items }
   func saveSearchStateBeforeShowingOnMap(searchText _: String?) {}
-  func setInfo(_: IBookmarksListInfoViewModel) {}
+  func setInfo(_ info: IBookmarksListInfoViewModel) { self.info = info }
   func showColorPicker(anchor _: UIView?, currentColor _: UIColor?, _: ((UIColor) -> Void)?) {}
   func showBatchColorPicker(_: ((UIColor) -> Void)?) {}
   func finishEditing() {}

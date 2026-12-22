@@ -15,7 +15,7 @@
     <string name="downloading">डाउनलोड हो रहा है…</string>
     <!-- Choose measurement on first launch alert - choose metric system button -->
     <string name="kilometres">किलोमीटर</string>
-    <!-- Choose measurement on first launch alert - choose imperial system button -->
+    <!-- Imperial measurement option: 1 mile = 1609.344 m; Swedish/Norwegian "mil" = 10 km -->
     <string name="miles">मील</string>
     <!-- Update maps later button text -->
     <string name="later">बाद में</string>
@@ -308,38 +308,6 @@
     <string name="enable_location_services">कृपया स्थान सेवाएँ सक्षम करें</string>
     <string name="save">सहेजें</string>
     <string name="create">बनाएं</string>
-    <!-- red color -->
-    <string name="red">लाल</string>
-    <!-- yellow color -->
-    <string name="yellow">पीला</string>
-    <!-- blue color -->
-    <string name="blue">नीला</string>
-    <!-- green color -->
-    <string name="green">हरा</string>
-    <!-- purple color -->
-    <string name="purple">बैंगनी</string>
-    <!-- orange color -->
-    <string name="orange">नारंगी</string>
-    <!-- brown color -->
-    <string name="brown">भूरा</string>
-    <!-- pink color -->
-    <string name="pink">गुलाबी</string>
-    <!-- deep purple color -->
-    <string name="deep_purple">डीप पर्पल</string>
-    <!-- light blue color -->
-    <string name="light_blue">हल्का नीला</string>
-    <!-- cyan color -->
-    <string name="cyan">सायन</string>
-    <!-- teal color -->
-    <string name="teal">टील</string>
-    <!-- lime color -->
-    <string name="lime">लाइम</string>
-    <!-- deep orange color -->
-    <string name="deep_orange">गहरा नारंगी</string>
-    <!-- gray color -->
-    <string name="gray">ग्रे</string>
-    <!-- blue gray color -->
-    <string name="blue_gray">नीला धूसर</string>
     <!-- Settings «Map» category: «Appearance» title -->
     <string name="pref_appearance_title">प्रकटन</string>
     <!-- Settings "Appearance" category: "Light" title, should be consistent with the pref_appearance_title translation. -->
@@ -375,6 +343,10 @@
     <!-- The message when user did not find anything in the search. -->
     <string name="search_not_found_query">उस क्षेत्र को डाउनलोड करें जहां आप खोज रहे हैं या पास के शहर/गांव का नाम जोड़ने का प्रयास करें।</string>
     <string name="search_history_title">खोज इतिहास</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_title">बुकमार्क और ट्रैक बैकअप</string>
+    <!-- Tracks are recorded or imported GPS paths. -->
+    <string name="bookmarks_backup_description">अगर इस डिवाइस पर बैकअप चालू है और बुकमार्क व ट्रैक उसकी आकार सीमा से ज़्यादा नहीं हैं, तो उन्हें Android सिस्टम बैकअप में शामिल किया जा सकता है।</string>
     <string name="search_history_text">अपनी हालिया खोजें देखें।</string>
     <string name="clear_search">स्पष्ट इतिहास की खोज</string>
     <!-- Place Page link to Wikipedia article (if map object has it). -->
@@ -418,7 +390,6 @@
     <string name="day_off">बंद</string>
     <string name="midnight">मध्यरात्रि</string>
     <string name="noon">मध्याह्न</string>
-    <string name="today">आज</string>
     <string name="opens_in">%s में खुल जाएगा</string>
     <string name="closes_in">%s में बंद हो जाता है</string>
     <string name="closed">बंद</string>
@@ -450,8 +421,6 @@
     <string name="select_cuisine">व्यंजन चुनें</string>
     <!-- login text field -->
     <string name="email_or_username">ईमेल या उपयोगकर्ता नाम</string>
-    <string name="editor_add_phone">फोन नंबर डालें</string>
-    <string name="level">मंजिल</string>
     <!-- Building level -->
     <string name="level_value_generic">स्तर: %s</string>
     <string name="downloader_delete_map_dialog">आपके सभी नक्शा संपादन नक्शे के साथ हटा दिए जाएंगे।</string>
@@ -461,7 +430,6 @@
     <string name="downloader_no_space_title">पर्याप्त जगह नहीं</string>
     <!-- Message shown when there is not enough space to download maps -->
     <string name="downloader_no_space_message">कृपया कोई भी अनावश्यक डेटा हटा दें</string>
-    <string name="editor_login_error_dialog">लॉगिन त्रुटि</string>
     <string name="editor_profile_changes">सत्यापित परिवर्तन</string>
     <string name="editor_focus_map_on_location">स्थान या व्यवसाय के स्थान पर क्रॉस लगाने के लिए मानचित्र को खींचें।</string>
     <string name="editor_edit_place_title">संपादन</string>
@@ -506,10 +474,15 @@
     <string name="current_location_unknown_error_title">वर्तमान स्थान अज्ञात है।</string>
     <!-- abbreviation for kilometers per hour -->
     <string name="kilometers_per_hour">किमी/घंटा</string>
+    <!-- Short label for miles per hour (1 mile = 1609.344 m), placed after a number; e.g. mph or mi/h -->
     <string name="miles_per_hour">mph</string>
+    <!-- Short label for hours (time unit), placed after a number -->
     <string name="hour">घंटे</string>
+    <!-- Short label for minutes (time unit), placed after a number -->
     <string name="minute">मिनट</string>
+    <!-- Short label for days (time unit), placed after a number -->
     <string name="day">दिन</string>
+    <!-- Short label for seconds (time unit), placed after a number -->
     <string name="second">सेकंड</string>
     <string name="placepage_more_button">और</string>
     <!-- Toolbar title of the Edit Bookmark screen. -->
@@ -541,7 +514,7 @@
     <string name="editor_share_to_all_dialog_message_1">सुनिश्चित करें कि आपने कोई निजी या व्यक्तिगत डेटा दर्ज नहीं किया है।</string>
     <string name="editor_share_to_all_dialog_message_2">OpenStreetMap संपादक परिवर्तन की जाँच करेंगे और यदि उनके कोई प्रश्न हों तो आपसे संपर्क करेंगे।</string>
     <string name="navigation_stop_button">रुकें</string>
-    <!-- Shown as toast when starting the recent track recording -->
+    <!-- Shown while a track is being recorded: the start toast, the notification title and the home screen widget status. -->
     <string name="track_recording">ट्रैक रिकॉर्ड करना</string>
     <!-- For the first routing -->
     <string name="accept">मुझे स्वीकार है</string>
@@ -565,13 +538,12 @@
     <string name="prefs_languages_information_off_link">अधिक जानकारी के लिए कृपया इस गाइड को देखें।</string>
     <string name="transliteration_title">लैटिन में लिप्यंतरण</string>
     <string name="learn_more">और जानें</string>
-    <string name="planning_route_manage_route">मार्ग प्रबंधित करें</string>
-    <string name="button_plan">योजना</string>
     <string name="placepage_remove_stop">रोक हटाएँ</string>
+    <!-- Keep it short: route planner button below the destination, PlacePage button, search field hint and full-screen map point picker title shown while choosing another destination. The picked place becomes the new destination, the previous one becomes a stop. -->
+    <string name="route_add_destination">गंतव्य जोड़ें</string>
     <!-- Keep it short: PlacePage button, search field hint and full-screen map point picker title shown while choosing a new intermediate stop of a route. -->
     <string name="placepage_add_stop">स्टॉप जोड़ें</string>
     <string name="drag_to_reorder">पुनःक्रमबद्ध करें</string>
-    <string name="saved">सहेजा गया</string>
     <!-- Alert to ask user relogin to OpenStreetMap with OAuth2 flow after OAuth1 authentication is deprecated. -->
     <string name="alert_reauth_message">कृपया अपने सभी मानचित्र संपादनों को स्वचालित रूप से अपलोड करने के लिए OpenStreetMap पर लॉगिन करें। अधिक जानें <a href="https://github.com/organicmaps/organicmaps/issues/6144">यहां</a>।</string>
     <string name="dialog_error_storage_title">भंडारण पहुँच समस्या</string>
@@ -597,12 +569,18 @@
     <string name="bookmarks_error_title_list_name_already_taken">यह नाम पहले ही ले लिया गया है</string>
     <string name="bookmarks_error_message_list_name_already_taken">कृपया कोई अन्य नाम चुनें</string>
     <string name="please_wait">कृपया प्रतीक्षा करें…</string>
+    <!-- Placeholder for phone input in editor UI -->
     <string name="phone_number">फ़ोन नंबर</string>
     <string name="profile">OpenStreetMap प्रोफ़ाइल</string>
     <plurals name="bookmarks_detect_message">
         <item quantity="other">%d files were found. You can see them after conversion.</item>
     </plurals>
     <string name="restore">पुनर्स्थापित करें</string>
+    <!-- Number of imported polygon areas (zones or regions) saved in a bookmark list, not their surface size. -->
+    <plurals name="areas">
+        <item quantity="one">%d क्षेत्र</item>
+        <item quantity="other">%d क्षेत्र</item>
+    </plurals>
     <plurals name="tracks">
         <item quantity="other">%d tracks?</item>
     </plurals>
@@ -617,6 +595,7 @@
     <string name="button_layer_cycling">साइकिलिंग</string>
     <!-- Map layers menu: toggle button for the satellite imagery layer -->
     <string name="button_layer_satellite">उपग्रह</string>
+    <!-- Subway map layer button; also the spoken name of the subway (metro, underground) transport type, read by screen readers before a line number on transit line badges. -->
     <string name="button_layer_subway">भूमिगत मार्ग</string>
     <string name="layers_title">मानचित्र शैलियाँ और परतें</string>
     <string name="bookmarks_empty_list_title">यह सूची खाली है</string>
@@ -654,6 +633,14 @@
     <string name="show_to_the_right">दाईं ओर दिखाएँ</string>
     <string name="show_at_the_bottom">नीचे दिखाएँ</string>
     <string name="enable_logging_warning_message">सहायता संवाद में \"बग की रिपोर्ट करें\" का उपयोग करके हमें अपनी समस्या के बारे में विस्तृत डायग्नोस्टिक लॉग रिकॉर्ड करने और मैन्युअल रूप से भेजने के लिए इस विकल्प को अस्थायी रूप से सक्षम करें। लॉग में स्थान की जानकारी शामिल हो सकती है.</string>
+    <!-- Driving profile in routing options settings. -->
+    <string name="routing_options_driving">ड्राइविंग</string>
+    <!-- Cycling profile in routing options settings. -->
+    <string name="routing_options_cycling">साइकिलिंग</string>
+    <!-- Walking profile in routing options settings; also the label of a walking leg in transit route details. -->
+    <string name="routing_options_walking">पैदल</string>
+    <!-- Section heading for routing settings shared by every routing mode. -->
+    <string name="routing_options_all_modes">यात्रा के सभी तरीके</string>
     <string name="driving_options_title">रूटिंग विकल्प</string>
     <!-- Routing setting that automatically reorders intermediate stops -->
     <string name="route_optimization">मार्ग अनुकूलन</string>
@@ -665,11 +652,13 @@
     <string name="avoid_unpaved">कच्ची सड़कों से बचें</string>
     <!-- Recommended length for CarPlay and Android Auto is around 25-27 characters -->
     <string name="avoid_ferry">नौकाओं से बचें</string>
+    <!-- Walking routing option to avoid paths mapped as difficult, expert, or hard to see. -->
+    <string name="avoid_difficult_trails">कठिन पगडंडियों से बचें</string>
+    <!-- Routing option to avoid stairs on walking and cycling routes -->
+    <string name="avoid_steps">सीढ़ियों से बचें</string>
     <string name="avoid_motorways">फ़्रीवेज़ से बचें</string>
     <string name="unable_to_calc_alert_title">मार्ग की गणना करने में असमर्थ</string>
     <string name="unable_to_calc_alert_subtitle">कोई मार्ग नहीं मिल सका. यह आपके रूटिंग विकल्पों या अधूरे OpenStreetMap डेटा के कारण हो सकता है। कृपया अपने रूटिंग विकल्प बदलें और पुनः प्रयास करें।</string>
-    <string name="define_to_avoid_btn">बचने के लिए सड़कों को परिभाषित करें</string>
-    <string name="change_driving_options_btn">रूटिंग विकल्प सक्षम</string>
     <string name="toll_road">शुल्क मार्ग</string>
     <string name="unpaved_road">अनपक्की सड़क</string>
     <string name="ferry_crossing">फेरी क्रॉसिंग</string>
@@ -707,6 +696,8 @@
     <string name="moreyear_ago_sorttype">एक साल से भी अधिक पहले</string>
     <string name="near_me_sorttype">मेरे पास</string>
     <string name="others_sorttype">अन्य</string>
+    <!-- Failed planning route message in navigation view -->
+    <string name="routing_planning_error">रूट योजना विफल</string>
     <!-- Place Page opening hours text -->
     <string name="closed_now">अब बंद</string>
     <string name="opens_tomorrow_at">कल सुबह %s बजे खुलेगा</string>
@@ -740,16 +731,14 @@
     <!-- Action that clears the multi-selection in a bookmark list. -->
     <string name="deselect_all">चयन हटाएँ</string>
     <string name="select_list">सूची चुनें</string>
-    <string name="button_layer_isolines">रूप रेखा लाइंस</string>
-    <string name="isolines_activation_error_dialog">कॉन्टूर लाइनों को सक्रिय करने के लिए इस क्षेत्र का नक्शा डेटा डाउनलोड करना आवश्यक है।</string>
-    <string name="isolines_location_error_dialog">इस क्षेत्र में समरेखीय रेखाएँ अभी उपलब्ध नहीं हैं</string>
+    <!-- Layers menu: label of the 3D terrain layer button -->
+    <string name="button_layer_terrain">3डी भू-भाग</string>
+    <string name="isolines_location_error_dialog">समोच्च रेखाएँ देखने के लिए इस क्षेत्र को अपडेट करें</string>
     <string name="elevation_profile_ascent">चढ़ाई</string>
     <string name="elevation_profile_descent">उतरान</string>
     <string name="elevation_profile_min_elevation">न्यूनतम ऊँचाई</string>
     <string name="elevation_profile_max_elevation">अधिकतम ऊँचाई</string>
     <string name="elevation_profile_difficulty">कठिनाई</string>
-    <string name="elevation_profile_distance">वितरण:</string>
-    <string name="elevation_profile_time">समय:</string>
     <string name="isolines_toast_zooms_1_10">इज़ोलाइन्स का अन्वेषण करने के लिए ज़ूम इन करें</string>
     <string name="downloader_loading_ios">डाउनलोड हो रहा है</string>
     <string name="download_map_title">विश्व मानचित्र डाउनलोड करें</string>
@@ -840,18 +829,16 @@
     <string name="outdoor_seating">घर के बाहर बैठने</string>
     <!-- Disclaimer summary shown when Power Saving Mode is enabled -->
     <string name="power_save_dialog_summary">सबसे सटीक नेविगेशन के लिए, हम फ़ोन की बैटरी सेटिंग्स में पावर सेविंग मोड को अक्षम करने की सलाह देते हैं।</string>
+    <!-- Title of the one-time Android dialog shown when starting track recording, warning that battery restrictions may interrupt it. -->
+    <string name="background_recording_warning_title">ट्रैक रिकॉर्डिंग रुक सकती है</string>
+    <!-- One-time warning when starting track recording on Android. "Never sleeping apps" is a Samsung setting. The Settings button opens Samsung's list when available, with fallbacks to Android battery optimization settings or general settings. -->
+    <string name="background_recording_warning_message">स्क्रीन बंद होने पर भी ट्रैक रिकॉर्डिंग जारी रखने के लिए, Organic Maps को बैटरी ऑप्टिमाइज़ेशन से बाहर रखें। Samsung डिवाइस पर इसे “कभी स्लीप मोड में न जाने वाले ऐप्स” की सूची में जोड़ें।</string>
     <!-- Prompt to start recording a track. -->
     <string name="start_track_recording">ट्रैक रिकॉर्ड करें</string>
     <!-- Prompt for stopping a track recording. -->
     <string name="stop_track_recording">ट्रैक रिकॉर्डिंग रोकें</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
+    <!-- Subtitle of the place page of the track being recorded, and the name and title of the home screen widget. -->
     <string name="track_recording_title">ट्रैक रिकॉर्डिंग</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="stop_without_saving">बिना सहेजे रुकें</string>
-    <!-- Title for the "Stop Without Saving" action for the alert when saving a track recording. -->
-    <string name="continue_recording">रिकॉर्डिंग जारी रखें</string>
-    <!-- Title for the alert when saving a track recording. -->
-    <string name="track_recording_alert_title">मार्ग रिकॉर्डिंग बुकमार्क और ट्रैक में सहेजें?</string>
     <!-- Message for the toast when saving the track recording is finished but nothing to save. -->
     <string name="track_recording_toast_nothing_to_save">मार्ग खाली है - बचाने के लिए कुछ नहीं</string>
     <!-- Error message when there are no File Manager apps installed to select a folder when importing Bookmarks and Tracks -->
@@ -859,8 +846,6 @@
     <string name="choose_color">रंग चुनें</string>
     <string name="edit_track">मार्ग संपादित करें</string>
     <string name="uri_open_location_failed">कोई ऐप इंस्टॉल नहीं है जो लोकेशन खोल सके</string>
-    <!-- preference string for using auto theme only in navigation mode -->
-    <string name="nav_auto">नेविगेशन में ऑटो</string>
     <!-- Setting option to sync the app's theme with the operating system's dark/light mode -->
     <string name="follow_system">सिस्टम का अनुसरण करें</string>
     <!-- Title of the bottom sheet when sharing the track -->
@@ -889,10 +874,6 @@
     <string name="you">आप</string>
 
     <!-- SECTION: gps strings -->
-    <!-- Login to OSM button text -->
-    <string name="login_osm_credentials">पासवर्ड से लॉगिन करें</string>
-    <!-- Login to OSM button text -->
-    <string name="login_osm_browser">ब्राउज़र का उपयोग करके लॉगिन करें</string>
     <!-- Editor section title that shows recently used categories (types of objects) when adding a place on the map -->
     <string name="editor_add_select_category_recent_subtitle">हाल ही में उपयोग किए गए</string>
     <!-- Toast message shown when bookmark colors are changed in category settings -->
@@ -929,8 +910,47 @@
     <string name="change_stop_along_route">स्टॉप बदलें</string>
     <!-- Toast shown when the user tries to add one more intermediate stop to a route that already holds the maximum allowed number -->
     <string name="routing_max_stops_reached">अधिकतम स्टॉप संख्या प्राप्त हो गई</string>
+    <!-- Toast shown when saving a planned route as a bookmark track fails -->
+    <string name="routing_save_route_error">मार्ग को ट्रैक के रूप में सहेजा नहीं जा सका</string>
     <!-- Hint under the title of the full-screen route point picker: a crosshair stays fixed in the centre of the screen while the user moves the map under it -->
     <string name="choose_point_on_map_hint">क्रॉस रखने के लिए मानचित्र को हिलाएँ और ज़ूम करें</string>
     <!-- Track recording notification button: stops the recording and saves the recorded track. -->
     <string name="track_recording_stop_and_save">रोकें और सहेजें</string>
+    <!-- Track recording home screen widget button: opens the app to save or delete the recorded track. -->
+    <string name="track_recording_finish">समाप्त करें</string>
+    <!-- Accessibility label for the button that reverses the complete planned route, including intermediate stops. -->
+    <string name="reverse_route">मार्ग उलटें</string>
+    <!-- Title of the transit route details screen, shown when the user taps the public transport summary tile. -->
+    <string name="transit_details_title">यात्रा का विवरण</string>
+    <!-- Heading for a user-added intermediate point (Add Stop) in the transit details breakdown (%1$d = its order in the route, starting at 1). -->
+    <string name="transit_waypoint_label">स्टॉप %1$d</string>
+    <!-- Number of stops ridden on a single transit line. -->
+    <plurals name="transit_stops_count">
+        <item quantity="one">%d स्टॉप</item>
+        <item quantity="other">%d स्टॉप</item>
+    </plurals>
+    <!-- Spoken name of the bus transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_bus">बस</string>
+    <!-- Spoken name of the train transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_train">ट्रेन</string>
+    <!-- Spoken name of the tram (streetcar) transport type, read by screen readers before a line number on transit line badges (route summary and details). -->
+    <string name="transit_type_tram">ट्राम</string>
+    <!-- Error message in Editor when a user enters an invalid floor (level) of a place -->
+    <string name="error_enter_correct_level">एक मान्य मंजिल संख्या दर्ज करें</string>
+    <!-- Hint for the floor (level) field in the place editor. In OpenStreetMap the ground floor is level 0, basements are negative -->
+    <string name="editor_level">मंजिल (भूतल 0 है)</string>
+    <!-- Start navigation along the selected track. -->
+    <string name="navigate_track">नेविगेट करें</string>
+    <!-- Route planner label for the selected entry point on an unnamed track. -->
+    <string name="navigate_track_entry">चुना हुआ बिंदु</string>
+    <!-- Destination when following a track backwards to the start of a section after a gap. -->
+    <string name="navigate_track_section_start">खंड की शुरुआत</string>
+    <!-- Destination when following a track forwards to the end of a section before a gap. -->
+    <string name="navigate_track_section_finish">खंड का अंत</string>
+    <!-- Track start point label. -->
+    <string name="navigate_track_start">ट्रैक की शुरुआत</string>
+    <!-- Track finish point label. -->
+    <string name="navigate_track_finish">ट्रैक का अंत</string>
+    <!-- Error when the selected connected track section has no geometry left in the requested direction. -->
+    <string name="track_no_remaining_geometry">इस दिशा में कोई ट्रैक शेष नहीं है। कोई दूसरा बिंदु चुनें।</string>
 </resources>

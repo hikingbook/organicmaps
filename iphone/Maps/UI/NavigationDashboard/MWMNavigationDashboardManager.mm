@@ -83,7 +83,7 @@
 {
   if (self.state == MWMNavigationDashboardStateClosed)
     return;
-  [self.navigationDashboardView setRouteBuilderProgress:[MWMRouter type] progress:progress / 100.];
+  [self.navigationDashboardView setRouteBuilderProgress:[MWMRouter renderType] progress:progress / 100.];
 }
 
 #pragma mark - On route updates
@@ -107,6 +107,8 @@
 - (void)onRoutePrepare
 {
   self.state = MWMNavigationDashboardStatePrepare;
+  // A standalone prepare has no rebuild to replace the previous chart.
+  [self.navigationDashboardView clearRouteElevationPreview];
   [self.navigationDashboardView setDrivingOptionState:MWMDrivingOptionsStateNone];
 }
 
@@ -178,12 +180,16 @@
 
 - (void)stateClosed
 {
+  // Use the cached dashboard to avoid lazy creation; clear it before notifying the retiring view.
+  id<NavigationDashboardView> navigationDashboardView = _navigationDashboardView;
+  _navigationDashboardView = nil;
+  _availableAreaView = nil;
   BOOL const wasSelectingRoutePoint = self.isRoutePointSelectionActive;
   [self cancelRoutePointSelection];
   // A route-point search has no valid target after the route workflow closes.
   if (wasSelectingRoutePoint)
     [self.searchManager close];
-  [self.navigationDashboardView stateClosed];
+  [navigationDashboardView stateClosed];
 }
 
 - (void)stateHidden
@@ -260,7 +266,10 @@
   {
   case MWMRoutePointTypeStart: return L(isChanging ? @"change_start_location" : @"choose_start_location");
   case MWMRoutePointTypeFinish: return L(isChanging ? @"change_destination" : @"choose_destination");
-  case MWMRoutePointTypeIntermediate: return L(isChanging ? @"change_stop_along_route" : @"placepage_add_stop");
+  case MWMRoutePointTypeIntermediate:
+    if (isChanging)
+      return L(@"change_stop_along_route");
+    return L(self.shouldAppendNewPoints ? @"route_add_destination" : @"placepage_add_stop");
   }
 }
 

@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -59,26 +60,44 @@ public:
    */
   void DownloadAsString(std::string url, MapSource mapSource, std::function<bool(std::string const &)> && callback, bool forceReset = false);
 
-  // Replaces the active server list (sorted best-to-worst). Cancels any in-flight DownloadAsString
+  // Replaces both map and terrain server lists (sorted best-to-worst). Cancels any in-flight DownloadAsString
   // and supersedes any in-flight meta-config fetch; a non-empty list resumes queued downloads
   // immediately, an empty list falls back to fetching the list from the meta server.
   void SetServersList(MapSource mapSource, ServersList const & serversList);
+  void SetServersList(ServersList const & serversList) { SetServersList(MapSource::Organicmaps, serversList); }
   void ResetServersList();
   void SetDownloadingPolicy(DownloadingPolicy * policy);
   void SetDataVersion(int64_t version) { m_dataVersion = version; }
+  // The grid release version, whose mirrors retain every block revision referenced by the grid.
+  void SetTerrainDataVersion(int64_t version) { m_terrainDataVersion = version; }
+  void SetProTerrainDataVersion(int64_t version) { m_proTerrainDataVersion = version; }
 
   /// @name Legacy functions for Android resourses downloading routine.
   /// @{
   void EnsureMetaConfigReady(MapSource mapSource, std::function<void()> && callback);
   std::vector<std::string> MakeUrlListLegacy(MapSource mapSource, std::string const & fileName) const;
+  void EnsureMetaConfigReady(std::function<void()> && callback)
+  {
+    EnsureMetaConfigReady(MapSource::Organicmaps, std::move(callback));
+  }
+  std::vector<std::string> MakeUrlListLegacy(std::string const & fileName) const
+  {
+    return MakeUrlListLegacy(MapSource::Organicmaps, fileName);
+  }
   /// @}
 
 protected:
   bool IsDownloadingAllowed() const;
   std::vector<std::string> MakeUrlList(MapSource mapSource, std::string const & relativeUrl) const;
 
-  // Synchronously loads list of servers by http client.
-  std::map<MapSource, downloader::MetaConfig> LoadMetaConfigMap();
+  std::vector<std::string> MakeUrlList(std::string const & relativeUrl) const
+  {
+    return MakeUrlList(MapSource::Organicmaps, relativeUrl);
+  }
+
+  downloader::MetaConfig LoadMetaConfig(MapSource mapSource);
+  virtual downloader::MetaConfig GetMetaConfig();
+  virtual downloader::MetaConfig GetProMetaConfig();
 
 private:
   /**
@@ -86,7 +105,6 @@ private:
    * Default implementation receives a list of all servers that can be asked
    * for a map file and invokes callback on the main thread.
    */
-  virtual std::map<MapSource, downloader::MetaConfig> GetMetaConfig();
   /// Asynchronously downloads the file and saves result to provided directory.
   virtual void Download(QueuedCountry && queuedCountry) = 0;
 
@@ -98,7 +116,11 @@ private:
   std::optional<platform::HttpClient::RequestHandle> m_downloadHandle;
 
   std::map<MapSource, ServersList> m_serversList;
+  ServersList m_terrainServersList;
+  ServersList m_proTerrainServersList;
   int64_t m_dataVersion = 0;
+  int64_t m_terrainDataVersion = 0;
+  int64_t m_proTerrainDataVersion = 0;
 
   /// Used as guard for m_serversList assign.
   std::atomic_bool m_isMetaConfigRequested = false;
@@ -122,6 +144,6 @@ private:
 
   // Continuations waiting for meta-config to become ready (GUI-thread only).
   // Drained by RunMetaConfigAsync after m_serversList is assigned.
-  std::vector<std::function<void()>> m_metaConfigWaiters;
+  std::vector<std::pair<MapSource, std::function<void()>>> m_metaConfigWaiters;
 };
 }  // namespace storage

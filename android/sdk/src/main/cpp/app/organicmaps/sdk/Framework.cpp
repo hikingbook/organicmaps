@@ -39,9 +39,11 @@
 #include "geometry/point_with_altitude.hpp"
 
 #include "indexer/classificator.hpp"
-#include "indexer/feature_altitude.hpp"
 #include "indexer/feature_algo.hpp"
 #include "indexer/ftypes_matcher.hpp"
+#include "indexer/data_source.hpp"
+#include "indexer/feature_altitude.hpp"
+#include "indexer/feature_meta.hpp"
 #include "indexer/validate_and_format_contacts.hpp"
 
 #include "routing/following_info.hpp"
@@ -650,11 +652,6 @@ void Framework::ReplaceBookmark(kml::MarkId markId, kml::BookmarkData & bm)
   m_work.GetBookmarkManager().GetEditSession().UpdateBookmark(markId, bm);
 }
 
-void Framework::ReplaceTrack(kml::TrackId trackId, kml::TrackData & trackData)
-{
-  m_work.GetBookmarkManager().GetEditSession().UpdateTrack(trackId, trackData);
-}
-
 void Framework::ChangeTrackColor(kml::TrackId trackId, dp::Color color)
 {
   m_work.GetBookmarkManager().GetEditSession().ChangeTrackColor(trackId, color);
@@ -865,11 +862,10 @@ void CallRouteRecommendationListener(std::shared_ptr<jobject> listener, RoutingM
   env->CallVoidMethod(*listener, methodId, routing_jni::GetRouteRecommendationType(env, recommendation));
 }
 
-void CallSetRoutingLoadPointsListener(std::shared_ptr<jobject> listener, bool success)
+void CallTrackEntryTapListener(std::shared_ptr<jobject> listener)
 {
   JNIEnv * env = jni::GetEnv();
-  jmethodID const methodId = jni::GetMethodID(env, *listener, "onRoutePointsLoaded", "(Z)V");
-  env->CallVoidMethod(*listener, methodId, static_cast<jboolean>(success));
+  env->CallVoidMethod(*listener, jni::GetMethodID(env, *listener, "run", "()V"));
 }
 
 void CallViewportListener(std::shared_ptr<jobject> listener, ScreenBase const & screen)
@@ -878,8 +874,6 @@ void CallViewportListener(std::shared_ptr<jobject> listener, ScreenBase const & 
     jmethodID const methodId = jni::GetMethodID(env, *listener, "onViewportChanged", "()V");
     env->CallVoidMethod(*listener, methodId);
 }
-
-RoutingManager::LoadRouteHandler g_loadRouteHandler;
 
 /// @name JNI EXPORTS
 JNIEXPORT jstring Java_app_organicmaps_sdk_Framework_nativeGetAddress(JNIEnv * env, jclass clazz, jdouble lat,
@@ -1136,6 +1130,15 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetDistanceAndAzimuth
 static storage::CountryId RegionAt(jdouble lat, jdouble lon)
 {
   return frm()->GetCountryInfoGetter().GetRegionCountryId(mercator::FromLatLon(lat, lon));
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetSpeedLimitSignType(JNIEnv *, jclass, jdouble lat,
+                                                                              jdouble lon)
+{
+  auto const mwmId = frm()->GetDataSource().GetMwmIdByCountryFile(platform::CountryFile(RegionAt(lat, lon)));
+  auto const type = mwmId.IsAlive() ? mwmId.GetInfo()->GetRegionData().GetSpeedLimitSignType()
+                                    : feature::RegionData::SpeedLimitSignType::Vienna;
+  return static_cast<jint>(type);
 }
 
 JNIEXPORT jstring Java_app_organicmaps_sdk_Framework_nativeFormatLatLon(JNIEnv * env, jclass, jdouble lat, jdouble lon,
@@ -1573,9 +1576,9 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSelectTrackCandidate(JNI
   frm()->SelectTrackCandidate(c.m_trackId, c.m_relationId);
 }
 
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSaveRoute(JNIEnv *, jclass)
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeSaveRoute(JNIEnv *, jclass)
 {
-  frm()->SaveRoute();
+  return frm()->SaveRoute();
 }
 
 JNIEXPORT jstring Java_app_organicmaps_sdk_Framework_nativeGetBookmarkDir(JNIEnv * env, jclass)
@@ -1600,7 +1603,7 @@ JNIEXPORT jstring Java_app_organicmaps_sdk_Framework_nativeGetDataFileExt(JNIEnv
 
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetMovableFilesExts(JNIEnv * env, jclass)
 {
-  std::vector<std::string> exts = {DATA_FILE_EXTENSION, FONT_FILE_EXTENSION};
+  std::vector<std::string> exts = {DATA_FILE_EXTENSION, TERRAIN_FILE_EXT, FONT_FILE_EXTENSION};
   platform::CountryIndexes::GetIndexesExts(exts);
   return jni::ToJavaStringArray(env, exts);
 }
@@ -1626,6 +1629,11 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsRoutingActive(JNIE
   return frm()->GetRoutingManager().IsRoutingActive();
 }
 
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsRoutingFollowing(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().IsRoutingFollowing();
+}
+
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsRouteBuilding(JNIEnv * env, jclass)
 {
   return frm()->GetRoutingManager().IsRouteBuilding();
@@ -1646,11 +1654,6 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeBuildRoute(JNIEnv * env,
   frm()->GetRoutingManager().BuildRoute();
 }
 
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRemoveRoute(JNIEnv * env, jclass)
-{
-  frm()->GetRoutingManager().RemoveRoute(false /* deactivateFollowing */);
-}
-
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeFollowRoute(JNIEnv * env, jclass)
 {
   frm()->GetRoutingManager().FollowRoute();
@@ -1659,6 +1662,66 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeFollowRoute(JNIEnv * env
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeDisableFollowing(JNIEnv * env, jclass)
 {
   frm()->GetRoutingManager().DisableFollowMode();
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeNavigateTrack(JNIEnv *, jclass, jlong trackId)
+{
+  return static_cast<jint>(frm()->GetRoutingManager().NavigateTrack(static_cast<kml::TrackId>(trackId)));
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeResetFollowedTrackToPlanning(JNIEnv *, jclass)
+{
+  return static_cast<jint>(frm()->GetRoutingManager().ResetFollowedTrackToPlanning());
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeUpdateFollowedTrackEntryAt(JNIEnv *, jclass,
+                                                                                   jdouble distanceMeters)
+{
+  return static_cast<jint>(frm()->GetRoutingManager().UpdateFollowedTrackEntryAt(distanceMeters));
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeStartFollowedTrack(JNIEnv *, jclass)
+{
+  auto & manager = frm()->GetRoutingManager();
+  ASSERT(manager.IsFollowingTrack(), ());
+  manager.FollowRoute();
+  return manager.IsRoutingFollowing() || manager.IsStartingFollowedTrack();
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeReverseFollowedTrack(JNIEnv *, jclass)
+{
+  return static_cast<jint>(frm()->GetRoutingManager().ReverseFollowedTrack());
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeSetFollowTrackProfile(JNIEnv *, jclass, jint routerType)
+{
+  return static_cast<jint>(
+      frm()->GetRoutingManager().SetFollowTrackProfile(static_cast<routing::RouterType>(routerType)));
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsFollowingTrack(JNIEnv *, jclass)
+{
+  return frm()->GetRoutingManager().IsFollowingTrack();
+}
+
+JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetFollowedTrackInfo(JNIEnv * env, jclass)
+{
+  auto const info = frm()->GetRoutingManager().GetFollowedTrackInfo();
+  if (!info)
+    return nullptr;
+
+  static jclass const infoClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/routing/FollowedTrackInfo");
+  static jmethodID const infoCtor = jni::GetConstructorID(env, infoClass, "(JLjava/lang/String;DZZZ)V");
+
+  jni::TScopedLocalRef const name(env, jni::ToJavaStringWithSupplementalCharsFix(env, info->m_name));
+  return env->NewObject(infoClass, infoCtor, static_cast<jlong>(info->m_id), name.get(),
+                        static_cast<jdouble>(info->m_entryDistanceM), static_cast<jboolean>(info->m_reversed),
+                        static_cast<jboolean>(info->m_canReverse), static_cast<jboolean>(info->m_endsAtGap));
+}
+
+JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeGetRenderRouterType(JNIEnv *, jclass)
+{
+  return static_cast<jint>(frm()->GetRoutingManager().GetRenderRouterType());
 }
 
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGenerateNotifications(JNIEnv * env, jclass,
@@ -1730,17 +1793,15 @@ JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetRouteJunction
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(JNIEnv * env, jclass)
 {
-  ElevationInfo ei;
-  if (!frm()->GetRoutingManager().GetRouteElevationInfo(ei))
-  {
-    LOG(LWARNING, ("Can't get distance to route points and altitude."));
+  auto const & manager = frm()->GetRoutingManager();
+  auto const data = manager.GetRouteElevationData();
+  if (!data)
     return nullptr;
-  }
-
-  auto const altInfo = ei.CalculateAltitudesInfo(ElevationInfo::kDefThresholdMWM);
+  auto const & ei = data->m_elevationInfo;
+  auto const & statistics = data->m_statistics;
 
   static jclass const dataClass = jni::GetGlobalClassRef(env, "app/organicmaps/sdk/routing/RouteAltitudeData");
-  static jmethodID const constructor = jni::GetConstructorID(env, dataClass, "([D[IIIII)V");
+  static jmethodID const constructor = jni::GetConstructorID(env, dataClass, "([D[IIIDI)V");
 
   jsize const size = static_cast<jsize>(ei.GetSize());
 
@@ -1763,25 +1824,22 @@ JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetRouteAltitudeData(
   env->ReleaseDoubleArrayElements(jDistances, distances, 0);
   env->ReleaseIntArrayElements(jElevs, elevations, 0);
 
-  return env->NewObject(dataClass, constructor, jDistances, jElevs, static_cast<jint>(altInfo.GetTotalAscent()),
-                        static_cast<jint>(altInfo.GetTotalDescent()), static_cast<jint>(altInfo.m_minAltitude),
-                        static_cast<jint>(altInfo.m_maxAltitude));
+  auto const & section = data->m_followedSection;
+  return env->NewObject(dataClass, constructor, jDistances, jElevs, static_cast<jint>(statistics.m_ascent),
+                        static_cast<jint>(statistics.m_descent), section ? section->m_entryPoint : 0.0,
+                        section ? static_cast<jint>(section->m_finishPoint) : -1);
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRouteSetElevationActivePoint(JNIEnv * env, jclass,
-                                                                                     jdouble distanceMeters)
+                                                                                     jdouble distanceMeters,
+                                                                                     jboolean keepInView)
 {
-  if (frm()->GetDrapeEngine() == nullptr)
-    return;
-  if (auto const pt = frm()->GetRoutingManager().GetRoutePointAtDistance(distanceMeters))
-    frm()->GetDrapeEngine()->SelectObject(df::SelectionShape::ESelectedObject::OBJECT_TRACK, *pt, FeatureID(), false,
-                                          false, true);
+  frm()->SetRouteElevationActivePoint(distanceMeters, keepInView);
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRouteRemoveElevationActivePoint(JNIEnv * env, jclass)
 {
-  if (frm()->GetDrapeEngine() != nullptr)
-    frm()->GetDrapeEngine()->DeselectObject(false);
+  frm()->ResetRouteElevationActivePoint();
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeShowCountry(JNIEnv * env, jclass, jstring countryId,
@@ -1810,13 +1868,10 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRoutingRecommendation
       std::bind(&CallRouteRecommendationListener, jni::make_global_ref(listener), std::placeholders::_1));
 }
 
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetRoutingLoadPointsListener(JNIEnv *, jclass, jobject listener)
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetTrackEntryTapListener(JNIEnv *, jclass, jobject listener)
 {
-  if (listener != nullptr)
-    g_loadRouteHandler =
-        std::bind(&CallSetRoutingLoadPointsListener, jni::make_global_ref(listener), std::placeholders::_1);
-  else
-    g_loadRouteHandler = nullptr;
+  frm()->GetRoutingManager().SetTrackEntryTapListener(
+      std::bind(&CallTrackEntryTapListener, jni::make_global_ref(listener)));
 }
 
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeDeactivatePopup(JNIEnv * env, jclass)
@@ -1830,7 +1885,7 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSelectPoint(JNIEnv *, jc
   info.m_mercator = mercator::FromLatLon(lat, lon);
   // Skip hit testing so a point on a track remains a place selection.
   info.m_match = place_page::BuildInfo::Match::Nothing;
-  info.m_needAnimationOnSelection = false;
+  info.m_animateSelection = false;
   frm()->BuildAndSetPlacePageInfo(info);
 }
 
@@ -1912,6 +1967,11 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeMoveRoutePoint(JNIEnv * 
                                                                        jint targetIndex)
 {
   frm()->GetRoutingManager().MoveRoutePoint(currentIndex, targetIndex);
+}
+
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeReverseRoutePoints(JNIEnv * env, jclass)
+{
+  return frm()->GetRoutingManager().ReverseRoutePoints();
 }
 
 JNIEXPORT jobject Java_app_organicmaps_sdk_Framework_nativeGetTransitRouteInfo(JNIEnv * env, jclass)
@@ -2000,10 +2060,17 @@ JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeIsTransitSchemeEnabl
   return static_cast<jboolean>(frm()->LoadTransitSchemeEnabled());
 }
 
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeUpdateTerrainForPro(JNIEnv *, jclass, jboolean isPro)
+{
+  auto & framework = *frm();
+  framework.SetProTerrainAccess(isPro);
+  framework.SetUseCoarserTerrainContours(!isPro);
+}
+
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetIsolinesLayerEnabled(JNIEnv * env, jclass, jboolean enabled)
 {
   auto const isolinesEnabled = static_cast<bool>(enabled);
-  frm()->GetIsolinesManager().SetEnabled(isolinesEnabled);
+  frm()->SetIsolinesEnabled(isolinesEnabled);
   Framework::SaveIsolinesEnabled(isolinesEnabled);
 }
 
@@ -2163,36 +2230,14 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeRunFirstLaunchAnimation(
   frm()->RunFirstLaunchAnimation();
 }
 
-JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeOpenRoutePointsTransaction(JNIEnv * env, jclass)
-{
-  return frm()->GetRoutingManager().OpenRoutePointsTransaction();
-}
-
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeApplyRoutePointsTransaction(JNIEnv * env, jclass,
-                                                                                    jint transactionId)
-{
-  frm()->GetRoutingManager().ApplyRoutePointsTransaction(transactionId);
-}
-
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeCancelRoutePointsTransaction(JNIEnv * env, jclass,
-                                                                                     jint transactionId)
-{
-  frm()->GetRoutingManager().CancelRoutePointsTransaction(transactionId);
-}
-
-JNIEXPORT jint Java_app_organicmaps_sdk_Framework_nativeInvalidRoutePointsTransactionId(JNIEnv * env, jclass)
-{
-  return frm()->GetRoutingManager().InvalidRoutePointsTransactionId();
-}
-
 JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeHasSavedRoutePoints(JNIEnv *, jclass)
 {
   return frm()->GetRoutingManager().HasSavedRoutePoints();
 }
 
-JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeLoadRoutePoints(JNIEnv *, jclass)
+JNIEXPORT jboolean Java_app_organicmaps_sdk_Framework_nativeLoadRoutePoints(JNIEnv *, jclass)
 {
-  frm()->GetRoutingManager().LoadRoutePoints(g_loadRouteHandler);
+  return frm()->GetRoutingManager().LoadRoutePoints();
 }
 
 JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSaveRoutePoints(JNIEnv *, jclass)
@@ -2261,7 +2306,7 @@ JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeShowBookmarkPreservingZo
   place_page::BuildInfo info;
   info.m_mercator = center;
   info.m_userMarkId = bookmark->GetId();
-  info.m_needAnimationOnSelection = static_cast<bool>(animated);
+  info.m_animateSelection = static_cast<bool>(animated);
   framework.BuildAndSetPlacePageInfo(info);
 }
 
