@@ -48,7 +48,6 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, readonly, nullable) PlacePageTrackData * trackData;
 @property(nonatomic, readonly, nullable) MWMMapNodeAttributes * mapNodeAttributes;
 @property(nonatomic, readonly) BOOL isMyPosition;
-@property(nonatomic, readonly) BOOL isPeak;
 @property(nonatomic, readonly) BOOL isPreviewPlus;
 @property(nonatomic, readonly) BOOL isRoutePoint;
 @property(nonatomic, readonly) PlacePageObjectType objectType;
