@@ -57,6 +57,7 @@ public class MapObject implements PlacePageData
   private final String mSubtitle;
   @NonNull
   private String mPreviewSubtitle;
+  private double mTerrainElevation = Double.NaN;
   private final String mAddress;
   private double mLat;
   private double mLon;
@@ -128,6 +129,7 @@ public class MapObject implements PlacePageData
     mOsmDescription = source.readString();
     mRoadWarningMarkType = RoadWarningMarkType.values()[source.readInt()];
     mPreviewSubtitle = Objects.requireNonNull(source.readString());
+    mTerrainElevation = source.readDouble();
     mRawTypes = source.createStringArrayList();
   }
 
@@ -208,6 +210,12 @@ public class MapObject implements PlacePageData
   public String getPreviewSubtitle()
   {
     return mPreviewSubtitle;
+  }
+
+  /** Terrain elevation in meters, or NaN when unavailable. */
+  public double getTerrainElevation()
+  {
+    return mTerrainElevation;
   }
 
   public double getLat()
@@ -312,13 +320,6 @@ public class MapObject implements PlacePageData
     return mRawTypes.contains("railway-tram_stop");
   }
 
-  public boolean isPeak()
-  {
-    if (mRawTypes == null)
-      return false;
-    return mRawTypes.contains("natural-peak");
-  }
-
   public final boolean isMyPosition()
   {
     return mMapObjectType == MY_POSITION;
@@ -393,6 +394,7 @@ public class MapObject implements PlacePageData
     dest.writeString(mOsmDescription);
     dest.writeInt(getRoadWarningMarkType().ordinal());
     dest.writeString(mPreviewSubtitle);
+    dest.writeDouble(mTerrainElevation);
     // All collections are deserialized AFTER non-collection and primitive type objects,
     // so collections must be always serialized at the end.
     dest.writeStringList(mRawTypes);

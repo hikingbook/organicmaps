@@ -116,5 +116,10 @@ jobject CreateMapObject(JNIEnv * env, place_page::Info const & info)
   jni::TScopedLocalRef const previewSubtitle(env,
                                              jni::ToJavaStringWithSupplementalCharsFix(env, info.GetPreviewSubtitle()));
   env->SetObjectField(mapObject, previewSubtitleId, previewSubtitle.get());
+  if (auto const elevation = info.GetTerrainElevation())
+  {
+    static jfieldID const terrainElevationId = env->GetFieldID(g_mapObjectClazz, "mTerrainElevation", "D");
+    env->SetDoubleField(mapObject, terrainElevationId, *elevation);
+  }
   return mapObject;
 }
