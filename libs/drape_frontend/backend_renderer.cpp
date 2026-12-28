@@ -141,14 +141,13 @@ void BackendRenderer::AcceptMessage(ref_ptr<Message> message)
   {
   case Message::Type::UpdateReadManager:
   {
-    TTilesCollection tiles = m_requestedTiles->GetTiles();
+    ScreenBase screen;
+    bool have3dBuildings;
+    bool forceRequest;
+    bool forceUserMarksRequest;
+    auto const tiles = m_requestedTiles->Take(screen, have3dBuildings, forceRequest, forceUserMarksRequest);
     if (!tiles.empty())
     {
-      ScreenBase screen;
-      bool have3dBuildings;
-      bool forceRequest;
-      bool forceUserMarksRequest;
-      m_requestedTiles->GetParams(screen, have3dBuildings, forceRequest, forceUserMarksRequest);
       m_readManager->UpdateCoverage(screen, have3dBuildings, forceRequest, forceUserMarksRequest, tiles, m_texMng,
                                     make_ref(m_metalineManager));
       m_updateCurrentCountryFn(screen.ClipRect().Center(), (*tiles.begin()).m_zoomLevel);

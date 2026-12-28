@@ -132,6 +132,7 @@ public:
   void Rotate(double azimuth, bool isAnim);
 
   void MakeFrameActive();
+  void RequestFrame();
 
   // If zoom == -1 then current zoom will not be changed.
   void SetModelViewCenter(m2::PointD const & centerPt, int zoom, bool isAnim, bool trackVisibleViewport);

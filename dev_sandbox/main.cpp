@@ -280,9 +280,9 @@ int main(int argc, char * argv[])
       .m_widgetsInitInfo = {},
       .m_hints = {},
       .m_renderInjectionHandler = [&](ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::TextureManager> textureManager,
-                                      ref_ptr<gpu::ProgramManager> programManager, bool shutdown)
+                                      ref_ptr<gpu::ProgramManager> programManager, ScreenBase const * screen)
   {
-    if (shutdown)
+    if (!screen)
       imguiRenderer.Reset();
     else
       imguiRenderer.Render(context, textureManager, programManager);

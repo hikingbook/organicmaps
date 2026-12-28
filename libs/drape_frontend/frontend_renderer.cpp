@@ -309,19 +309,19 @@ void FrontendRenderer::AcceptMessage(ref_ptr<Message> message)
   case Message::Type::FinishTileRead:
   {
     ref_ptr<FinishTileReadMessage> msg = message;
+    bool accepted = false;
     bool changed = false;
     for (auto const & tileKey : msg->GetTiles())
     {
-      if (CheckTileGenerations(tileKey))
-      {
-        auto it = m_notFinishedTiles.find(tileKey);
-        if (it != m_notFinishedTiles.end())
-        {
-          m_notFinishedTiles.erase(it);
-          changed = true;
-        }
-      }
+      if (tileKey.m_zoomLevel != GetCurrentZoom() || !CheckTileGenerations(tileKey))
+        continue;
+
+      accepted = true;
+      changed |= m_notFinishedTiles.erase(tileKey) != 0;
     }
+    if (!accepted)
+      break;
+
     if (changed || m_notFinishedTiles.empty())
       UpdateCanBeDeletedStatus();
 
@@ -1934,7 +1934,7 @@ void FrontendRenderer::RenderFrame()
 #endif
 
   if (m_renderInjectionHandler)
-    m_renderInjectionHandler(m_context, m_texMng, make_ref(m_gpuProgramManager), false);
+    m_renderInjectionHandler(m_context, m_texMng, make_ref(m_gpuProgramManager), &modelView);
 
   m_context->EndRendering();
 
@@ -1946,9 +1946,10 @@ void FrontendRenderer::RenderFrame()
 
   if (modelViewChanged || hasForceUpdate)
   {
+    UpdateScene(modelView);
+    // ResolveTileKeys installs the new pending coverage before we retire old groups.
     if (zoomChanged)
       UpdateCanBeDeletedStatus();
-    UpdateScene(modelView);
   }
 
 #ifdef SCENARIO_ENABLE
@@ -2004,8 +2005,9 @@ void FrontendRenderer::RenderFrame()
 #endif
     // Process a message, or park until one arrives. SetRenderingEnabled(false) and CloseQueue() both
     // cancel the wait, and the cancellation is sticky, so this cannot block indefinitely.
-    ProcessSingleMessage();
-    m_frameData.m_forceFullRedrawNextFrame = true;
+    // An injected overlay can wake the renderer without changing the cached scene.
+    if (ProcessSingleMessage() || !m_renderInjectionHandler)
+      m_frameData.m_forceFullRedrawNextFrame = true;
     m_frameData.m_timer.Reset();
     m_frameData.m_inactiveFramesCounter = 0;
     isActiveFrameForScene = false;
@@ -2469,7 +2471,7 @@ void FrontendRenderer::OnContextDestroy()
 #endif
 
   if (m_renderInjectionHandler)
-    m_renderInjectionHandler(m_context, m_texMng, make_ref(m_gpuProgramManager), true);
+    m_renderInjectionHandler(m_context, m_texMng, make_ref(m_gpuProgramManager), nullptr);
 
   // Clear all graphics.
   for (RenderLayer & layer : m_layers)

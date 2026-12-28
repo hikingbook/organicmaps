@@ -1,6 +1,20 @@
+#import <UIKit/UIKit.h>
+
+#include <stdbool.h>
+
 @class MWMMapWidgets;
 
 NS_ASSUME_NONNULL_BEGIN
+
+typedef struct
+{
+  CGPoint start;
+  CGPoint end;
+  double length;
+  double offset;
+  double step;
+  bool startsPath;
+} HBTrackSegment;
 
 // This class wraps the CAEAGLLayer from CoreAnimation into a convenient UIView subclass.
 // The view content is basically an EAGL surface you render your OpenGL scene into.
@@ -16,6 +30,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property(nonatomic, copy, nullable) void (^graphicContextDidInitializeHandler)(void);
 
 - (void)createDrapeEngine;
+- (void)setTrackDirections:(HBTrackSegment const * _Nullable)segments
+                     count:(NSInteger)count
+                     image:(nullable UIImage *)image
+                    accept:(BOOL (NS_NOESCAPE ^)(CGPoint center))accept NS_SWIFT_NAME(setTrackDirections(_:count:image:accept:));
 - (void)deallocateNative;
 - (void)setPresentAvailable:(BOOL)available;
 /// Takes a screen content scale factor (UIScreen.nativeScale, CPWindow.traitCollection.displayScale),

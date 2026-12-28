@@ -201,6 +201,11 @@ void DrapeEngine::Rotate(double azimuth, bool isAnim)
   AddUserEvent(make_unique_dp<RotateEvent>(azimuth, isAnim));
 }
 
+void DrapeEngine::RequestFrame()
+{
+  m_frontend->RequestFrame();
+}
+
 void DrapeEngine::MakeFrameActive()
 {
   AddUserEvent(make_unique_dp<ActiveFrameEvent>());
@@ -983,6 +988,7 @@ drape_ptr<UserLineRenderParams> DrapeEngine::GenerateLineRenderInfo(UserLineMark
   renderInfo->m_minZoom = mark->GetMinZoom();
   renderInfo->m_depthLayer = mark->GetDepthLayer();
   renderInfo->m_visible = mark->IsVisible();
+  renderInfo->m_showsSelectionArrows = mark->ShowsSelectionArrows();
 
   mark->ForEachGeometry([&renderInfo](std::vector<m2::PointD> && points) { renderInfo->AddSpline(points); });
 

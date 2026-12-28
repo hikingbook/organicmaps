@@ -14,8 +14,7 @@ public:
   RequestedTiles() = default;
   void Set(ScreenBase const & screen, bool have3dBuildings, bool forceRequest, bool forceUserMarksRequest,
            TTilesCollection && tiles);
-  TTilesCollection GetTiles();
-  void GetParams(ScreenBase & screen, bool & have3dBuildings, bool & forceRequest, bool & forceUserMarksRequest);
+  TTilesCollection Take(ScreenBase & screen, bool & have3dBuildings, bool & forceRequest, bool & forceUserMarksRequest);
 
 private:
   TTilesCollection m_tiles;

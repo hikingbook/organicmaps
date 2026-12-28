@@ -13,6 +13,7 @@
 #include "drape/utils/vertex_decl.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
 #include <vector>
@@ -21,12 +22,6 @@ namespace df
 {
 namespace
 {
-struct PathSample
-{
-  m2::PointD m_position;
-  m2::PointD m_direction;
-};
-
 class SplineSampler
 {
 public:
@@ -42,12 +37,24 @@ public:
 
   double GetLength() const { return m_distances.back(); }
 
-  PathSample GetPoint(double distance) const
+  PathSymbolShape::Placement GetPoint(double distance) const
+  {
+    size_t index = 0;
+    return GetPoint(distance, index);
+  }
+
+  PathSymbolShape::Placement GetPoint(double distance, size_t & index) const
   {
     distance = std::clamp(distance, 0.0, GetLength());
-    auto const it = std::upper_bound(m_distances.begin(), m_distances.end(), distance);
-    size_t const index =
-        it == m_distances.end() ? m_distances.size() - 2 : static_cast<size_t>(it - m_distances.begin() - 1);
+    // Consecutive curvature samples usually share a segment or enter the next one.
+    if (distance >= m_distances[index + 1] && index + 2 < m_distances.size())
+      ++index;
+    if (distance < m_distances[index] || distance >= m_distances[index + 1])
+    {
+      auto const it = std::upper_bound(m_distances.begin(), m_distances.end(), distance);
+      index = it == m_distances.end() ? m_distances.size() - 2
+                                    : static_cast<size_t>(it - m_distances.begin() - 1);
+    }
     auto const [direction, length] = m_spline.GetTangentAndLength(index);
     double const segmentDistance = std::min(distance - m_distances[index], length);
     return {m_spline.GetPath()[index] + direction * segmentDistance, direction};
@@ -64,7 +71,8 @@ bool IsValidPlacement(SplineSampler const & sampler, double distance, double hal
   if (distance < halfLength || distance + halfLength > fullLength)
     return false;
 
-  auto const center = sampler.GetPoint(distance);
+  size_t index = 0;
+  auto const center = sampler.GetPoint(distance, index);
   m2::PointD const normal(-center.m_direction.y, center.m_direction.x);
   m2::PointD previous;
   int constexpr kSamples = 8;
@@ -74,7 +82,7 @@ bool IsValidPlacement(SplineSampler const & sampler, double distance, double hal
   for (int i = 0; i <= kSamples; ++i)
   {
     double const sampleDistance = distance - halfLength + 2.0 * halfLength * i / kSamples;
-    auto const sample = sampler.GetPoint(sampleDistance);
+    auto const sample = sampler.GetPoint(sampleDistance, index);
     if (std::abs(m2::DotProduct(sample.m_position - center.m_position, normal)) > maxDeviation)
       return false;
 
@@ -113,6 +121,25 @@ std::optional<double> FindValidPlacement(SplineSampler const & sampler, double t
   }
   return std::nullopt;
 }
+using SymbolTexCoords = std::array<glsl::vec2, dp::Batcher::VertexPerQuad>;
+
+SymbolTexCoords GetTexCoords(m2::RectF const & rect)
+{
+  return {glsl::ToVec2(rect.LeftTop()), glsl::ToVec2(rect.LeftBottom()), glsl::ToVec2(rect.RightTop()),
+          glsl::ToVec2(rect.RightBottom())};
+}
+
+template <typename Buffer>
+void AppendSymbol(Buffer & buffer, glsl::vec4 const & pivot, m2::PointD const & direction, m2::PointF const & halfSize,
+                  SymbolTexCoords const & uv)
+{
+  glsl::vec2 const n = halfSize.y * glsl::normalize(glsl::vec2(-direction.y, direction.x));
+  glsl::vec2 const d = halfSize.x * glsl::normalize(glsl::vec2(direction.x, direction.y));
+  buffer.emplace_back(pivot, -d - n, uv[0]);
+  buffer.emplace_back(pivot, -d + n, uv[1]);
+  buffer.emplace_back(pivot, d - n, uv[2]);
+  buffer.emplace_back(pivot, d + n, uv[3]);
+}
 }  // namespace
 
 PathSymbolShape::PathSymbolShape(m2::SharedSpline const & spline, PathSymbolViewParams const & params)
@@ -125,11 +152,7 @@ void PathSymbolShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Bat
 {
   dp::TextureManager::SymbolRegion region;
   textures->GetSymbolRegion(m_params.m_symbolName, region);
-  m2::RectF const & rect = region.GetTexRect();
-  auto const lt = glsl::ToVec2(rect.LeftTop());
-  auto const lb = glsl::ToVec2(rect.LeftBottom());
-  auto const rt = glsl::ToVec2(rect.RightTop());
-  auto const rb = glsl::ToVec2(rect.RightBottom());
+  auto const uv = GetTexCoords(region.GetTexRect());
 
   m2::PointF const halfPxSize = region.GetPixelSize() * (0.5f * m_params.m_symbolScale);
 
@@ -141,13 +164,7 @@ void PathSymbolShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Bat
     glsl::vec4 const pivot(glsl::ToVec2(ConvertToLocal(position, m_params.m_tileCenter, kShapeCoordScalar)),
                            m_params.m_depth, 0.0f);
 
-    glsl::vec2 const n = halfPxSize.y * glsl::normalize(glsl::vec2(-direction.y, direction.x));
-    glsl::vec2 const d = halfPxSize.x * glsl::normalize(glsl::vec2(direction.x, direction.y));
-
-    buffer.emplace_back(pivot, -d - n, lt);
-    buffer.emplace_back(pivot, -d + n, lb);
-    buffer.emplace_back(pivot, d - n, rt);
-    buffer.emplace_back(pivot, d + n, rb);
+    AppendSymbol(buffer, pivot, direction, halfPxSize, uv);
   };
 
   double const offset = m_params.m_offset * pixelToGlobalScale;
@@ -194,5 +211,31 @@ void PathSymbolShape::Draw(ref_ptr<dp::GraphicsContext> context, ref_ptr<dp::Bat
   dp::AttributeProvider provider(1, static_cast<uint32_t>(buffer.size()));
   provider.InitStream(0, gpu::SolidTexturingVertex::GetBindingInfo(), make_ref(buffer.data()));
   batcher->InsertListOfStrip(context, state, make_ref(&provider), 4);
+}
+
+void PathSymbolShape::PlaceSymbols(m2::Spline const & spline, std::span<double const> targets, double length,
+                                   double maxDeviation, double searchRadius,
+                                   std::function<void(Placement const &)> const & emit)
+{
+  if (targets.empty() || spline.GetSize() < 2)
+    return;
+  SplineSampler const sampler(spline);
+  for (double const target : targets)
+    if (auto const distance = FindValidPlacement(sampler, target, length, maxDeviation, searchRadius))
+      emit(sampler.GetPoint(*distance));
+}
+
+void PathSymbolShape::BuildScreenVertices(std::span<Placement const> placements, float size,
+                                         std::vector<gpu::SolidTexturingVertex> & vertices)
+{
+  auto const uv = GetTexCoords({0, 0, 1, 1});
+  vertices.clear();
+  vertices.reserve(placements.size() * dp::Batcher::VertexPerQuad);
+  for (auto const & [position, direction] : placements)
+  {
+    // Convert the upward-pointing image in screen coordinates to a Y-up, right-facing path symbol.
+    auto const pivot = glsl::vec4(position.x / kShapeCoordScalar, -position.y / kShapeCoordScalar, 0, 0);
+    AppendSymbol(vertices, pivot, {-direction.y, -direction.x}, {size / 2, size / 2}, uv);
+  }
 }
 }  // namespace df
