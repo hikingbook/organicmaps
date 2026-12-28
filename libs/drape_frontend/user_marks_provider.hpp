@@ -124,6 +124,8 @@ public:
   virtual int GetMinZoom() const = 0;
   virtual DepthLayer GetDepthLayer() const = 0;
   virtual size_t GetLayerCount() const = 0;
+  bool ShowsSelectionArrows() const { return m_showsSelectionArrows; }
+  void SetShowsSelectionArrows(bool show) { m_showsSelectionArrows = show; }
   virtual dp::Color GetColor(size_t layerIndex) const = 0;
   virtual float GetWidth(size_t layerIndex) const = 0;
   virtual float GetDepth(size_t layerIndex) const = 0;
@@ -134,6 +136,7 @@ public:
 
 private:
   kml::TrackId m_id;
+  bool m_showsSelectionArrows = true;
 };
 
 class UserMarksProvider

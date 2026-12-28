@@ -146,6 +146,7 @@ public:
   void Teardown();
 
   void AddUserEvent(drape_ptr<UserEvent> && event);
+  void RequestFrame() { CancelMessageWaiting(); }
 #ifdef SCENARIO_ENABLE
   void RequestScenarioViewport(std::shared_ptr<ScenarioViewportRequest> const & request);
 #endif

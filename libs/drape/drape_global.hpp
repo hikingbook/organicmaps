@@ -18,6 +18,8 @@
 #define OMIM_METAL_AVAILABLE
 #endif
 
+class ScreenBase;
+
 namespace gpu
 {
 class ProgramManager;
@@ -152,6 +154,7 @@ inline dp::ApiVersion ApiVersionFromString(std::string const & str)
 
 class GraphicsContext;
 class TextureManager;
+// The frame screen is null when the graphics context is being destroyed.
 using RenderInjectionHandler = std::function<void(ref_ptr<dp::GraphicsContext>, ref_ptr<TextureManager>,
-                                                  ref_ptr<gpu::ProgramManager>, bool shutdown)>;
+                                                  ref_ptr<gpu::ProgramManager>, ScreenBase const *)>;
 }  // namespace dp

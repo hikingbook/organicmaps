@@ -819,6 +819,7 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
       return;
 
     bool const selected = renderInfo.m_depthLayer == DepthLayer::SelectedUserLineLayer;
+    bool const showArrows = selected && renderInfo.m_showsSelectionArrows;
     PathSymbolViewParams arrows;
     std::vector<LineLayer> selectedLayers;
     if (selected)
@@ -844,19 +845,22 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
       for (auto const & layer : renderInfo.m_layers)
         selectedLayers.emplace_back(MakeOpaque(layer.m_color), layer.m_width + extraWidth, layer.m_depth);
 
-      float const trackWidth = (topLayer.m_width + extraWidth) * vs * zoomFactor;
-      float const arrowHeight = std::min(trackWidth - 2.0f * kTrackArrowInset * vs, kTrackArrowMaxHeight * vs);
-      float const arrowScale = arrowHeight / (kTrackArrowHeight * vs);
-      arrows.m_tileCenter = tileRect.Center();
-      arrows.m_depth = topLayer.m_depth + kTrackShapeDepthOffset;
-      arrows.m_depthLayer = renderInfo.m_depthLayer;
-      arrows.m_symbolName = innerColor == dp::Color::Black() ? kTrackDirectionBlackSymbol : kTrackDirectionWhiteSymbol;
-      arrows.m_step = kTrackArrowStep * vs;
-      arrows.m_symbolScale = arrowScale;
-      arrows.m_placementLength = kTrackArrowLength * vs * arrowScale;
-      arrows.m_maxPathDeviation = 0.5f * (trackWidth - arrowHeight);
-      arrows.m_searchRadius = kTrackArrowSearchRadius * vs;
-      arrows.m_baseGtoPScale = 1.0 / pixelToGlobalScale;
+      if (showArrows)
+      {
+        float const trackWidth = (topLayer.m_width + extraWidth) * vs * zoomFactor;
+        float const arrowHeight = std::min(trackWidth - 2.0f * kTrackArrowInset * vs, kTrackArrowMaxHeight * vs);
+        float const arrowScale = arrowHeight / (kTrackArrowHeight * vs);
+        arrows.m_tileCenter = tileRect.Center();
+        arrows.m_depth = topLayer.m_depth + kTrackShapeDepthOffset;
+        arrows.m_depthLayer = renderInfo.m_depthLayer;
+        arrows.m_symbolName = innerColor == dp::Color::Black() ? kTrackDirectionBlackSymbol : kTrackDirectionWhiteSymbol;
+        arrows.m_step = kTrackArrowStep * vs;
+        arrows.m_symbolScale = arrowScale;
+        arrows.m_placementLength = kTrackArrowLength * vs * arrowScale;
+        arrows.m_maxPathDeviation = 0.5f * (trackWidth - arrowHeight);
+        arrows.m_searchRadius = kTrackArrowSearchRadius * vs;
+        arrows.m_baseGtoPScale = 1.0 / pixelToGlobalScale;
+      }
     }
     auto const & lineLayers = selected ? selectedLayers : renderInfo.m_layers;
 
@@ -871,7 +875,7 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
 
       std::vector<double> sourceOffsets;
       auto const clippedSplines =
-          selected ? m2::ClipSplineByRect(tileRect, spline, sourceOffsets) : m2::ClipSplineByRect(tileRect, spline);
+          showArrows ? m2::ClipSplineByRect(tileRect, spline, sourceOffsets) : m2::ClipSplineByRect(tileRect, spline);
       float const firstOffset =
           sourceOffsets.empty() ? 0.0f : GetFirstArrowOffset(*spline, arrows.m_baseGtoPScale, arrows.m_step);
       for (size_t clippedIndex = 0; clippedIndex < clippedSplines.size(); ++clippedIndex)
@@ -895,7 +899,7 @@ void CacheUserLines(ref_ptr<dp::GraphicsContext> context, TileKey const & tileKe
           LineShape(clippedSpline, params).Draw(context, make_ref(&batcher), textures);
         }
 
-        if (selected)
+        if (showArrows)
         {
           arrows.m_offset =
               GetNextArrowOffset(sourceOffsets[clippedIndex], pixelToGlobalScale, firstOffset, arrows.m_step);
