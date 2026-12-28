@@ -2655,7 +2655,20 @@ void Storage::DownloadNodeImpl(CountryId const & countryId, std::optional<MapSou
     else if (mapSource == MapSource::Organicmaps)
       layer = TerrainLayer::Basic;
     CountriesSet regions;
-    ForEachCoverageLeaf(countryId, [&](CountryId const & id, auto const &) { regions.insert(id); }, layer);
+    ForEachCoverageLeaf(countryId, [&](CountryId const & id, auto const &)
+    {
+      // A conflicting map request is ignored, so its terrain must not be queued either.
+      if (mapSource)
+      {
+        auto pendingSource = GetPendingMapSource(id);
+        if (!pendingSource && IsDiffApplyingInProgressToCountry(id))
+          if (auto const local = GetInstalledLocalFile(id))
+            pendingSource = local->GetMapSource();
+        if (pendingSource && pendingSource != mapSource)
+          return;
+      }
+      regions.insert(id);
+    }, layer);
     DownloadTerrain(regions, layer);
   }
 }
