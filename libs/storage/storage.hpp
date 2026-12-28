@@ -80,7 +80,7 @@ struct NodeAttrs
   /// applying a diff or have a download error.
   MwmCounter m_downloadingMwmCounter;
 
-  /// Target size of all maps and terrain belonging to the node, counting shared terrain once.
+  /// Target size of Basic maps and their terrain, counting shared terrain once.
   MwmSize m_mwmSize;
 
   /// Installed map and terrain bytes, including older versions and counting shared terrain once.
@@ -119,6 +119,10 @@ struct NodeAttrs
   /// m_downloadingProgress.m_bytesTotal is size of file(s) in bytes to download.
   /// So m_downloadingProgress.m_bytesDownloaded <= m_downloadingProgress.m_bytesTotal.
   downloader::Progress m_downloadingProgress;
+  downloader::Progress m_activeDownloadProgress{0, 0};
+  bool m_isDownloadingTerrain = false;
+  bool m_isDownloadingProTerrain = false;
+  bool m_terrainDownloadFailed = false;
 
   /// Status of group and leaf node.
   /// For group nodes it's defined in the following way:
@@ -144,6 +148,7 @@ struct NodeAttrs
   bool m_present;
     
     // Hikingbook Pro Maps
+    /// Target size of available Pro maps and their terrain, counting shared terrain once.
     MwmSize m_hikingbookProMapSize;
     NodeStatus m_hikingbookProMapStatus;
 };
@@ -283,23 +288,42 @@ private:
     Storage & m_storage;
   };
 
-  void DownloadTerrain(CountriesSet const & countryIds, bool includePro = true);
+  enum class TerrainLayer : uint8_t
+  {
+    FollowMap,
+    Basic,
+    Pro,
+    ProWithBasicFallback
+  };
+
+  struct PendingTerrainQueue
+  {
+    CountriesSet m_basic;
+    CountriesSet m_pro;
+  };
+
+  void CollectTerrainRequests(PendingTerrainQueue & pending, bool failedOnly) const;
+  TerrainGrid::Coverage const * GetTerrainDownloadCoverage(CountryId const & id, TerrainLayer layer,
+                                                          bool retryingProMap = false) const;
+  bool IsTerrainBlockMissing(uint32_t index, TerrainLayer layer) const;
+  void DownloadTerrain(CountriesSet const & countryIds, TerrainLayer layer = TerrainLayer::FollowMap);
   /// Queues the missing blocks of the leaf, false if it has no terrain coverage. Adds the regions
   /// whose status changes to changedRegions. A block that can't be queued fails like a download
   /// and sets |failed|.
-  bool EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed, bool includePro);
+  bool EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed, TerrainLayer layer);
   /// Removes the subtree regions from the terrain request owners; the ownerless requests are cancelled.
   void CancelTerrainOwners(CountriesSet const & subtree, bool proOnly = false);
   TerrainGrid::Coverage const * FindTerrainCoverage(CountryId const & id) const;
+  std::optional<MapSource> GetPendingMapSource(CountryId const & id) const;
   void FinishCancelledDownloads(bool wasInProgress);
   std::vector<terrain::TwmFile> ScanTerrainFiles() const;
   std::string GetTerrainDir() const;
   // Load the startup snapshot once; saves before restore must retain this intent.
-  CountriesSet & GetPendingTerrainQueue();
+  PendingTerrainQueue & GetPendingTerrainQueue();
   // Calls fn(leafId, blockIndices) for the countryId coverage leaf or for every
   // coverage leaf of the subtree of a group.
   template <class Fn>
-  void ForEachCoverageLeaf(CountryId const & countryId, Fn && fn) const;
+  void ForEachCoverageLeaf(CountryId const & countryId, Fn && fn, TerrainLayer layer = TerrainLayer::FollowMap) const;
   // Missing, unqueued terrain of installed MWMs, shared by update size and downloads.
   template <class Fn>
   void ForEachTerrainBlockToUpdate(CountryId const & countryId, Fn && fn) const;
@@ -340,7 +364,7 @@ private:
   // Keyed by the grid index.
   std::map<uint32_t, TerrainRequest> m_terrainRequests;
   uint64_t m_nextTerrainDownloadId = 0;
-  std::optional<CountriesSet> m_pendingTerrainQueue;
+  std::optional<PendingTerrainQueue> m_pendingTerrainQueue;
   TerrainQueueSubscriber m_terrainSubscriber{*this};
   // See SetTerrainCallbacks.
   TerrainRegisterFn m_terrainRegisterFn = [](terrain::TwmFile const &) {};
@@ -388,7 +412,8 @@ private:
   void LoadCountriesFile(std::string const & pathToCountriesFile);
 
   downloader::Progress GetActiveMapProgress(CountryId const & countryId, bool includeCompleted = false) const;
-  downloader::Progress GetTerrainDownloadingProgress(CountryId const & countryId, bool includeCompleted = false) const;
+  downloader::Progress GetTerrainDownloadingProgress(CountryId const & countryId, bool includeCompleted,
+                                                     bool * isDownloadingProTerrain) const;
   void ReportProgressForHierarchy(CountriesSet const & countryIds);
 
   // QueuedCountry::Subscriber overrides:
@@ -544,7 +569,7 @@ public:
 
   /// \brief Gets all the attributes for a node by its |countryId|.
   /// \param |nodeAttrs| is filled with attributes in this method.
-  void GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) const;
+  void GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs, std::optional<MapSource> retrySource = {}) const;
 
   /// \brief Gets a short list of node attributes by its |countriId|.
   /// \note This method works quicklier than GetNodeAttrs().
@@ -678,7 +703,7 @@ public:
   /// |countries| - watched CountryId, ONLY leaf expected.
   downloader::Progress GetOverallProgress(CountriesVec const & countries) const;
   /// Progress of active map and terrain requests, counting shared files once.
-  Progress GetDownloadingProgress(CountryId const & countryId) const;
+  Progress GetDownloadingProgress(CountryId const & countryId, bool * isDownloadingProTerrain = nullptr) const;
 
   Country const & CountryLeafByCountryId(CountryId const & countryId) const;
   Country const & CountryByCountryId(CountryId const & countryId) const;

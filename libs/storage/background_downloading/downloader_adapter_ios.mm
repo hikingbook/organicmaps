@@ -60,10 +60,28 @@ void BackgroundDownloaderAdapter::Clear()
 
 QueueInterface const & BackgroundDownloaderAdapter::GetQueue() const
 {
-  if (m_queue.IsEmpty())
-    return MapFilesDownloader::GetQueue();
+  return *this;
+}
 
-  return m_queue;
+bool BackgroundDownloaderAdapter::IsEmpty() const
+{
+  return m_queue.IsEmpty() && MapFilesDownloader::GetQueue().IsEmpty();
+}
+
+size_t BackgroundDownloaderAdapter::Count() const
+{
+  return m_queue.Count() + MapFilesDownloader::GetQueue().Count();
+}
+
+bool BackgroundDownloaderAdapter::Contains(CountryId const & countryId) const
+{
+  return m_queue.Contains(countryId) || MapFilesDownloader::GetQueue().Contains(countryId);
+}
+
+void BackgroundDownloaderAdapter::ForEachCountry(ForEachCountryFunction const & fn) const
+{
+  m_queue.ForEachCountry(fn);
+  MapFilesDownloader::GetQueue().ForEachCountry(fn);
 }
 
 void BackgroundDownloaderAdapter::Download(QueuedCountry && queuedCountry)

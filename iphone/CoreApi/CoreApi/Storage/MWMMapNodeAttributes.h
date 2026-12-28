@@ -31,7 +31,7 @@ NS_SWIFT_NAME(MapNodeAttributes)
 @property(nonatomic, readonly) NSString * countryId;
 @property(nonatomic, readonly) NSUInteger totalMwmCount;
 @property(nonatomic, readonly) NSUInteger downloadedMwmCount;
-/// Full size of the node, including terrain coverage.
+/// Full size of the Basic map and its terrain coverage.
 @property(nonatomic, readonly) uint64_t totalSize;
 @property(nonatomic, readonly) uint64_t downloadedSize;
 /// Transfer size for downloading/updating this node, including terrain.
@@ -46,8 +46,14 @@ NS_SWIFT_NAME(MapNodeAttributes)
 @property(nonatomic, readonly) NSArray<MWMCountryIdAndName *> * parentInfo;
 @property(nonatomic, readonly, nullable) NSArray<MWMCountryIdAndName *> * topmostParentInfo;
 @property(nonatomic, readonly) float downloadingProgress;
+@property(nonatomic, readonly) uint64_t activeDownloadBytesReceived;
+@property(nonatomic, readonly) uint64_t activeDownloadBytesTotal;
+@property(nonatomic, readonly) BOOL isDownloadingTerrain;
+@property(nonatomic, readonly) BOOL isDownloadingProTerrain;
+@property(nonatomic, readonly) BOOL terrainDownloadFailed;
 
 // Hikingbook Pro Maps
+/// Full size of the Pro map and its terrain coverage, or zero when no Pro map is available.
 @property(nonatomic, readonly) uint64_t totalHikingbookProMapSize;
 @property(nonatomic, readonly) MWMMapNodeStatus hikingbookProMapNodeStatus;
 
