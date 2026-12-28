@@ -802,7 +802,8 @@ Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeAddTracks(
                 if (points.empty() || points.back().GetPoint() != point) {
                     points.emplace_back(point, altitude);
                     if (j < timestampsSize) {
-                        auto const timestamp = timestampData[j];
+                        // Android Location.getTime() is in milliseconds. KML stores seconds.
+                        auto const timestamp = timestampData[j] / 1000.0;
                         pointTimestamps.emplace_back(timestamp);
 
                         auto const trackDataTimestamp = std::chrono::system_clock::from_time_t(time_t(timestamp));
@@ -810,15 +811,17 @@ Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeAddTracks(
                             trackData.m_timestamp = trackDataTimestamp;
                         }
                     }
-                    else {
-                        auto const timestamp = timestampData[timestampsSize - 1] + j + 1;
-                        pointTimestamps.emplace_back(timestamp);
-                    }
+
                 }
             }
+            env->ReleaseDoubleArrayElements(locationDoubleArray, locationData, JNI_ABORT);
             env->DeleteLocalRef(jlocationArray);
         }
+        env->ReleaseDoubleArrayElements(timestampsDoubleArray, timestampData, JNI_ABORT);
+        env->DeleteLocalRef(jtimestampsArray);
         if (points.size() >= 2) {
+            if (!kml::MultiGeometry::IsValidSectionTimestamps(pointTimestamps, points.size()))
+                pointTimestamps.clear();
             trackData.m_geometry.m_lines.emplace_back(std::move(points));
             trackData.m_geometry.m_timestamps.emplace_back(std::move(pointTimestamps));
         }
@@ -858,6 +861,7 @@ Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeAddTracks(
     if (track == nullptr) {
         return kml::kInvalidTrackId;
     }
+    track->SetShowsSelectionArrows(false);
     long trackId = track->GetId();
     editSession.AttachTrack(trackId, catId);
 

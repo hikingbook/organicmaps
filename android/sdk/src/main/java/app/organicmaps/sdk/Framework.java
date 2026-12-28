@@ -131,6 +131,10 @@ public class Framework
 
   @Size(2)
   public static native double[] nativeGetScreenPoint(double lat, double lon);
+  public static native double[] nativePlaceTrackArrows(double[] segments, double density);
+  public static native void nativeSetTrackArrowImage(int width, int[] pixels);
+  public static native void nativeSetTrackArrows(double[] positions, float size, float[] markerPositions,
+                                                 float markerDistance, float arrowDistance);
 
   public static native int[] nativeGetPavementTypes(double[][] locations);
 

@@ -2,6 +2,7 @@
 #include "app/organicmaps/sdk/Framework.hpp"
 
 #include "app/organicmaps/sdk/FrameworkJni.hpp"
+#include "app/organicmaps/sdk/TrackDirectionOverlay.hpp"
 #include "app/organicmaps/sdk/bookmarks/data/MapObject.hpp"
 #include "app/organicmaps/sdk/core/jni_helper.hpp"
 #include "app/organicmaps/sdk/opengl/androidoglcontextfactory.hpp"
@@ -24,6 +25,7 @@
 
 #include "drape_frontend/drape_engine.hpp"
 #include "drape_frontend/gui/drape_gui.hpp"
+#include "drape_frontend/path_symbol_shape.hpp"
 #include "drape_frontend/user_event_stream.hpp"
 #include "drape_frontend/visual_params.hpp"
 
@@ -83,6 +85,22 @@
 #include <android/api-level.h>
 
 CheckedPtr<android::Framework> g_framework;
+
+namespace
+{
+android::TrackDirectionOverlay & GetTrackDirectionOverlay()
+{
+  static android::TrackDirectionOverlay overlay;
+  return overlay;
+}
+
+void RequestArrowFrame()
+{
+  if (g_framework)
+    if (auto engine = g_framework->NativeFramework()->GetDrapeEngine())
+      engine->RequestFrame();
+}
+}  // namespace
 
 namespace platform
 {
@@ -311,6 +329,8 @@ bool Framework::CreateDrapeEngine(JNIEnv * env, jobject jSurface, int densityDpi
   }
 
   p.m_visualScale = df::DPI2VS(densityDpi);
+  p.m_renderInjectionHandler = [](auto context, auto, auto programs, ScreenBase const * screen)
+  { GetTrackDirectionOverlay().Render(context, programs, screen); };
   // Only a cold start into the Api or Editor chooser reaches this, and both want the default viewport change.
   // Routing sets its mode when the engine already exists, so it always goes through SetChoosePositionMode().
   p.m_isChoosePositionMode = m_isChoosePositionMode != ChoosePositionMode::None;
@@ -1328,6 +1348,122 @@ JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativeGetScreenPoint(
   jdoubleArray jScreenPoint = env->NewDoubleArray(2);
   env->SetDoubleArrayRegion(jScreenPoint, 0, 2, screenPoint);
   return jScreenPoint;
+}
+
+JNIEXPORT jdoubleArray Java_app_organicmaps_sdk_Framework_nativePlaceTrackArrows(
+    JNIEnv * env, jclass, jdoubleArray segments, jdouble density)
+{
+  // Each segment supplies two endpoints, the first target, the spacing, and a path break.
+  jsize constexpr kStride = 7;
+  auto const size = env->GetArrayLength(segments);
+  if (size == 0 || size % kStride != 0 || !std::isfinite(density) || density <= 0)
+    return env->NewDoubleArray(0);
+
+  std::vector<jdouble> coords(size);
+  env->GetDoubleArrayRegion(segments, 0, size, coords.data());
+  std::vector<jdouble> arrows;
+  m2::Spline path;
+  std::vector<double> targets;
+  double pathLength = 0;
+  auto const flush = [&]
+  {
+    // The 20 dp image includes transparent padding around the 10.4 dp chevron.
+    df::PathSymbolShape::PlaceSymbols(path, targets, 10.4 * density, density, 24.0 * density,
+                                     [&](df::PathSymbolShape::Placement const & placement)
+    {
+      auto const anchor = frm()->P3dtoG(placement.m_position);
+      auto const ahead = frm()->P3dtoG(placement.m_position + placement.m_direction * (20.0 * density));
+      arrows.insert(arrows.end(), {placement.m_position.x, placement.m_position.y,
+                                   anchor.x, anchor.y, ahead.x, ahead.y});
+    });
+    path.Clear();
+    targets.clear();
+    pathLength = 0;
+  };
+
+  for (jsize i = 0; i < size; i += kStride)
+  {
+    m2::PointD const start(coords[i], coords[i + 1]);
+    m2::PointD const end(coords[i + 2], coords[i + 3]);
+    double const length = (end - start).Length();
+    double const firstTarget = coords[i + 4];
+    double const step = coords[i + 5];
+    if (!(length > 0 && std::isfinite(length) && step > 0 && std::isfinite(step)))
+      continue;
+    if (!path.IsEmpty() && (coords[i + 6] != 0 || path.GetPath().back() != start))
+      flush();
+    if (path.IsEmpty())
+      path.AddPoint(start);
+    path.AddPoint(end, (end - start) / length, length);
+    if (std::isfinite(firstTarget) && firstTarget >= 0)
+      for (double distance = firstTarget; distance <= length; distance += step)
+        targets.push_back(pathLength + distance);
+    pathLength += length;
+  }
+  flush();
+
+  auto const result = env->NewDoubleArray(static_cast<jsize>(arrows.size()));
+  if (result && !arrows.empty())
+    env->SetDoubleArrayRegion(result, 0, static_cast<jsize>(arrows.size()), arrows.data());
+  return result;
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetTrackArrowImage(
+    JNIEnv * env, jclass, jint width, jintArray pixels)
+{
+  if (width <= 0 || static_cast<int64_t>(width) * width != env->GetArrayLength(pixels))
+    return;
+
+  std::vector<jint> argb(env->GetArrayLength(pixels));
+  env->GetIntArrayRegion(pixels, 0, static_cast<jsize>(argb.size()), argb.data());
+  android::TrackDirectionOverlay::Image image{static_cast<uint32_t>(width), {}};
+  image.m_rgba.reserve(argb.size() * 4);
+  for (uint32_t color : argb)
+  {
+    image.m_rgba.push_back(static_cast<uint8_t>(color >> 16));
+    image.m_rgba.push_back(static_cast<uint8_t>(color >> 8));
+    image.m_rgba.push_back(static_cast<uint8_t>(color));
+    image.m_rgba.push_back(static_cast<uint8_t>(color >> 24));
+  }
+  GetTrackDirectionOverlay().SetImage(std::move(image));
+  RequestArrowFrame();
+}
+
+JNIEXPORT void Java_app_organicmaps_sdk_Framework_nativeSetTrackArrows(
+    JNIEnv * env, jclass, jdoubleArray positions, jfloat size, jfloatArray markerPositions,
+    jfloat markerDistance, jfloat arrowDistance)
+{
+  auto const length = env->GetArrayLength(positions);
+  auto const markerLength = env->GetArrayLength(markerPositions);
+  if (length % 4 != 0 || markerLength % 2 != 0 || !(size > 0 && std::isfinite(size)) ||
+      !(markerDistance >= 0 && std::isfinite(markerDistance) && arrowDistance >= 0 && std::isfinite(arrowDistance)))
+    return;
+
+  std::vector<android::TrackDirectionOverlay::Arrow> arrows;
+  if (length != 0)
+  {
+    auto * coords = env->GetDoubleArrayElements(positions, nullptr);
+    if (!coords)
+      return;
+    arrows.reserve(length / 4);
+    for (jsize i = 0; i < length; i += 4)
+      arrows.push_back({{coords[i], coords[i + 1]}, {coords[i + 2], coords[i + 3]}});
+    env->ReleaseDoubleArrayElements(positions, coords, JNI_ABORT);
+  }
+  std::vector<m2::PointD> markers;
+  if (length != 0 && markerLength != 0)
+  {
+    auto * coords = env->GetFloatArrayElements(markerPositions, nullptr);
+    if (!coords)
+      return;
+    markers.reserve(markerLength / 2);
+    for (jsize i = 0; i < markerLength; i += 2)
+      if (std::isfinite(coords[i]) && std::isfinite(coords[i + 1]))
+        markers.emplace_back(coords[i], coords[i + 1]);
+    env->ReleaseFloatArrayElements(markerPositions, coords, JNI_ABORT);
+  }
+  if (GetTrackDirectionOverlay().SetArrows(std::move(arrows), size, std::move(markers), markerDistance, arrowDistance))
+    RequestArrowFrame();
 }
 
 JNIEXPORT jobjectArray Java_app_organicmaps_sdk_Framework_nativeGetNearbyPlaces(
