@@ -64,6 +64,12 @@ public final class CountryItem implements Comparable<CountryItem>
   public int errorCode;
   public boolean present;
   public int hikingbookProMapStatus;
+  public boolean downloadingTerrain;
+  public int mapStatus;
+  public boolean downloadingProTerrain;
+  public boolean terrainDownloadFailed;
+  public long activeDownloadBytesReceived;
+  public long activeDownloadBytesTotal;
 
   /**
    * This value represents the percentage of download (values span from 0 to 95, the rest is validation)

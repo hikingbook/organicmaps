@@ -72,7 +72,9 @@ struct CountryItemBuilder
   jmethodID m_ctor, m_updateProgress;
   jfieldID m_Id, m_Name, m_DirectParentId, m_TopmostParentId, m_DirectParentName, m_TopmostParentName, m_Description,
       m_Size, m_DownloadSize, m_ChildCount, m_TotalChildCount, m_Present, m_Category, m_Status, m_ErrorCode,
-      m_EnqueuedSize, m_TotalSize, m_DownloadedChildCount, m_HikingbookProMapSize, m_HikingbookProMapStatus;
+      m_EnqueuedSize, m_TotalSize, m_DownloadedChildCount, m_HikingbookProMapSize, m_HikingbookProMapStatus,
+      m_DownloadingTerrain, m_MapStatus, m_DownloadingProTerrain, m_TerrainDownloadFailed,
+      m_ActiveDownloadBytesReceived, m_ActiveDownloadBytesTotal;
 
   CountryItemBuilder(JNIEnv * env)
   {
@@ -99,6 +101,12 @@ struct CountryItemBuilder
     m_DownloadedChildCount = env->GetFieldID(m_class, "downloadedChildCount", "I");
     m_HikingbookProMapSize = env->GetFieldID(m_class, "hikingbookProMapSize", "J");
     m_HikingbookProMapStatus = env->GetFieldID(m_class, "hikingbookProMapStatus", "I");
+    m_DownloadingTerrain = env->GetFieldID(m_class, "downloadingTerrain", "Z");
+    m_MapStatus = env->GetFieldID(m_class, "mapStatus", "I");
+    m_DownloadingProTerrain = env->GetFieldID(m_class, "downloadingProTerrain", "Z");
+    m_TerrainDownloadFailed = env->GetFieldID(m_class, "terrainDownloadFailed", "Z");
+    m_ActiveDownloadBytesReceived = env->GetFieldID(m_class, "activeDownloadBytesReceived", "J");
+    m_ActiveDownloadBytesTotal = env->GetFieldID(m_class, "activeDownloadBytesTotal", "J");
     m_ErrorCode = env->GetFieldID(m_class, "errorCode", "I");
   }
 
@@ -252,6 +260,12 @@ static void UpdateItem(JNIEnv * env, jobject item, storage::NodeAttrs const & at
   UpdateItemShort(env, item, attrs.m_status, attrs.m_error);
 
   env->SetIntField(item, ciBuilder.m_HikingbookProMapStatus, static_cast<jint>(attrs.m_hikingbookProMapStatus));
+  env->SetBooleanField(item, ciBuilder.m_DownloadingTerrain, attrs.m_isDownloadingTerrain);
+  env->SetIntField(item, ciBuilder.m_MapStatus, static_cast<jint>(attrs.m_mapStatus));
+  env->SetBooleanField(item, ciBuilder.m_DownloadingProTerrain, attrs.m_isDownloadingProTerrain);
+  env->SetBooleanField(item, ciBuilder.m_TerrainDownloadFailed, attrs.m_terrainDownloadFailed);
+  env->SetLongField(item, ciBuilder.m_ActiveDownloadBytesReceived, attrs.m_activeDownloadProgress.m_bytesDownloaded);
+  env->SetLongField(item, ciBuilder.m_ActiveDownloadBytesTotal, attrs.m_activeDownloadProgress.m_bytesTotal);
 
   // Presence flag
   env->SetBooleanField(item, ciBuilder.m_Present, attrs.m_present);
