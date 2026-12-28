@@ -2,6 +2,8 @@
 #include <CoreApi/Framework.h>
 #import "MWMMapNodeAttributes+Core.h"
 
+#include <algorithm>
+
 static MWMMapNodeStatus convertStatus(storage::NodeStatus status)
 {
   switch (status)
@@ -85,6 +87,12 @@ static MWMMapNodeStatus convertStatus(storage::NodeStatus status)
     auto const total = attributes.m_downloadingProgress.m_bytesTotal;
     if (total > 0)
       _downloadingProgress = static_cast<float>(attributes.m_downloadingProgress.m_bytesDownloaded) / total;
+    auto const & active = attributes.m_activeDownloadProgress;
+    _activeDownloadBytesReceived = static_cast<uint64_t>(std::max<int64_t>(0, active.m_bytesDownloaded));
+    _activeDownloadBytesTotal = static_cast<uint64_t>(std::max<int64_t>(0, active.m_bytesTotal));
+    _isDownloadingTerrain = attributes.m_isDownloadingTerrain;
+    _isDownloadingProTerrain = attributes.m_isDownloadingProTerrain;
+    _terrainDownloadFailed = attributes.m_terrainDownloadFailed;
 
     NSMutableArray * parentInfoArray = [NSMutableArray arrayWithCapacity:attributes.m_parentInfo.size()];
     for (auto const & pi : attributes.m_parentInfo)

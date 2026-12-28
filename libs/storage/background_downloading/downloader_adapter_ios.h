@@ -5,7 +5,7 @@
 
 namespace storage
 {
-class BackgroundDownloaderAdapter : public MapFilesDownloaderWithPing
+class BackgroundDownloaderAdapter : public MapFilesDownloaderWithPing, private QueueInterface
 {
 public:
   // MapFilesDownloader overrides:
@@ -16,6 +16,11 @@ public:
   QueueInterface const & GetQueue() const override;
 
 private:
+  bool IsEmpty() const override;
+  size_t Count() const override;
+  bool Contains(CountryId const & countryId) const override;
+  void ForEachCountry(ForEachCountryFunction const & fn) const override;
+
   // MapFilesDownloaderWithServerList overrides:
   void Download(QueuedCountry && queuedCountry) override;
 

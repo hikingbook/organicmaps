@@ -139,13 +139,14 @@ downloader::Progress Storage::GetOverallProgress(CountriesVec const & countries)
   return overallProgress;
 }
 
-Progress Storage::GetDownloadingProgress(CountryId const & countryId) const
+Progress Storage::GetDownloadingProgress(CountryId const & countryId, bool * isDownloadingProTerrain) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
   ASSERT(m_countries.FindFirst(countryId), (countryId));
   Progress progress;
   auto maps = GetActiveMapProgress(countryId);
-  auto terrain = GetTerrainDownloadingProgress(countryId, maps.m_bytesTotal > 0 /* includeCompleted */);
+  auto terrain = GetTerrainDownloadingProgress(countryId, maps.m_bytesTotal > 0 /* includeCompleted */,
+                                               isDownloadingProTerrain);
   if (terrain.m_bytesTotal > 0)
     maps = GetActiveMapProgress(countryId, true /* includeCompleted */);
   progress.m_mwmDownloaded = maps.m_bytesDownloaded;
@@ -318,8 +319,19 @@ void Storage::OnTerrainFileDeregistered(terrain::TwmFile const & file)
 
 TerrainGrid::Coverage const * Storage::FindTerrainCoverage(CountryId const & id) const
 {
-  auto const local = HasProTerrainAccess() ? GetInstalledLocalFile(id) : nullptr;
-  return m_terrainGrid.FindCoverage(id, local && local->GetMapSource() == MapSource::HikingbookProMaps);
+  if (!HasProTerrainAccess() || !m_terrainGrid.GetProCoverage().contains(id))
+    return m_terrainGrid.FindCoverage(id);
+
+  // The same terrain request follows the incoming map source, even before installation.
+  if (auto const source = GetPendingMapSource(id))
+    return m_terrainGrid.FindCoverage(id, *source == MapSource::HikingbookProMaps);
+  // A failed replacement leaves the installed map responsible for terrain recovery.
+  if (auto const local = GetInstalledLocalFile(id))
+    return m_terrainGrid.FindCoverage(id, local->GetMapSource() == MapSource::HikingbookProMaps);
+  if (auto const failed = m_failedCountries.find(id); failed != m_failedCountries.end())
+    return m_terrainGrid.FindCoverage(id, failed->second == MapSource::HikingbookProMaps);
+
+  return m_terrainGrid.FindCoverage(id);
 }
 
 bool Storage::IsProTerrainWanted(terrain::TerrainId const & id) const
@@ -354,12 +366,12 @@ void Storage::SetProTerrainAccess(bool enabled)
 }
 
 template <class Fn>
-void Storage::ForEachCoverageLeaf(CountryId const & countryId, Fn && fn) const
+void Storage::ForEachCoverageLeaf(CountryId const & countryId, Fn && fn, TerrainLayer layer) const
 {
   if (m_terrainGrid.IsEmpty())  // No terrain grid in the bundle: skip the tree walks.
     return;
 
-  if (auto const * coverage = FindTerrainCoverage(countryId))
+  if (auto const * coverage = GetTerrainDownloadCoverage(countryId, layer))
   {
     fn(countryId, *coverage);
     return;
@@ -370,7 +382,7 @@ void Storage::ForEachCoverageLeaf(CountryId const & countryId, Fn && fn) const
   {
     if (groupNode)
       return;
-    if (auto const * coverage = FindTerrainCoverage(id))
+    if (auto const * coverage = GetTerrainDownloadCoverage(id, layer))
       fn(id, *coverage);
   });
 }
@@ -664,7 +676,7 @@ void Storage::DownloadTerrain(CountryId const & countryId)
   DownloadTerrain(CountriesSet{countryId});
 }
 
-void Storage::DownloadTerrain(CountriesSet const & countryIds, bool includePro)
+void Storage::DownloadTerrain(CountriesSet const & countryIds, TerrainLayer layer)
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
 
@@ -672,7 +684,7 @@ void Storage::DownloadTerrain(CountriesSet const & countryIds, bool includePro)
   CountriesSet changedRegions;
   bool failed = false;
   for (auto const & countryId : countryIds)
-    if (EnqueueTerrain(countryId, changedRegions, failed, includePro))
+    if (EnqueueTerrain(countryId, changedRegions, failed, layer))
       changedRegions.insert(countryId);
   if (changedRegions.empty())
     return;
@@ -684,16 +696,45 @@ void Storage::DownloadTerrain(CountriesSet const & countryIds, bool includePro)
     OnFinishDownloading();
 }
 
-bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed, bool includePro)
+TerrainGrid::Coverage const * Storage::GetTerrainDownloadCoverage(CountryId const & id, TerrainLayer layer,
+                                                                bool retryingProMap) const
+{
+  if (layer == TerrainLayer::FollowMap)
+    return FindTerrainCoverage(id);
+  if (layer == TerrainLayer::ProWithBasicFallback)
+    return m_terrainGrid.FindCoverage(id, HasProTerrainAccess());
+  if (layer == TerrainLayer::Pro)
+  {
+    if (!HasProTerrainAccess())
+      return nullptr;
+    if (!retryingProMap)
+    {
+      auto const local = GetInstalledLocalFile(id);
+      if ((!local || local->GetMapSource() != MapSource::HikingbookProMaps) &&
+          GetPendingMapSource(id) != MapSource::HikingbookProMaps)
+        return nullptr;
+    }
+  }
+  return m_terrainGrid.FindCoverage(id, layer == TerrainLayer::Pro);
+}
+
+bool Storage::IsTerrainBlockMissing(uint32_t index, TerrainLayer layer) const
+{
+  return !IsTerrainOnDisk(index) &&
+         (layer != TerrainLayer::Pro || terrain::IsProTerrain(m_terrainGrid.GetBlock(index).m_id));
+}
+
+bool Storage::EnqueueTerrain(CountryId const & countryId, CountriesSet & changedRegions, bool & failed,
+                             TerrainLayer layer)
 {
   ASSERT(IsLeaf(countryId), (countryId));
-  auto const * covering = includePro ? FindTerrainCoverage(countryId) : m_terrainGrid.FindCoverage(countryId);
+  auto const * covering = GetTerrainDownloadCoverage(countryId, layer);
   if (!covering)
     return false;
   size_t scheduled = 0;
   for (auto const index : *covering)
   {
-    if (IsTerrainOnDisk(index))
+    if (!IsTerrainBlockMissing(index, layer))
       continue;
 
     auto const & block = m_terrainGrid.GetBlock(index);
@@ -772,20 +813,34 @@ void Storage::SweepTerrainArtifacts()
   }
 }
 
-downloader::Progress Storage::GetTerrainDownloadingProgress(CountryId const & countryId, bool includeCompleted) const
+downloader::Progress Storage::GetTerrainDownloadingProgress(CountryId const & countryId, bool includeCompleted,
+                                                           bool * isDownloadingProTerrain) const
 {
   CHECK_THREAD_CHECKER(m_threadChecker, ());
-  if (!includeCompleted && !HasQueuedTerrain())
+  if (isDownloadingProTerrain)
+    *isDownloadingProTerrain = false;
+  if (m_terrainRequests.empty() || (!includeCompleted && !HasQueuedTerrain()))
     return {};
 
-  // Like the maps, a batch consists of its requests only: the queued and the landed blocks owned by
-  // the subtree. The owners are coverage leafs, so their requests are among the subtree coverage:
-  // a progress tick queries every ancestor, scan only the relevant requests instead of all of them.
+  // Count requests owned by the subtree across both layers. A replacement map can change the
+  // selected coverage while terrain requested for the installed map is still downloading.
   bool const isRoot = countryId == GetRootId();
   CountriesSet leafs;
   std::vector<uint32_t> covering;
   if (!isRoot)
-    covering = GetCoveringBlocks(countryId, false /* installedOnly */, &leafs);
+  {
+    ForEachInSubtree(countryId, [&](CountryId const & id, bool groupNode)
+    {
+      if (groupNode)
+        return;
+      if (auto const * coverage = m_terrainGrid.FindCoverage(id, HasProTerrainAccess()))
+      {
+        leafs.insert(id);
+        covering.insert(covering.end(), coverage->begin(), coverage->end());
+      }
+    });
+    base::SortUnique(covering);
+  }
 
   downloader::Progress queued, landed;
   bool hasQueued = false;
@@ -799,6 +854,8 @@ downloader::Progress Storage::GetTerrainDownloadingProgress(CountryId const & co
     hasQueued |= isQueued;
     auto & progress = isQueued ? queued : landed;
     auto const & block = m_terrainGrid.GetBlock(index);
+    if (isQueued && isDownloadingProTerrain)
+      *isDownloadingProTerrain |= terrain::IsProTerrain(block.m_id);
     progress.m_bytesTotal += block.m_size;
     if (IsTerrainOnDisk(index))
       progress.m_bytesDownloaded += block.m_size;
@@ -1096,13 +1153,24 @@ std::set<uint32_t> Storage::GetWantedTerrainBlocks(CountriesSet const & excluded
   return wanted;
 }
 
+void Storage::CollectTerrainRequests(PendingTerrainQueue & pending, bool failedOnly) const
+{
+  for (auto const & [index, request] : m_terrainRequests)
+  {
+    if (request.m_state == TerrainRequest::State::Landed ||
+        (failedOnly && request.m_state != TerrainRequest::State::Failed))
+      continue;
+    auto & regions = terrain::IsProTerrain(m_terrainGrid.GetBlock(index).m_id) ? pending.m_pro : pending.m_basic;
+    regions.insert(request.m_owners.begin(), request.m_owners.end());
+  }
+}
+
 CountriesSet Storage::GetFailedTerrainRegions() const
 {
-  CountriesSet regions;
-  for (auto const & [index, request] : m_terrainRequests)
-    if (request.m_state == TerrainRequest::State::Failed)
-      regions.insert(request.m_owners.begin(), request.m_owners.end());
-  return regions;
+  PendingTerrainQueue failed;
+  CollectTerrainRequests(failed, true /* failedOnly */);
+  failed.m_basic.merge(failed.m_pro);
+  return std::move(failed.m_basic);
 }
 
 void Storage::NotifyTerrainRegions(uint32_t index, bool allCoverage /* = false */)
@@ -1517,18 +1585,20 @@ Status Storage::CountryStatusEx(CountryId const & countryId) const
   return Status::OnDisk;
 }
 
-CountriesSet & Storage::GetPendingTerrainQueue()
+Storage::PendingTerrainQueue & Storage::GetPendingTerrainQueue()
 {
   if (!m_pendingTerrainQueue)
   {
     m_pendingTerrainQueue.emplace();
     std::string saved;
     settings::TryGet(kTerrainDownloadQueueKey, saved);
-    strings::Tokenize(saved, ";", [this](std::string_view id)
+    strings::Tokenize(saved, ";", [this](std::string_view entry)
     {
+      auto const separator = entry.find('|');
+      bool const pro = separator != std::string_view::npos && entry.substr(separator + 1) == "1";
       // An app update can rename or split a saved region.
-      if (CountryId region(id); m_countries.FindFirst(region))
-        m_pendingTerrainQueue->insert(std::move(region));
+      if (CountryId region(entry.substr(0, separator)); m_countries.FindFirst(region))
+        (pro ? m_pendingTerrainQueue->m_pro : m_pendingTerrainQueue->m_basic).insert(std::move(region));
     });
   }
   return *m_pendingTerrainQueue;
@@ -1556,16 +1626,14 @@ void Storage::SaveDownloadQueue()
       append(countryId, download.m_mapSource);
   SaveQueueIfChanged(kDownloadQueueKey, maps.str());
 
-  // Terrain requests outlive their maps' queue entries while shared blocks download
-  // or validate. Store requesting regions so restore resolves the current grid coverage,
-  // including queued blocks that have not created any artifacts yet.
-  auto regions = GetPendingTerrainQueue();
-  for (auto const & [index, request] : m_terrainRequests)
-    if (request.m_state == TerrainRequest::State::Queued)
-      regions.insert(request.m_owners.begin(), request.m_owners.end());
+  // Keep unfinished blocks by requesting region and layer so restore never infers the source from a map.
+  auto pending = GetPendingTerrainQueue();
+  CollectTerrainRequests(pending, false /* failedOnly */);
   std::ostringstream terrain;
-  for (auto const & region : regions)
+  for (auto const & region : pending.m_basic)
     terrain << (terrain.tellp() == 0 ? "" : ";") << region;
+  for (auto const & region : pending.m_pro)
+    terrain << (terrain.tellp() == 0 ? "" : ";") << region << "|1";
   SaveQueueIfChanged(kTerrainDownloadQueueKey, terrain.str());
 }
 
@@ -1573,7 +1641,7 @@ void Storage::RestoreDownloadQueue()
 {
   std::string download;
   settings::TryGet(kDownloadQueueKey, download);
-  auto updatedTerrain = std::exchange(GetPendingTerrainQueue(), {});
+  auto & pendingTerrain = GetPendingTerrainQueue();
 
   strings::Tokenize(download, ";", [this](std::string_view v)
   {
@@ -1593,12 +1661,22 @@ void Storage::RestoreDownloadQueue()
   });
   // The terrain follows the maps: a failed new map is not restored, neither is its terrain.
   auto const queued = GetQueuedCountries(m_downloader->GetQueue());
-  bool const dropped =
-      std::erase_if(updatedTerrain, [&](CountryId const & id) { return !IsMapInstalledOrInFlight(id, queued); }) > 0;
+  auto const restoreTerrain = [&](CountriesSet & pending, TerrainLayer layer)
+  {
+    if (layer == TerrainLayer::Basic)
+      std::erase_if(pending, [&](CountryId const & id) { return !IsMapInstalledOrInFlight(id, queued); });
+    // A synchronous failure can save the queue while the rest of this layer is still being enqueued.
+    auto const regions = pending;
+    DownloadTerrain(regions, layer);
+    pending.clear();
+  };
   // After the maps: the restored map queue keeps its FIFO priority over the terrain.
-  DownloadTerrain(updatedTerrain);
-  if (dropped)
+  if (!pendingTerrain.m_basic.empty() || !pendingTerrain.m_pro.empty())
+  {
+    restoreTerrain(pendingTerrain.m_basic, TerrainLayer::Basic);
+    restoreTerrain(pendingTerrain.m_pro, TerrainLayer::Pro);
     SaveDownloadQueue();
+  }
   SweepTerrainArtifacts();
 }
 
@@ -1986,11 +2064,7 @@ void Storage::RegisterDownloadedFiles(CountryId const & countryId, MapFileType t
 
     DeleteCountryIndexes(*localFile);
     m_didDownload(countryId, localFile);
-    // Pro terrain is requested only after its Pro MWM has been verified and installed.
-    if (mapSource == MapSource::HikingbookProMaps && HasProTerrainAccess() &&
-        m_terrainGrid.GetProCoverage().contains(countryId))
-      DownloadTerrain(countryId);
-    else if (mapSource == MapSource::Organicmaps && m_terrainGrid.GetProCoverage().contains(countryId))
+    if (mapSource == MapSource::Organicmaps && m_terrainGrid.GetProCoverage().contains(countryId))
       CancelTerrainOwners(CountriesSet{countryId}, true /* proOnly */);
 
     SaveDownloadQueue();
@@ -2575,9 +2649,14 @@ void Storage::DownloadNodeImpl(CountryId const & countryId, std::optional<MapSou
   node->ForEachInSubtree(downloadAction);
   if (withTerrain && !isUpdate)
   {
+    auto layer = TerrainLayer::FollowMap;
+    if (mapSource == MapSource::HikingbookProMaps)
+      layer = TerrainLayer::ProWithBasicFallback;
+    else if (mapSource == MapSource::Organicmaps)
+      layer = TerrainLayer::Basic;
     CountriesSet regions;
-    ForEachCoverageLeaf(countryId, [&](CountryId const & id, auto const &) { regions.insert(id); });
-    DownloadTerrain(regions, mapSource != MapSource::Organicmaps);
+    ForEachCoverageLeaf(countryId, [&](CountryId const & id, auto const &) { regions.insert(id); }, layer);
+    DownloadTerrain(regions, layer);
   }
 }
 
@@ -2611,6 +2690,22 @@ void Storage::DeleteNode(CountryId const & countryId)
   DeleteTerrain(countryId);
 }
 
+std::optional<MapSource> Storage::GetPendingMapSource(CountryId const & id) const
+{
+  if (auto const it = m_downloadingCountries.find(id); it != m_downloadingCountries.end())
+    return it->second.m_mapSource;
+
+  std::optional<MapSource> source;
+  auto const & queue = m_downloader->GetQueue();
+  if (queue.Contains(id))
+    queue.ForEachCountry([&](QueuedCountry const & country)
+    {
+      if (country.GetFileType() != MapFileType::Terrain && country.GetCountryId() == id)
+        source = country.GetMapSource();
+    });
+  return source;
+}
+
 StatusAndError Storage::GetNodeStatus(CountryTree::Node const & node, std::optional<MapSource> mapSource) const
 {
   std::vector<std::pair<CountryId, NodeStatus>> disputedTerritories;
@@ -2642,18 +2737,8 @@ StatusAndError Storage::GetNodeStatus(CountryTree::Node const & node, std::optio
   case NodeStatus::InQueue:
   case NodeStatus::Applying:
   {
-    auto const downloading = m_downloadingCountries.find(id);
-    if (downloading != m_downloadingCountries.end())
-      return downloading->second.m_mapSource == *mapSource ? status : installedStatus();
-
-    std::optional<MapSource> queuedSource;
-    m_downloader->GetQueue().ForEachCountry([&](QueuedCountry const & country)
-    {
-      if (country.GetCountryId() == id)
-        queuedSource = country.GetMapSource();
-    });
-    if (queuedSource)
-      return *queuedSource == *mapSource ? status : installedStatus();
+    if (auto const source = GetPendingMapSource(id))
+      return *source == *mapSource ? status : installedStatus();
     return localFile && localFile->GetMapSource() == *mapSource ? status : installedStatus();
   }
   default:
@@ -2851,7 +2936,10 @@ void Storage::OnFinishDownloading()
     for (auto const & country : needReload)
       if (auto const failed = m_failedCountries.find(country); failed != m_failedCountries.end())
         DownloadNode(country, failed->second, m_diffsDataSource->HasDiffFor(country), false /* withTerrain */);
-    DownloadTerrain(GetFailedTerrainRegions());
+    PendingTerrainQueue terrain;
+    CollectTerrainRequests(terrain, true /* failedOnly */);
+    DownloadTerrain(terrain.m_basic, TerrainLayer::Basic);
+    DownloadTerrain(terrain.m_pro, TerrainLayer::Pro);
   });
 }
 
@@ -2928,7 +3016,7 @@ StatusAndError Storage::GetNodeStatusInfo(CountryTree::Node const & node,
   return {result, NodeErrorCode::NoError};
 }
 
-void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) const
+void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs, std::optional<MapSource> retrySource) const
 {
   ASSERT(!countryId.empty(), ());
   CHECK_THREAD_CHECKER(m_threadChecker, ());
@@ -2955,25 +3043,43 @@ void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) c
   nodeAttrs.m_nodeLocalName = m_countryNameGetter(countryId);
   nodeAttrs.m_nodeLocalDescription = m_countryNameGetter.Get(countryId + LOCALIZATION_DESCRIPTION_SUFFIX);
 
-  bool const includeInstalled = node->IsLeaf() || mapStatus.status == NodeStatus::OnDisk;
-  nodeAttrs.m_downloadingProgress =
-      CalculateProgress(*node, GetQueuedMapSizes(m_downloader->GetQueue()), includeInstalled);
-
   auto const terrain = GetTerrainAttrs(countryId);
   auto const combinedStatus = GetEffectiveStatus(statusAndErr, terrain);
   nodeAttrs.m_status = combinedStatus.status;
   nodeAttrs.m_error = combinedStatus.error;
-  auto const progress = GetDownloadingProgress(countryId).GetCombined();
+  auto const progress = GetDownloadingProgress(countryId, &nodeAttrs.m_isDownloadingProTerrain).GetCombined();
+  nodeAttrs.m_activeDownloadProgress = progress;
+  nodeAttrs.m_isDownloadingTerrain = nodeAttrs.m_isDownloadingProTerrain || terrain.m_status == TerrainStatus::Downloading;
+  nodeAttrs.m_terrainDownloadFailed = terrain.m_status == TerrainStatus::Failed;
   if (progress.m_bytesTotal > 0)
     nodeAttrs.m_downloadingProgress = progress;
   else
   {
+    bool const includeInstalled = node->IsLeaf() || mapStatus.status == NodeStatus::OnDisk;
+    nodeAttrs.m_downloadingProgress =
+        CalculateProgress(*node, GetQueuedMapSizes(m_downloader->GetQueue()), includeInstalled);
     nodeAttrs.m_downloadingProgress.m_bytesDownloaded += terrain.m_downloadedSize;
     nodeAttrs.m_downloadingProgress.m_bytesTotal += terrain.m_downloadedSize;
   }
-  // The full coverage, also of the not installed leafs of a folder.
-  for (auto const index : GetCoveringBlocks(countryId, false /* installedOnly */))
-    nodeAttrs.m_mwmSize += m_terrainGrid.GetBlock(index).m_size;
+  // Pro coverage includes Basic fallback. Only add terrain to the Pro total for leaves with a Pro map.
+  std::vector<uint32_t> basicTerrain, proTerrain;
+  ForEachCoverageLeaf(countryId, [&](CountryId const & id, TerrainGrid::Coverage const & coverage)
+  {
+    for (auto const index : coverage)
+      if (!terrain::IsProTerrain(m_terrainGrid.GetBlock(index).m_id))
+        basicTerrain.push_back(index);
+    if (nodeAttrs.m_hikingbookProMapSize > 0 &&
+        (node->IsLeaf() || GetCountryFile(id).GetHikingbookProMapRemoteSize() > 0))
+      proTerrain.insert(proTerrain.end(), coverage.begin(), coverage.end());
+  }, TerrainLayer::ProWithBasicFallback);
+  auto const addTerrainSize = [&](std::vector<uint32_t> & blocks, MwmSize & size)
+  {
+    base::SortUnique(blocks);
+    for (auto const index : blocks)
+      size += m_terrainGrid.GetBlock(index).m_size;
+  };
+  addTerrainSize(basicTerrain, nodeAttrs.m_mwmSize);
+  addTerrainSize(proTerrain, nodeAttrs.m_hikingbookProMapSize);
 
   nodeAttrs.m_downloadSize = 0;
   switch (GetEffectiveStatus(mapStatus, terrain).status)
@@ -2992,19 +3098,30 @@ void Storage::GetNodeAttrs(CountryId const & countryId, NodeAttrs & nodeAttrs) c
   case NodeStatus::Partly: nodeAttrs.m_downloadSize = GetDownloadSize({countryId}); break;
   case NodeStatus::Error:
   {
-    auto const failedTerrain = GetFailedTerrainRegions();
-    CountriesSet terrainRegions;
+    PendingTerrainQueue failedTerrain;
+    CollectTerrainRequests(failedTerrain, true /* failedOnly */);
+    std::set<uint32_t> terrainBlocks;
+    auto const addTerrain = [&](CountryId const & id, TerrainLayer layer, bool retryingProMap = false)
+    {
+      if (auto const * coverage = GetTerrainDownloadCoverage(id, layer, retryingProMap))
+        for (auto const index : *coverage)
+          if (IsTerrainBlockMissing(index, layer) && !IsTerrainQueued(index) && terrainBlocks.insert(index).second)
+            nodeAttrs.m_downloadSize += m_terrainGrid.GetBlock(index).m_size;
+    };
     CountriesSet visited;
     ForEachInSubtree(countryId, [&](CountryId const & id, bool groupNode)
     {
       if (groupNode || !visited.insert(id).second)
         return;
-      if (auto const failed = m_failedCountries.find(id); failed != m_failedCountries.end())
+      auto const failed = m_failedCountries.find(id);
+      bool const retryMap = failed != m_failedCountries.end() && (!retrySource || failed->second == *retrySource);
+      if (retryMap)
         nodeAttrs.m_downloadSize += GetRemoteSize(GetCountryFile(id), failed->second);
-      if (failedTerrain.contains(id))
-        terrainRegions.insert(id);
+      if (failedTerrain.m_basic.contains(id))
+        addTerrain(id, TerrainLayer::Basic);
+      if (failedTerrain.m_pro.contains(id))
+        addTerrain(id, TerrainLayer::Pro, retryMap && failed->second == MapSource::HikingbookProMaps);
     });
-    nodeAttrs.m_downloadSize += GetTerrainDownloadSize(CountriesVec(terrainRegions.begin(), terrainRegions.end()));
     break;
   }
   case NodeStatus::OnDisk:
@@ -3172,7 +3289,7 @@ void Storage::UpdateNode(CountryId const & countryId, std::optional<MapSource> m
   });
   CountriesSet regions;
   ForEachTerrainBlockToUpdate(countryId, [&](CountryId const & id, uint32_t) { regions.insert(id); });
-  DownloadTerrain(regions, mapSource != MapSource::Organicmaps);
+  DownloadTerrain(regions, mapSource == MapSource::Organicmaps ? TerrainLayer::Basic : TerrainLayer::FollowMap);
 }
 
 void Storage::CancelDownloadNode(CountryId const & countryId, bool withTerrain /* = true */)
@@ -3183,12 +3300,22 @@ void Storage::CancelDownloadNode(CountryId const & countryId, bool withTerrain /
 
   bool const wasInProgress = IsDownloadInProgress();
   auto const setQueue = GetQueuedCountries(m_downloader->GetQueue());
+  CountriesSet basicReplacements;
 
   ForEachInSubtree(countryId, [&](CountryId const & descendantId, bool /* groupNode */)
   {
     auto needNotify = false;
     if (setQueue.count(descendantId) != 0 || m_downloadingCountries.contains(descendantId))
+    {
+      if (withTerrain)
+      {
+        auto const local = GetInstalledLocalFile(descendantId);
+        if (local && local->GetMapSource() == MapSource::HikingbookProMaps &&
+            GetPendingMapSource(descendantId) == MapSource::Organicmaps)
+          basicReplacements.insert(descendantId);
+      }
       needNotify = DeleteCountryFilesFromDownloader(descendantId);
+    }
 
     if (m_failedCountries.erase(descendantId) != 0)
       needNotify = true;
@@ -3198,10 +3325,11 @@ void Storage::CancelDownloadNode(CountryId const & countryId, bool withTerrain /
   });
   // A map-only (routing) cancel keeps the terrain of the installed maps, but a map that will
   // not be installed has no use for its terrain requests.
+  // A cancelled Basic replacement also leaves the installed Pro map's Basic fallback tiles in use.
   CountriesSet owners;
   ForEachInSubtree(countryId, [&](CountryId const & id, bool /* groupNode */)
   {
-    if (withTerrain || !GetInstalledLocalFile(id))
+    if (!basicReplacements.contains(id) && (withTerrain || !GetInstalledLocalFile(id)))
       owners.insert(id);
   });
   CancelTerrainOwners(owners);
@@ -3232,8 +3360,11 @@ void Storage::FinishCancelledDownloads(bool wasInProgress)
 void Storage::CancelTerrainOwners(CountriesSet const & subtree, bool proOnly)
 {
   // A deletion during startup must also cancel intent that has not been restored yet.
+  auto & pending = GetPendingTerrainQueue();
+  auto const isCancelled = [&](CountryId const & id) { return subtree.contains(id); };
   if (!proOnly)
-    std::erase_if(GetPendingTerrainQueue(), [&](CountryId const & id) { return subtree.contains(id); });
+    std::erase_if(pending.m_basic, isCancelled);
+  std::erase_if(pending.m_pro, isCancelled);
   CountriesSet toNotify;
   for (auto it = m_terrainRequests.begin(); it != m_terrainRequests.end();)
   {
@@ -3275,14 +3406,19 @@ void Storage::RetryDownloadNode(CountryId const & countryId, std::optional<MapSo
     if (failed != m_failedCountries.end() && (!mapSource || failed->second == *mapSource))
       DownloadNode(descendantId, failed->second, m_diffsDataSource->HasDiffFor(descendantId), false /* withTerrain */);
   });
-  auto const failed = GetFailedTerrainRegions();
-  CountriesSet regions;
+  PendingTerrainQueue failed, terrain;
+  CollectTerrainRequests(failed, true /* failedOnly */);
   ForEachInSubtree(countryId, [&](CountryId const & id, bool groupNode)
   {
-    if (!groupNode && failed.contains(id))
-      regions.insert(id);
+    if (groupNode)
+      return;
+    if (failed.m_basic.contains(id))
+      terrain.m_basic.insert(id);
+    if (failed.m_pro.contains(id))
+      terrain.m_pro.insert(id);
   });
-  DownloadTerrain(regions);
+  DownloadTerrain(terrain.m_basic, TerrainLayer::Basic);
+  DownloadTerrain(terrain.m_pro, TerrainLayer::Pro);
 }
 
 bool Storage::GetUpdateInfo(CountryId const & countryId, UpdateInfo & updateInfo) const

@@ -142,7 +142,7 @@ using namespace storage;
   auto & storage = GetFramework().GetStorage();
   CountryId const id = countryId.UTF8String;
   NodeAttrs attrs;
-  storage.GetNodeAttrs(id, attrs);
+  storage.GetNodeAttrs(id, attrs, source);
   NodeStatuses statuses;
   storage.GetNodeStatuses(id, statuses);
   if (statuses.m_status != NodeStatus::Error || attrs.m_downloadSize == 0)
