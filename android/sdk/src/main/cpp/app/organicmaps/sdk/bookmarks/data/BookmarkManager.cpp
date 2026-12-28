@@ -783,15 +783,27 @@ Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeAddTracks(
         jobject jtimestampsArray = env->GetObjectArrayElement(timestamps, i);
         auto timestampsDoubleArray = reinterpret_cast<jdoubleArray>(jtimestampsArray);
         const jsize timestampsSize = env->GetArrayLength(timestampsDoubleArray);
-        double *timestampData = env->GetDoubleArrayElements(timestampsDoubleArray, nullptr);
+        double *timestampData = nullptr;
+        if (timestampsSize > 0) {
+            timestampData = env->GetDoubleArrayElements(timestampsDoubleArray, nullptr);
+            if (!timestampData)
+                return kml::kInvalidTrackId;
+        }
         kml::MultiGeometry::TimeT pointTimestamps;
         pointTimestamps.reserve(locationsSize);
         for (jsize j = 0; j < locationsSize; ++j) {
             jobject jlocationArray = env->GetObjectArrayElement(jlocationsArray, j);
             auto locationDoubleArray = reinterpret_cast<jdoubleArray>(jlocationArray);
             const jsize sizeLocationDoubleArray = env->GetArrayLength(locationDoubleArray);
-            double *locationData = env->GetDoubleArrayElements(locationDoubleArray, nullptr);
             if (sizeLocationDoubleArray >= 2) {
+                jdouble locationData[3] = {};
+                env->GetDoubleArrayRegion(locationDoubleArray, 0, std::min<jsize>(3, sizeLocationDoubleArray),
+                                          locationData);
+                if (env->ExceptionCheck()) {
+                    if (timestampData)
+                        env->ReleaseDoubleArrayElements(timestampsDoubleArray, timestampData, JNI_ABORT);
+                    return kml::kInvalidTrackId;
+                }
                 double lat = locationData[0];
                 double lon = locationData[1];
                 double altitude = 0;
@@ -814,10 +826,10 @@ Java_app_organicmaps_sdk_bookmarks_data_BookmarkManager_nativeAddTracks(
 
                 }
             }
-            env->ReleaseDoubleArrayElements(locationDoubleArray, locationData, JNI_ABORT);
             env->DeleteLocalRef(jlocationArray);
         }
-        env->ReleaseDoubleArrayElements(timestampsDoubleArray, timestampData, JNI_ABORT);
+        if (timestampData)
+            env->ReleaseDoubleArrayElements(timestampsDoubleArray, timestampData, JNI_ABORT);
         env->DeleteLocalRef(jtimestampsArray);
         if (points.size() >= 2) {
             if (!kml::MultiGeometry::IsValidSectionTimestamps(pointTimestamps, points.size()))
